@@ -84,6 +84,7 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   const [patternEditorOpen, setPatternEditorOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const lastGrowRef = useRef(0)
 
   useLayoutEffect(() => {
     const root = rootRef.current
@@ -113,9 +114,12 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
 
     const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
     const extra = Math.ceil(tallest + pad - panel.clientHeight)
-    if (extra > 1) {
+    if (extra > 1 && extra !== lastGrowRef.current) {
+      lastGrowRef.current = extra
       resize(windowEl.offsetWidth, windowEl.offsetHeight + extra)
+      return
     }
+    if (extra <= 1) lastGrowRef.current = 0
   }, [locale, resize])
 
   useEffect(() => {
