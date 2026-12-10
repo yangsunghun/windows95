@@ -3,7 +3,7 @@ import { WelcomeApp } from './welcome-app'
 
 export const welcomeApp = defineApp({
   id: 'welcome',
-  title: 'Welcome',
+  titleKey: 'app.welcome.title',
   iconSrc: '/icons/help.png',
   smallIconSrc: '/icons/help-small.png',
   defaultWidth: 440,

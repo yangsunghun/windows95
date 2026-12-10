@@ -800,6 +800,166 @@ img {
 }
 
 /* --------------------------------------------------------------------------
+ * Property Sheet Dialog (Tabs, Fieldsets, Win95 Radio Buttons)
+ * -------------------------------------------------------------------------- */
+
+.w95-props-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.w95-tabs {
+  display: flex;
+  align-items: flex-end;
+  padding-left: 2px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 2;
+}
+
+.w95-tab {
+  padding: 4px 10px 5px;
+  background: var(--w95-face);
+  border-top-left-radius: 2px;
+  border-top-right-radius: 2px;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-light),
+    inset -1px 0 0 var(--w95-dark),
+    inset -2px 0 0 var(--w95-shadow);
+  font-size: 11px;
+}
+
+.w95-tab--active {
+  padding-bottom: 6px;
+}
+
+.w95-tab-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  position: relative;
+  z-index: 1;
+}
+
+.w95-regional-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.w95-regional-header img {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.w95-regional-intro {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.w95-fieldset {
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-highlight),
+    inset -2px -2px 0 var(--w95-shadow);
+}
+
+.w95-fieldset legend {
+  padding: 0 4px;
+  background: var(--w95-face);
+  color: var(--w95-dark);
+}
+
+.w95-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w95-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  position: relative;
+  cursor: default;
+}
+
+.w95-radio input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--w95-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-dark),
+    inset -2px -2px 0 var(--w95-light);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  outline: none;
+}
+
+.w95-radio input:checked::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--w95-dark);
+}
+
+.w95-radio input:focus-visible + span {
+  outline: 1px dotted var(--w95-dark);
+  outline-offset: 1px;
+}
+
+.w95-preview-row {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.w95-preview-row + .w95-preview-row {
+  margin-top: 6px;
+}
+
+.w95-preview-row__label {
+  white-space: nowrap;
+}
+
+.w95-preview-row__value {
+  padding: 3px 6px;
+  min-height: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-props-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
  * Authentic Windows 95 Scrollbars
  * -------------------------------------------------------------------------- */
 

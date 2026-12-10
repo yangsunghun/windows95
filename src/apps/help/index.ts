@@ -3,8 +3,8 @@ import { HelpApp } from './help-app'
 
 export const helpApp = defineApp({
   id: 'help',
-  title: 'Windows Help',
-  startMenuLabel: 'Help',
+  titleKey: 'app.help.title',
+  startMenuLabelKey: 'app.help.short',
   iconSrc: '/icons/help.png',
   smallIconSrc: '/icons/help-small.png',
   defaultWidth: 400,

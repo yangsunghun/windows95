@@ -1,31 +1,30 @@
 import { useState } from 'react'
+import type { TranslationKey } from '../../i18n/translations'
+import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 
-const ITEMS: { label: string; iconSrc: string; targetAppId?: string }[] = [
-  { label: '3½ Floppy (A:)', iconSrc: '/icons/diskette.png' },
-  { label: '(C:)', iconSrc: '/icons/disk.png' },
-  { label: 'Control Panel', iconSrc: '/icons/control-panel.png', targetAppId: 'control-panel' },
-  { label: 'Printers', iconSrc: '/icons/folder-printers.png' },
+const ITEMS: { labelKey: TranslationKey; iconSrc: string; targetAppId?: string }[] = [
+  { labelKey: 'computer.floppy', iconSrc: '/icons/diskette.png' },
+  { labelKey: 'computer.driveC', iconSrc: '/icons/disk.png' },
+  {
+    labelKey: 'computer.controlPanel',
+    iconSrc: '/icons/control-panel.png',
+    targetAppId: 'control-panel',
+  },
+  { labelKey: 'computer.printers', iconSrc: '/icons/folder-printers.png' },
 ]
 
 export function ComputerApp({ openApp }: AppWindowProps) {
-  const [selected, setSelected] = useState<string | null>(null)
+  const { t } = useI18n()
+  const [selected, setSelected] = useState<TranslationKey | null>(null)
 
   return (
     <div className="w95-shell-app">
       <div className="w95-menubar">
-        <span className="w95-menubar__item">
-          <u>F</u>ile
-        </span>
-        <span className="w95-menubar__item">
-          <u>E</u>dit
-        </span>
-        <span className="w95-menubar__item">
-          <u>V</u>iew
-        </span>
-        <span className="w95-menubar__item">
-          <u>H</u>elp
-        </span>
+        <span className="w95-menubar__item">{t('menu.file')}</span>
+        <span className="w95-menubar__item">{t('menu.edit')}</span>
+        <span className="w95-menubar__item">{t('menu.view')}</span>
+        <span className="w95-menubar__item">{t('menu.help')}</span>
       </div>
       <div
         className="w95-explorer-view w95-bevel-in"
@@ -35,25 +34,27 @@ export function ComputerApp({ openApp }: AppWindowProps) {
         <div className="w95-icon-grid">
           {ITEMS.map((item) => (
             <button
-              key={item.label}
+              key={item.labelKey}
               type="button"
-              className={`w95-grid-icon${selected === item.label ? ' w95-grid-icon--selected' : ''}`}
+              className={`w95-grid-icon${selected === item.labelKey ? ' w95-grid-icon--selected' : ''}`}
               onMouseDown={(e) => {
                 e.stopPropagation()
-                setSelected(item.label)
+                setSelected(item.labelKey)
               }}
               onDoubleClick={() => {
                 if (item.targetAppId) openApp(item.targetAppId)
               }}
             >
               <img src={item.iconSrc} alt="" width={32} height={32} draggable={false} />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </button>
           ))}
         </div>
       </div>
       <div className="w95-statusbar">
-        <div className="w95-statusbar__pane w95-tray">{ITEMS.length} object(s)</div>
+        <div className="w95-statusbar__pane w95-tray">
+          {t('status.objects', { count: ITEMS.length })}
+        </div>
       </div>
     </div>
   )

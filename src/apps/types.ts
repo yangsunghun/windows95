@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { TranslationKey } from '../i18n/translations'
 
 export type AppWindowProps = {
   windowId: string
@@ -10,9 +11,9 @@ export type AppWindowProps = {
 
 export type AppModule<Id extends string = string> = {
   id: Id
-  title: string
-  desktopLabel?: string
-  startMenuLabel?: string
+  titleKey: TranslationKey
+  desktopLabelKey?: TranslationKey
+  startMenuLabelKey?: TranslationKey
   iconSrc: string
   smallIconSrc?: string
   defaultWidth: number

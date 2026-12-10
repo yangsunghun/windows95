@@ -5,9 +5,12 @@ import { StartMenu } from './components/start-menu'
 import { Win95Alert } from './components/win95-alert'
 import { Win95Window } from './components/win95-window'
 import { useWindowManager } from './hooks/use-window-manager'
-import { DateTime, formatTaskbarTime } from './lib/clock'
+import { formatLocalizedTime } from './i18n/format'
+import { useI18n } from './i18n/use-i18n'
+import { DateTime } from './lib/clock'
 
 function App() {
+  const { locale, t } = useI18n()
   const {
     windows,
     activeWindowId,
@@ -26,14 +29,16 @@ function App() {
   } = useWindowManager()
 
   const [shutDownAlert, setShutDownAlert] = useState(false)
-  const [clock, setClock] = useState(() => formatTaskbarTime(DateTime.now()))
+  const [now, setNow] = useState(() => DateTime.now())
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setClock(formatTaskbarTime(DateTime.now()))
+      setNow(DateTime.now())
     }, 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  const clock = formatLocalizedTime(now, locale)
 
   return (
     <div className="w95-desktop">
@@ -46,7 +51,7 @@ function App() {
           {DESKTOP_APPS.map((app) => (
             <DesktopIcon
               key={app.id}
-              label={app.desktopLabel ?? app.title}
+              label={t(app.desktopLabelKey ?? app.titleKey)}
               iconSrc={app.iconSrc}
               selected={selectedDesktopIcon === app.id}
               onSelect={() => setSelectedDesktopIcon(app.id)}
@@ -60,10 +65,11 @@ function App() {
           const app = APPS_BY_ID[win.appId]
           const AppWindow = app.Window
           const smallIcon = app.smallIconSrc ?? app.iconSrc
+          const title = win.customTitle ?? t(app.titleKey)
           return (
             <Win95Window
               key={win.windowId}
-              title={win.title}
+              title={title}
               iconSrc={smallIcon}
               x={win.x}
               y={win.y}
@@ -84,7 +90,7 @@ function App() {
                 appId={win.appId}
                 close={() => closeWindow(win.windowId)}
                 openApp={openApp}
-                setTitle={(title) => setWindowTitle(win.windowId, title)}
+                setTitle={(nextTitle) => setWindowTitle(win.windowId, nextTitle)}
               />
             </Win95Window>
           )
@@ -99,7 +105,7 @@ function App() {
             onClick={toggleStart}
           >
             <img src="/icons/start.png" alt="" width={16} height={14} />
-            <span>Start</span>
+            <span>{t('shell.start')}</span>
           </button>
           <StartMenu
             open={startOpen}
@@ -116,6 +122,7 @@ function App() {
           {windows.map((win) => {
             const app = APPS_BY_ID[win.appId]
             const smallIcon = app.smallIconSrc ?? app.iconSrc
+            const title = win.customTitle ?? t(app.titleKey)
             const active = win.windowId === activeWindowId
             return (
               <button
@@ -128,7 +135,7 @@ function App() {
                 }}
               >
                 <img src={smallIcon} alt="" width={16} height={16} />
-                <span>{win.title}</span>
+                <span>{title}</span>
               </button>
             )
           })}
@@ -148,9 +155,10 @@ function App() {
 
       {shutDownAlert ? (
         <Win95Alert
-          title="Shut Down Windows"
-          message="It's now safe to turn off your computer."
+          title={t('shell.shutDownTitle')}
+          message={t('shell.shutDownMessage')}
           type="info"
+          okLabel={t('common.ok')}
           onClose={() => setShutDownAlert(false)}
         />
       ) : null}

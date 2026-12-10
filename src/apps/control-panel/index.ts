@@ -3,7 +3,7 @@ import { ControlPanelApp } from './control-panel-app'
 
 export const controlPanelApp = defineApp({
   id: 'control-panel',
-  title: 'Control Panel',
+  titleKey: 'app.controlPanel.title',
   iconSrc: '/icons/control-panel.png',
   smallIconSrc: '/icons/control-panel-small.png',
   defaultWidth: 440,

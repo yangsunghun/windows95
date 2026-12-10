@@ -3,7 +3,7 @@ import { ComputerApp } from './computer-app'
 
 export const computerApp = defineApp({
   id: 'computer',
-  title: 'My Computer',
+  titleKey: 'app.computer.title',
   iconSrc: '/icons/computer.png',
   smallIconSrc: '/icons/computer-small.png',
   defaultWidth: 420,

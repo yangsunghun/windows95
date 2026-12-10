@@ -57,10 +57,11 @@ type Props = {
   title: string
   message: string
   type?: AlertType
+  okLabel?: string
   onClose: () => void
 }
 
-export function Win95Alert({ title, message, type = 'error', onClose }: Props) {
+export function Win95Alert({ title, message, type = 'error', okLabel = 'OK', onClose }: Props) {
   return (
     <div className="w95-alert" role="presentation" onClick={onClose}>
       <div
@@ -95,7 +96,7 @@ export function Win95Alert({ title, message, type = 'error', onClose }: Props) {
             </div>
             <div className="w95-alert__actions">
               <Win95Button className="w95-btn--default" onClick={onClose}>
-                OK
+                {okLabel}
               </Win95Button>
             </div>
           </div>

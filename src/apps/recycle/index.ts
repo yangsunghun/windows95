@@ -3,7 +3,7 @@ import { RecycleApp } from './recycle-app'
 
 export const recycleApp = defineApp({
   id: 'recycle',
-  title: 'Recycle Bin',
+  titleKey: 'app.recycle.title',
   iconSrc: '/icons/recycle-bin.png',
   smallIconSrc: '/icons/recycle-bin-small.png',
   defaultWidth: 380,

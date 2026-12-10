@@ -3,6 +3,7 @@ import { controlPanelApp } from './control-panel'
 import { helpApp } from './help'
 import { notepadApp } from './notepad'
 import { recycleApp } from './recycle'
+import { regionalSettingsApp } from './regional-settings'
 import type { AppModule } from './types'
 import { welcomeApp } from './welcome'
 
@@ -13,6 +14,7 @@ export const APP_MODULES = [
   notepadApp,
   helpApp,
   controlPanelApp,
+  regionalSettingsApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

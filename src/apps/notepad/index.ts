@@ -3,9 +3,9 @@ import { NotepadApp } from './notepad-app'
 
 export const notepadApp = defineApp({
   id: 'notepad',
-  title: 'Untitled - Notepad',
-  desktopLabel: 'Notepad',
-  startMenuLabel: 'Notepad',
+  titleKey: 'app.notepad.title',
+  desktopLabelKey: 'app.notepad.short',
+  startMenuLabelKey: 'app.notepad.short',
   iconSrc: '/icons/notepad.png',
   smallIconSrc: '/icons/notepad-small.png',
   defaultWidth: 440,

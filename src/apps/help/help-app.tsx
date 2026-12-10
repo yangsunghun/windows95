@@ -1,8 +1,6 @@
+import { useI18n } from '../../i18n/use-i18n'
+
 export function HelpApp() {
-  return (
-    <p style={{ margin: 0 }}>
-      Help topics are not wired up yet. Use the Control Panel window for a placeholder settings
-      shell.
-    </p>
-  )
+  const { t } = useI18n()
+  return <p style={{ margin: 0 }}>{t('help.placeholder')}</p>
 }

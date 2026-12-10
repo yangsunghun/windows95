@@ -1,5 +1,6 @@
 import type { AppId } from '../apps/registry'
 import type { AppModule } from '../apps/types'
+import { useI18n } from '../i18n/use-i18n'
 
 type Props = {
   open: boolean
@@ -9,6 +10,8 @@ type Props = {
 }
 
 export function StartMenu({ open, apps, onOpenApp, onShutDown }: Props) {
+  const { t } = useI18n()
+
   if (!open) return null
 
   return (
@@ -28,7 +31,7 @@ export function StartMenu({ open, apps, onOpenApp, onShutDown }: Props) {
               onClick={() => onOpenApp(app.id)}
             >
               <img src={app.iconSrc} alt="" width={32} height={32} draggable={false} />
-              <span>{app.startMenuLabel ?? app.title}</span>
+              <span>{t(app.startMenuLabelKey ?? app.titleKey)}</span>
             </button>
           </li>
         ))}
@@ -36,9 +39,7 @@ export function StartMenu({ open, apps, onOpenApp, onShutDown }: Props) {
         <li>
           <button type="button" className="w95-start-menu__item" onClick={onShutDown}>
             <img src="/icons/shut-down.png" alt="" width={32} height={32} draggable={false} />
-            <span>
-              Sh<u>u</u>t Down...
-            </span>
+            <span>{t('shell.shutDownMenu')}</span>
           </button>
         </li>
       </ul>

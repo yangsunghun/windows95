@@ -4,7 +4,7 @@ import { APP_MODULES, APPS_BY_ID, isAppId, type AppId } from '../apps/registry'
 export type ManagedWindow = {
   windowId: string
   appId: AppId
-  title: string
+  customTitle?: string
   x: number
   y: number
   width: number
@@ -21,7 +21,6 @@ function buildInitialWindows(): ManagedWindow[] {
   return APP_MODULES.filter((app) => app.openOnLoad).map((app, index) => ({
     windowId: `${app.id}-${index + 1}`,
     appId: app.id,
-    title: app.title,
     x: app.defaultX,
     y: app.defaultY,
     width: app.defaultWidth,
@@ -71,7 +70,6 @@ export function useWindowManager() {
       const created: ManagedWindow = {
         windowId: `${rawAppId}-${nextSeq}`,
         appId: rawAppId,
-        title: app.title,
         x: app.defaultX + offset,
         y: app.defaultY + offset,
         width: app.defaultWidth,
@@ -124,7 +122,7 @@ export function useWindowManager() {
 
   const setWindowTitle = useCallback((windowId: string, title: string) => {
     setWindows((prev) =>
-      prev.map((w) => (w.windowId === windowId ? { ...w, title } : w)),
+      prev.map((w) => (w.windowId === windowId ? { ...w, customTitle: title } : w)),
     )
   }, [])
 
