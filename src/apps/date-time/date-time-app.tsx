@@ -5,6 +5,7 @@ import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
 import { useI18n } from '../../i18n/use-i18n'
 import { DateTime } from '../../lib/clock'
 import type { AppWindowProps } from '../types'
+import { TimezoneMap } from './timezone-map'
 
 type TabId = 'datetime' | 'timezone'
 
@@ -264,18 +265,11 @@ export function DateTimeApp({ close }: AppWindowProps) {
                 onChange={setTimezone}
               />
 
-              <div className="w95-dt__map w95-bevel-in" aria-hidden="true">
-                <svg viewBox="0 0 320 120" width="100%" height="120" shapeRendering="crispEdges">
-                  <rect width="320" height="120" fill="#000080" />
-                  <path
-                    d="M20,25 L68,20 L76,42 L58,56 L42,50 L28,42 Z M66,58 L92,66 L84,104 L68,96 L62,74 Z M136,24 L172,22 L176,46 L154,50 L138,40 Z M142,52 L174,54 L170,92 L150,96 L138,72 Z M178,24 L256,22 L272,48 L244,64 L214,62 L182,48 Z M246,72 L286,76 L282,98 L250,96 Z"
-                    fill="#008000"
-                  />
-                  <rect x="236" y="0" width="18" height="120" fill="rgba(255,255,0,0.22)" />
-                </svg>
+              <div className="w95-dt__map w95-bevel-in">
+                <TimezoneMap timeZoneId={timezone} />
               </div>
 
-              <label className="w95-dt__dst">
+              <label className="w95-checkbox w95-dt__dst">
                 <input
                   type="checkbox"
                   checked={autoDst}
@@ -288,7 +282,7 @@ export function DateTimeApp({ close }: AppWindowProps) {
         </Win95TabBody>
       </div>
 
-      <div className="w95-dt__footer">
+      <div className="w95-dt__footer w95-props-actions">
         <Win95Button className="w95-btn--default" onClick={close}>
           {t('common.ok')}
         </Win95Button>

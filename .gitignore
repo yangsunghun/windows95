@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Win95 install media and one-off extract cache
+.cache/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
