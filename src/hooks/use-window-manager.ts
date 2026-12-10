@@ -40,7 +40,6 @@ function buildInitialWindows(): ManagedWindow[] {
 export function useWindowManager() {
   const [windows, setWindows] = useState<ManagedWindow[]>(buildInitialWindows)
   const [startOpen, setStartOpen] = useState(false)
-  const [selectedDesktopIcon, setSelectedDesktopIcon] = useState<AppId | null>(null)
 
   const initialCount = useMemo(() => getInitialApps().length, [])
   const zCounterRef = useRef(BASE_Z + initialCount)
@@ -53,7 +52,6 @@ export function useWindowManager() {
     const nextSeq = ++seqRef.current
 
     setStartOpen(false)
-    setSelectedDesktopIcon(rawAppId)
 
     setWindows((prev) => {
       if (!app.allowMultiple) {
@@ -157,8 +155,7 @@ export function useWindowManager() {
     return best ? best.windowId : null
   }, [windows])
 
-  const clearDesktopSelection = useCallback(() => {
-    setSelectedDesktopIcon(null)
+  const closeStartMenu = useCallback(() => {
     setStartOpen(false)
   }, [])
 
@@ -170,7 +167,6 @@ export function useWindowManager() {
     windows,
     activeWindowId,
     startOpen,
-    selectedDesktopIcon,
     openApp,
     focusWindow,
     closeWindow,
@@ -180,8 +176,7 @@ export function useWindowManager() {
     resizeWindow,
     setWindowRect,
     setWindowTitle,
-    clearDesktopSelection,
+    closeStartMenu,
     toggleStart,
-    setSelectedDesktopIcon,
   }
 }
