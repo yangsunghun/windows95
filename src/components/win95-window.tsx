@@ -58,6 +58,7 @@ type Props = {
   active?: boolean
   maximized?: boolean
   noBodyPadding?: boolean
+  hideMinMax?: boolean
   onFocus: () => void
   onClose: () => void
   onMinimize: () => void
@@ -78,6 +79,7 @@ export function Win95Window({
   active = true,
   maximized = false,
   noBodyPadding = false,
+  hideMinMax = false,
   onFocus,
   onClose,
   onMinimize,
@@ -157,7 +159,7 @@ export function Win95Window({
           onPointerMove={onTitlePointerMove}
           onPointerUp={onTitlePointerUp}
           onPointerCancel={onTitlePointerUp}
-          onDoubleClick={onToggleMaximize}
+          onDoubleClick={hideMinMax ? undefined : onToggleMaximize}
         >
           <div className="w95-titlebar__label">
             {iconSrc ? <img className="w95-titlebar__icon" src={iconSrc} alt="" /> : null}
@@ -168,31 +170,35 @@ export function Win95Window({
             onPointerDown={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
           >
+            {hideMinMax ? null : (
+              <>
+                <button
+                  type="button"
+                  className="w95-titlebtn w95-bevel-out"
+                  aria-label="minimize"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onMinimize()
+                  }}
+                >
+                  <MinimizeGlyph />
+                </button>
+                <button
+                  type="button"
+                  className="w95-titlebtn w95-bevel-out"
+                  aria-label={maximized ? 'restore' : 'maximize'}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onToggleMaximize()
+                  }}
+                >
+                  {maximized ? <RestoreGlyph /> : <MaximizeGlyph />}
+                </button>
+              </>
+            )}
             <button
               type="button"
-              className="w95-titlebtn w95-bevel-out"
-              aria-label="minimize"
-              onClick={(e) => {
-                e.stopPropagation()
-                onMinimize()
-              }}
-            >
-              <MinimizeGlyph />
-            </button>
-            <button
-              type="button"
-              className="w95-titlebtn w95-bevel-out"
-              aria-label={maximized ? 'restore' : 'maximize'}
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleMaximize()
-              }}
-            >
-              {maximized ? <RestoreGlyph /> : <MaximizeGlyph />}
-            </button>
-            <button
-              type="button"
-              className="w95-titlebtn w95-titlebtn--close w95-bevel-out"
+              className={`w95-titlebtn${hideMinMax ? '' : ' w95-titlebtn--close'} w95-bevel-out`}
               aria-label="close"
               onClick={(e) => {
                 e.stopPropagation()

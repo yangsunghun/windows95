@@ -17,8 +17,14 @@ export type ManagedWindow = {
 const BASE_Z = 10
 const CASCADE_STEP = 24
 
+function getInitialApps() {
+  return APP_MODULES.filter((app) =>
+    app.shouldOpenOnLoad ? app.shouldOpenOnLoad() : Boolean(app.openOnLoad),
+  )
+}
+
 function buildInitialWindows(): ManagedWindow[] {
-  return APP_MODULES.filter((app) => app.openOnLoad).map((app, index) => ({
+  return getInitialApps().map((app, index) => ({
     windowId: `${app.id}-${index + 1}`,
     appId: app.id,
     x: app.defaultX,
@@ -36,10 +42,7 @@ export function useWindowManager() {
   const [startOpen, setStartOpen] = useState(false)
   const [selectedDesktopIcon, setSelectedDesktopIcon] = useState<AppId | null>(null)
 
-  const initialCount = useMemo(
-    () => APP_MODULES.filter((app) => app.openOnLoad).length,
-    [],
-  )
+  const initialCount = useMemo(() => getInitialApps().length, [])
   const zCounterRef = useRef(BASE_Z + initialCount)
   const seqRef = useRef(initialCount)
 

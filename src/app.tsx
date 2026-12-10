@@ -70,7 +70,7 @@ function App() {
             <Win95Window
               key={win.windowId}
               title={title}
-              iconSrc={smallIcon}
+              iconSrc={app.hideTitleIcon ? undefined : smallIcon}
               x={win.x}
               y={win.y}
               width={win.width}
@@ -79,6 +79,7 @@ function App() {
               active={win.windowId === activeWindowId}
               maximized={win.maximized}
               noBodyPadding={app.noBodyPadding}
+              hideMinMax={app.hideMinMax}
               onFocus={() => focusWindow(win.windowId)}
               onClose={() => closeWindow(win.windowId)}
               onMinimize={() => minimizeWindow(win.windowId)}

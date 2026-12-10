@@ -57,10 +57,26 @@ export const TRANSLATIONS = {
     // Welcome App
     'welcome.heading': 'Welcome to',
     'welcome.tipTitle': 'Did you know...',
-    'welcome.body1':
-      'Double-click desktop icons or open the Start menu to launch programs. Drag a title bar to move a window, or double-click it to maximize.',
-    'welcome.body2':
-      'You can switch the system language between English and Korean in Start → Settings → Control Panel → Regional Settings.',
+    'welcome.whatsNew': "What's New",
+    'welcome.onlineReg': 'Online Registration',
+    'welcome.nextTip': 'Next Tip',
+    'welcome.showNextTime': 'Show this Welcome Screen next time you start Windows',
+    'welcome.tip1':
+      "If you don't know how to do something, you can look it up in Help. Just click the Start button, and then click Help.",
+    'welcome.tip2':
+      'You can switch the display language between English and Korean anytime in Start → Settings → Control Panel → Regional Settings.',
+    'welcome.tip3':
+      'You can drag any window by its title bar, and double-click the title bar to quickly maximize or restore it.',
+    'welcome.tip4':
+      'To launch a program directly by command name (like notepad or control), click Start and choose Run...',
+    'welcome.tip5':
+      'You can open multiple Notepad windows at the same time and switch between them on the taskbar.',
+    'welcome.whatsNewTitle': "What's New in Windows 95",
+    'welcome.whatsNewBody':
+      'Windows 95 introduces the Start button, taskbar, desktop icons, Control Panel with Regional Settings, Run, and Find.',
+    'welcome.regTitle': 'Online Registration',
+    'welcome.regBody':
+      'Online Registration requires a 14.4 kbps modem connected to Microsoft Network. You can safely skip this step for now.',
 
     // My Computer
     'computer.floppy': '3½ Floppy (A:)',
@@ -178,12 +194,28 @@ export const TRANSLATIONS = {
     'app.run.title': '실행',
 
     // Welcome App
-    'welcome.heading': '환영합니다 —',
+    'welcome.heading': '환영합니다',
     'welcome.tipTitle': '알고 계십니까...',
-    'welcome.body1':
-      '바탕화면 아이콘을 두 번 클릭하거나 시작 메뉴에서 프로그램을 실행할 수 있습니다. 제목 표시줄을 끌어 창을 이동하고, 두 번 클릭해 최대화해 보세요.',
-    'welcome.body2':
+    'welcome.whatsNew': '새로운 기능(N)',
+    'welcome.onlineReg': '온라인 등록(O)',
+    'welcome.nextTip': '다음 정보(T)',
+    'welcome.showNextTime': 'Windows를 시작할 때마다 이 시작 화면 표시(S)',
+    'welcome.tip1':
+      '작업 방법을 모를 때는 도움말에서 찾아볼 수 있습니다. 시작 단추를 클릭한 다음 도움말을 클릭하십시오.',
+    'welcome.tip2':
       '시작 → 설정 → 제어판 → 국가별 설정에서 언제든지 영어와 한국어 간 표시 언어를 전환할 수 있습니다.',
+    'welcome.tip3':
+      '제목 표시줄을 끌어 창을 이동할 수 있으며, 제목 표시줄을 두 번 클릭하면 빠르게 최대화하거나 원래 크기로 복원할 수 있습니다.',
+    'welcome.tip4':
+      'notepad 또는 control 같은 명령어로 프로그램을 바로 실행하려면 시작 단추를 누른 다음 실행을 선택하십시오.',
+    'welcome.tip5':
+      '메모장 창을 여러 개 동시에 열어 두고, 화면 아래 작업 표시줄에서 클릭해 자유롭게 전환할 수 있습니다.',
+    'welcome.whatsNewTitle': 'Windows 95의 새로운 기능',
+    'welcome.whatsNewBody':
+      'Windows 95에는 시작 단추, 작업 표시줄, 바탕화면 아이콘, 국가별 설정이 포함된 제어판, 실행 및 찾기 기능이 포함되어 있습니다.',
+    'welcome.regTitle': '온라인 등록',
+    'welcome.regBody':
+      '온라인 등록을 진행하려면 14.4 kbps 모뎀이 필요합니다. 지금은 이 단계를 건너뛰셔도 됩니다.',
 
     // My Computer
     'computer.floppy': '3.5 플로피 (A:)',

@@ -34,8 +34,11 @@ export type AppModule<Id extends string = string> = {
   showOnDesktop?: boolean
   startMenuGroup?: StartMenuGroup
   openOnLoad?: boolean
+  shouldOpenOnLoad?: () => boolean
   allowMultiple?: boolean
   noBodyPadding?: boolean
+  hideMinMax?: boolean
+  hideTitleIcon?: boolean
   Window: ComponentType<AppWindowProps>
 }
 
