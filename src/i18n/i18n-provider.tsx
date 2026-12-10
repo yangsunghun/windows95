@@ -29,7 +29,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) => {
-      let text: string = TRANSLATIONS[locale][key]
+      let text: string =
+        TRANSLATIONS[locale][key] ?? TRANSLATIONS.en[key] ?? String(key)
+      if (import.meta.env.DEV && TRANSLATIONS[locale][key] == null) {
+        console.warn(`[i18n] missing ${locale} string for "${key}"`)
+      }
       if (vars) {
         for (const [k, v] of Object.entries(vars)) {
           text = text.replace(`{${k}}`, String(v))

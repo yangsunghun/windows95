@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useI18n } from '../../i18n/use-i18n'
 import { getWorkspaceBackgroundStyle, type DisplaySettings } from '../../theme/display-settings'
 
 type Props = {
@@ -6,29 +6,23 @@ type Props = {
 }
 
 export function CrtPreview({ settings }: Props) {
+  const { t } = useI18n()
   const screenStyle = getWorkspaceBackgroundStyle(settings)
-
-  const chromeStyle: CSSProperties = {
-    background: 'var(--w95-face)',
-    color: 'var(--w95-dark)',
-  }
 
   return (
     <figure className="w95-crt-preview" aria-hidden>
       <div className="w95-crt-preview__bezel">
         <div className="w95-crt-preview__screen" style={screenStyle}>
-          <div className="w95-crt-preview__window" style={chromeStyle}>
-            <div
-              className="w95-crt-preview__title"
-              style={{ background: 'var(--w95-title)', color: 'var(--w95-title-text)' }}
-            >
-              Program Manager
-            </div>
-            <div className="w95-crt-preview__client" style={chromeStyle}>
-              <span className="w95-crt-preview__icon" />
-              My Computer
-            </div>
-          </div>
+          <ul className="w95-crt-preview__icons">
+            <li>
+              <span className="w95-crt-preview__icon w95-crt-preview__icon--computer" />
+              <span className="w95-crt-preview__label">{t('app.computer.title')}</span>
+            </li>
+            <li>
+              <span className="w95-crt-preview__icon w95-crt-preview__icon--recycle" />
+              <span className="w95-crt-preview__label">{t('app.recycle.title')}</span>
+            </li>
+          </ul>
         </div>
       </div>
     </figure>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Select } from '../../components/win95-select'
+import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
 import { useI18n } from '../../i18n/use-i18n'
 import { DateTime } from '../../lib/clock'
 import type { AppWindowProps } from '../types'
@@ -42,9 +44,27 @@ const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'] as const
 const TIMEZONES = [
   { id: 'Asia/Seoul', labelEn: '(GMT+09:00) Seoul', labelKo: '(GMT+09:00) 서울' },
   { id: 'Asia/Tokyo', labelEn: '(GMT+09:00) Osaka, Sapporo, Tokyo', labelKo: '(GMT+09:00) 도쿄, 오사카, 삿포로' },
+  { id: 'Asia/Shanghai', labelEn: '(GMT+08:00) Beijing, Chongqing, Hong Kong', labelKo: '(GMT+08:00) 베이징, 충칭, 홍콩' },
+  { id: 'Asia/Singapore', labelEn: '(GMT+08:00) Kuala Lumpur, Singapore', labelKo: '(GMT+08:00) 쿠알라룸푸르, 싱가포르' },
+  { id: 'Asia/Bangkok', labelEn: '(GMT+07:00) Bangkok, Hanoi, Jakarta', labelKo: '(GMT+07:00) 방콕, 하노이, 자카르타' },
+  { id: 'Asia/Kolkata', labelEn: '(GMT+05:30) Chennai, Kolkata, Mumbai', labelKo: '(GMT+05:30) 첸나이, 콜카타, 뭄바이' },
+  { id: 'Asia/Dubai', labelEn: '(GMT+04:00) Abu Dhabi, Muscat', labelKo: '(GMT+04:00) 아부다비, 무스카트' },
+  { id: 'Europe/Moscow', labelEn: '(GMT+03:00) Moscow, St. Petersburg', labelKo: '(GMT+03:00) 모스크바, 상트페테르부르크' },
+  { id: 'Europe/Helsinki', labelEn: '(GMT+02:00) Helsinki, Kyiv, Riga', labelKo: '(GMT+02:00) 헬싱키, 키예프, 리가' },
+  { id: 'Europe/Berlin', labelEn: '(GMT+01:00) Amsterdam, Berlin, Rome', labelKo: '(GMT+01:00) 암스테르담, 베를린, 로마' },
   { id: 'UTC', labelEn: '(GMT) Greenwich Mean Time', labelKo: '(GMT) 그리니치 표준시' },
-  { id: 'America/Los_Angeles', labelEn: '(GMT-08:00) Pacific Time (US & Canada)', labelKo: '(GMT-08:00) 태평양 표준시 (미국 및 캐나다)' },
+  { id: 'Europe/London', labelEn: '(GMT) Dublin, Edinburgh, London', labelKo: '(GMT) 더블린, 에든버러, 런던' },
+  { id: 'Atlantic/Azores', labelEn: '(GMT-01:00) Azores', labelKo: '(GMT-01:00) 아조레스' },
+  { id: 'America/Sao_Paulo', labelEn: '(GMT-03:00) Brasilia', labelKo: '(GMT-03:00) 브라질리아' },
+  { id: 'America/Halifax', labelEn: '(GMT-04:00) Atlantic Time (Canada)', labelKo: '(GMT-04:00) 대서양 표준시 (캐나다)' },
   { id: 'America/New_York', labelEn: '(GMT-05:00) Eastern Time (US & Canada)', labelKo: '(GMT-05:00) 동부 표준시 (미국 및 캐나다)' },
+  { id: 'America/Chicago', labelEn: '(GMT-06:00) Central Time (US & Canada)', labelKo: '(GMT-06:00) 중부 표준시 (미국 및 캐나다)' },
+  { id: 'America/Denver', labelEn: '(GMT-07:00) Mountain Time (US & Canada)', labelKo: '(GMT-07:00) 산악 표준시 (미국 및 캐나다)' },
+  { id: 'America/Los_Angeles', labelEn: '(GMT-08:00) Pacific Time (US & Canada)', labelKo: '(GMT-08:00) 태평양 표준시 (미국 및 캐나다)' },
+  { id: 'America/Anchorage', labelEn: '(GMT-09:00) Alaska', labelKo: '(GMT-09:00) 알래스카' },
+  { id: 'Pacific/Honolulu', labelEn: '(GMT-10:00) Hawaii', labelKo: '(GMT-10:00) 하와이' },
+  { id: 'Australia/Sydney', labelEn: '(GMT+10:00) Canberra, Melbourne, Sydney', labelKo: '(GMT+10:00) 캔버라, 멜버른, 시드니' },
+  { id: 'Pacific/Auckland', labelEn: '(GMT+12:00) Auckland, Wellington', labelKo: '(GMT+12:00) 오클랜드, 웰링턴' },
 ] as const
 
 function AnalogClock({ date }: { date: Date }) {
@@ -156,136 +176,116 @@ export function DateTimeApp({ close }: AppWindowProps) {
 
   return (
     <div className="w95-dt">
-      <div className="w95-dt__sheet">
-        <div className="w95-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'datetime'}
-            className={`w95-tab${tab === 'datetime' ? ' w95-tab--active' : ''}`}
-            onClick={() => setTab('datetime')}
-          >
-            {t('dt.tabDateTime')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'timezone'}
-            className={`w95-tab${tab === 'timezone' ? ' w95-tab--active' : ''}`}
-            onClick={() => setTab('timezone')}
-          >
-            {t('dt.tabTimeZone')}
-          </button>
-        </div>
+      <div className="w95-dt__sheet w95-prop-sheet">
+        <Win95Tabs value={tab} onChange={setTab}>
+          <Win95Tab value="datetime">{t('dt.tabDateTime')}</Win95Tab>
+          <Win95Tab value="timezone">{t('dt.tabTimeZone')}</Win95Tab>
+        </Win95Tabs>
 
-        <div className="w95-tab-panel w95-bevel-out w95-dt__panel">
-        {tab === 'datetime' ? (
-          <div className="w95-dt__grid">
-            <fieldset className="w95-fieldset w95-dt__group">
-              <legend>{t('dt.date')}</legend>
-              <div className="w95-dt__controls">
-                <select
-                  aria-label="Month"
-                  className="w95-select w95-bevel-in w95-dt__month"
-                  value={viewMonth}
-                  onChange={(e) => setViewMonth(Number(e.target.value))}
-                >
-                  {months.map((label, idx) => (
-                    <option key={label} value={idx}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <div className="w95-dt__year-wrap">
-                  <input
-                    type="number"
-                    aria-label="Year"
-                    className="w95-input w95-bevel-in w95-dt__year"
-                    value={viewYear}
-                    min={1980}
-                    max={2099}
-                    onChange={(e) => {
-                      const next = Number(e.target.value)
-                      if (Number.isFinite(next) && next >= 1980 && next <= 2099) {
-                        setViewYear(next)
-                      }
-                    }}
+        <Win95TabBody className="w95-dt__panel">
+          {tab === 'datetime' ? (
+            <div className="w95-dt__grid">
+              <fieldset className="w95-fieldset w95-dt__group">
+                <legend>{t('dt.date')}</legend>
+                <div className="w95-dt__controls">
+                  <Win95Select
+                    aria-label={locale === 'ko' ? '월' : 'Month'}
+                    className="w95-dt__month"
+                    width="100%"
+                    value={String(viewMonth)}
+                    options={months.map((label, idx) => ({
+                      value: String(idx),
+                      label,
+                    }))}
+                    onChange={(next) => setViewMonth(Number(next))}
                   />
+                  <div className="w95-dt__year-wrap">
+                    <input
+                      type="number"
+                      aria-label="Year"
+                      className="w95-input w95-bevel-in w95-dt__year"
+                      value={viewYear}
+                      min={1980}
+                      max={2099}
+                      onChange={(e) => {
+                        const next = Number(e.target.value)
+                        if (Number.isFinite(next) && next >= 1980 && next <= 2099) {
+                          setViewYear(next)
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="w95-dt__calendar w95-bevel-in">
-                <div className="w95-dt__cal-head">
-                  {weekdays.map((wd, i) => (
-                    <span key={i}>{wd}</span>
-                  ))}
+                <div className="w95-dt__calendar w95-bevel-in">
+                  <div className="w95-dt__cal-head">
+                    {weekdays.map((wd, i) => (
+                      <span key={i}>{wd}</span>
+                    ))}
+                  </div>
+                  <div className="w95-dt__cal-days">
+                    {calendarCells.map((day, idx) =>
+                      day === null ? (
+                        <span key={idx} className="w95-dt__day w95-dt__day--empty" />
+                      ) : (
+                        <button
+                          key={idx}
+                          type="button"
+                          className={`w95-dt__day${day === selectedDay ? ' w95-dt__day--selected' : ''}`}
+                          onClick={() => setSelectedDay(day)}
+                        >
+                          {day}
+                        </button>
+                      ),
+                    )}
+                  </div>
                 </div>
-                <div className="w95-dt__cal-days">
-                  {calendarCells.map((day, idx) =>
-                    day === null ? (
-                      <span key={idx} className="w95-dt__day w95-dt__day--empty" />
-                    ) : (
-                      <button
-                        key={idx}
-                        type="button"
-                        className={`w95-dt__day${day === selectedDay ? ' w95-dt__day--selected' : ''}`}
-                        onClick={() => setSelectedDay(day)}
-                      >
-                        {day}
-                      </button>
-                    ),
-                  )}
+              </fieldset>
+
+              <fieldset className="w95-fieldset w95-dt__group">
+                <legend>{t('dt.time')}</legend>
+                <div className="w95-dt__clock-wrap">
+                  <AnalogClock date={now} />
+                  <div className="w95-dt__digital w95-bevel-in">{digitalTime}</div>
                 </div>
-              </div>
-            </fieldset>
-
-            <fieldset className="w95-fieldset w95-dt__group">
-              <legend>{t('dt.time')}</legend>
-              <div className="w95-dt__clock-wrap">
-                <AnalogClock date={now} />
-                <div className="w95-dt__digital w95-bevel-in">{digitalTime}</div>
-              </div>
-            </fieldset>
-          </div>
-        ) : (
-          <div className="w95-dt__tz">
-            <select
-              aria-label={t('dt.tabTimeZone')}
-              className="w95-select w95-bevel-in w95-dt__tz-select"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            >
-              {TIMEZONES.map((tz) => (
-                <option key={tz.id} value={tz.id}>
-                  {locale === 'ko' ? tz.labelKo : tz.labelEn}
-                </option>
-              ))}
-            </select>
-
-            <div className="w95-dt__map w95-bevel-in" aria-hidden="true">
-              <svg viewBox="0 0 320 120" width="100%" height="120" shapeRendering="crispEdges">
-                <rect width="320" height="120" fill="#000080" />
-                {/* Stylized retro green world continents */}
-                <path
-                  d="M20,25 L68,20 L76,42 L58,56 L42,50 L28,42 Z M66,58 L92,66 L84,104 L68,96 L62,74 Z M136,24 L172,22 L176,46 L154,50 L138,40 Z M142,52 L174,54 L170,92 L150,96 L138,72 Z M178,24 L256,22 L272,48 L244,64 L214,62 L182,48 Z M246,72 L286,76 L282,98 L250,96 Z"
-                  fill="#008000"
-                />
-                {/* Highlighted timezone band */}
-                <rect x="236" y="0" width="18" height="120" fill="rgba(255,255,0,0.22)" />
-              </svg>
+              </fieldset>
             </div>
-
-            <label className="w95-dt__dst">
-              <input
-                type="checkbox"
-                checked={autoDst}
-                onChange={(e) => setAutoDst(e.target.checked)}
+          ) : (
+            <div className="w95-dt__tz">
+              <Win95Select
+                aria-label={t('dt.tabTimeZone')}
+                className="w95-dt__tz-select"
+                width="100%"
+                value={timezone}
+                options={TIMEZONES.map((tz) => ({
+                  value: tz.id,
+                  label: locale === 'ko' ? tz.labelKo : tz.labelEn,
+                }))}
+                onChange={setTimezone}
               />
-              <span>{t('dt.autoDst')}</span>
-            </label>
-          </div>
-        )}
-        </div>
+
+              <div className="w95-dt__map w95-bevel-in" aria-hidden="true">
+                <svg viewBox="0 0 320 120" width="100%" height="120" shapeRendering="crispEdges">
+                  <rect width="320" height="120" fill="#000080" />
+                  <path
+                    d="M20,25 L68,20 L76,42 L58,56 L42,50 L28,42 Z M66,58 L92,66 L84,104 L68,96 L62,74 Z M136,24 L172,22 L176,46 L154,50 L138,40 Z M142,52 L174,54 L170,92 L150,96 L138,72 Z M178,24 L256,22 L272,48 L244,64 L214,62 L182,48 Z M246,72 L286,76 L282,98 L250,96 Z"
+                    fill="#008000"
+                  />
+                  <rect x="236" y="0" width="18" height="120" fill="rgba(255,255,0,0.22)" />
+                </svg>
+              </div>
+
+              <label className="w95-dt__dst">
+                <input
+                  type="checkbox"
+                  checked={autoDst}
+                  onChange={(e) => setAutoDst(e.target.checked)}
+                />
+                <span>{t('dt.autoDst')}</span>
+              </label>
+            </div>
+          )}
+        </Win95TabBody>
       </div>
 
       <div className="w95-dt__footer">

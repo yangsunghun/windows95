@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
 import { TRANSLATIONS } from '../../i18n/translations'
 import type { Locale } from '../../i18n/types'
@@ -27,13 +28,12 @@ export function RegionalSettingsApp({ close }: AppWindowProps) {
 
   return (
     <div className="w95-props-dialog">
-      <div className="w95-tabs" role="tablist">
-        <div className="w95-tab w95-tab--active" role="tab" aria-selected="true">
-          {t('regional.tabGeneral')}
-        </div>
-      </div>
+      <div className="w95-prop-sheet">
+        <Win95Tabs value="general" onChange={() => {}}>
+          <Win95Tab value="general">{t('regional.tabGeneral')}</Win95Tab>
+        </Win95Tabs>
 
-      <div className="w95-tab-panel w95-window-frame">
+        <Win95TabBody>
         <div className="w95-regional-header">
           <img src="/icons/regional.png" alt="" width={32} height={32} draggable={false} />
           <p className="w95-regional-intro">{t('regional.intro')}</p>
@@ -76,6 +76,7 @@ export function RegionalSettingsApp({ close }: AppWindowProps) {
             <div className="w95-preview-row__value w95-bevel-in">{previewUi}</div>
           </div>
         </fieldset>
+        </Win95TabBody>
       </div>
 
       <div className="w95-props-actions">

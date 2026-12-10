@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
+import { Win95Select } from '../../components/win95-select'
 import { Win95FileDialog, type FileDialogFilter } from '../../components/win95-file-dialog'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
@@ -564,35 +565,30 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
 
       {showFormatBar ? (
         <div className="w95-wp-toolbar">
-          <select
-            aria-label="Font family"
-            className="w95-wp-select w95-wp-select--font w95-bevel-in"
+          <Win95Select
+            aria-label={locale === 'ko' ? '글꼴' : 'Font family'}
+            className="w95-wp-select w95-wp-select--font"
+            width={146}
             value={fontFamily}
-            onChange={(e) => applyFontFamily(e.target.value)}
-          >
-            {BITMAP_FONTS.map((font) => (
-              <option
-                key={font.family}
-                value={font.family}
-                style={{ fontFamily: `"${font.family}", sans-serif` }}
-              >
-                {locale === 'ko' ? font.labelKo : font.labelEn}
-              </option>
-            ))}
-          </select>
+            options={BITMAP_FONTS.map((font) => ({
+              value: font.family,
+              label: (
+                <span style={{ fontFamily: `"${font.family}", sans-serif` }}>
+                  {locale === 'ko' ? font.labelKo : font.labelEn}
+                </span>
+              ),
+            }))}
+            onChange={applyFontFamily}
+          />
 
-          <select
-            aria-label="Font size"
-            className="w95-wp-select w95-wp-select--size w95-bevel-in"
+          <Win95Select
+            aria-label={locale === 'ko' ? '글꼴 크기' : 'Font size'}
+            className="w95-wp-select w95-wp-select--size"
+            width={50}
             value={fontSizePx}
-            onChange={(e) => applyFontSize(e.target.value)}
-          >
-            {FONT_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+            options={FONT_SIZES.map((size) => ({ value: size, label: size }))}
+            onChange={applyFontSize}
+          />
 
           <span className="w95-wp-sep" aria-hidden="true" />
 

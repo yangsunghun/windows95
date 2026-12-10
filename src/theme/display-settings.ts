@@ -1,4 +1,20 @@
 import type { CSSProperties } from 'react'
+import type { PatternId } from './desktop-patterns'
+import { getPatternTileUrl } from './desktop-patterns'
+import {
+  getWallpaperImageUrl,
+  migrateLegacyWallpaperId,
+  type WallpaperId,
+} from './display-background-catalog'
+
+export type { PatternId } from './desktop-patterns'
+export type { WallpaperId } from './display-background-catalog'
+export {
+  WALLPAPER_OPTIONS,
+  WALLPAPER_IMAGE_SRC,
+  getWallpaperImageUrl,
+} from './display-background-catalog'
+export { PATTERN_OPTIONS } from './desktop-patterns'
 
 export type ColorSchemeId =
   | 'standard'
@@ -7,28 +23,43 @@ export type ColorSchemeId =
   | 'rainy-day'
   | 'high-contrast-black'
 
-export type WallpaperId = 'none' | 'clouds' | 'tiles' | 'bricks' | 'waves'
-
 export type ScreensaverId = 'none' | 'starfield' | 'flying-windows' | 'mystify'
+
+export type FontSizeSetting = 'small' | 'large'
+
+export type ColorPaletteSetting = '16' | '256' | 'high-color'
 
 export type DisplaySettings = {
   scheme: ColorSchemeId
+  pattern: PatternId
   wallpaper: WallpaperId
   wallpaperMode: 'tile' | 'center'
   desktopColor: string
+  customWallpaperUrl?: string
+  customWallpaperName?: string
+  customPatternRows?: number[]
   screensaver: ScreensaverId
   screensaverTimeoutSec: number
+  fontSize: FontSizeSetting
+  colorPalette: ColorPaletteSetting
+  desktopWidth: number
+  desktopHeight: number
 }
 
 const STORAGE_KEY = 'w95.display.v1'
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   scheme: 'standard',
+  pattern: 'none',
   wallpaper: 'none',
   wallpaperMode: 'center',
   desktopColor: '#008080',
   screensaver: 'starfield',
   screensaverTimeoutSec: 60,
+  fontSize: 'small',
+  colorPalette: '16',
+  desktopWidth: 800,
+  desktopHeight: 600,
 }
 
 export type ThemeTokens = {
@@ -107,34 +138,45 @@ export const COLOR_SCHEMES: Record<ColorSchemeId, ThemeTokens> = {
   },
 }
 
-/** Win95 install media bitmaps (see `public/wallpapers/`). */
-export const WALLPAPER_IMAGE_SRC: Record<Exclude<WallpaperId, 'none'>, string> = {
-  clouds: '/wallpapers/clouds.bmp',
-  tiles: '/wallpapers/circles.bmp',
-  bricks: '/wallpapers/red-blocks.bmp',
-  waves: '/wallpapers/waves.bmp',
-}
-
-export function getWallpaperImageUrl(wallpaper: WallpaperId): string | null {
-  if (wallpaper === 'none') return null
-  return WALLPAPER_IMAGE_SRC[wallpaper]
-}
-
 export function loadDisplaySettings(): DisplaySettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULT_DISPLAY_SETTINGS }
-    const parsed = JSON.parse(raw) as Partial<DisplaySettings>
+    const parsed = JSON.parse(raw) as Partial<DisplaySettings> & {
+      pattern?: PatternId
+      wallpaper?: string
+    }
+    const wallpaper = migrateLegacyWallpaperId(parsed.wallpaper ?? 'none')
     return {
       scheme: parsed.scheme ?? DEFAULT_DISPLAY_SETTINGS.scheme,
-      wallpaper: parsed.wallpaper ?? DEFAULT_DISPLAY_SETTINGS.wallpaper,
+      pattern: parsed.pattern ?? DEFAULT_DISPLAY_SETTINGS.pattern,
+      wallpaper,
       wallpaperMode: parsed.wallpaperMode ?? DEFAULT_DISPLAY_SETTINGS.wallpaperMode,
       desktopColor: parsed.desktopColor ?? DEFAULT_DISPLAY_SETTINGS.desktopColor,
+      customWallpaperUrl: parsed.customWallpaperUrl,
+      customWallpaperName: parsed.customWallpaperName,
+      customPatternRows:
+        parsed.customPatternRows?.length === 8 ? parsed.customPatternRows : undefined,
       screensaver: parsed.screensaver ?? DEFAULT_DISPLAY_SETTINGS.screensaver,
       screensaverTimeoutSec:
         typeof parsed.screensaverTimeoutSec === 'number'
           ? Math.max(10, Math.min(600, parsed.screensaverTimeoutSec))
           : DEFAULT_DISPLAY_SETTINGS.screensaverTimeoutSec,
+      fontSize: parsed.fontSize ?? DEFAULT_DISPLAY_SETTINGS.fontSize,
+      colorPalette:
+        parsed.colorPalette === '16' ||
+        parsed.colorPalette === '256' ||
+        parsed.colorPalette === 'high-color'
+          ? parsed.colorPalette
+          : DEFAULT_DISPLAY_SETTINGS.colorPalette,
+      desktopWidth:
+        typeof parsed.desktopWidth === 'number'
+          ? parsed.desktopWidth
+          : DEFAULT_DISPLAY_SETTINGS.desktopWidth,
+      desktopHeight:
+        typeof parsed.desktopHeight === 'number'
+          ? parsed.desktopHeight
+          : DEFAULT_DISPLAY_SETTINGS.desktopHeight,
     }
   } catch {
     return { ...DEFAULT_DISPLAY_SETTINGS }
@@ -152,10 +194,8 @@ export function saveDisplaySettings(settings: DisplaySettings): void {
 export function applyDisplaySettingsToDocument(settings: DisplaySettings): void {
   const tokens = COLOR_SCHEMES[settings.scheme]
   const root = document.documentElement
-  const desktopBase =
-    settings.wallpaper === 'none' ? settings.desktopColor : settings.desktopColor
 
-  root.style.setProperty('--w95-desktop', desktopBase)
+  root.style.setProperty('--w95-desktop', settings.desktopColor)
   root.style.setProperty('--w95-face', tokens.face)
   root.style.setProperty('--w95-light', tokens.light)
   root.style.setProperty('--w95-highlight', tokens.highlight)
@@ -165,33 +205,60 @@ export function applyDisplaySettingsToDocument(settings: DisplaySettings): void 
   root.style.setProperty('--w95-title-text', tokens.titleText)
   root.style.setProperty('--w95-title-inactive', tokens.titleInactive)
   root.style.setProperty('--w95-title-inactive-text', tokens.titleInactiveText)
+  root.style.setProperty('--w95-font-size', settings.fontSize === 'large' ? '13px' : '11px')
   root.dataset.w95Scheme = settings.scheme
+  root.dataset.w95FontSize = settings.fontSize
 }
 
 export function getWorkspaceBackgroundStyle(settings: DisplaySettings): CSSProperties {
-  const imageUrl = getWallpaperImageUrl(settings.wallpaper)
   const baseColor = settings.desktopColor
+  const fg = COLOR_SCHEMES[settings.scheme].dark
+  const patternUrl =
+    settings.customPatternRows?.length === 8
+      ? getPatternTileUrl('bricks', fg, baseColor, settings.customPatternRows)
+      : settings.pattern !== 'none'
+        ? getPatternTileUrl(settings.pattern, fg, baseColor)
+        : null
 
-  if (!imageUrl) {
-    return { backgroundColor: baseColor }
+  const wallpaperUrl =
+    settings.customWallpaperUrl ??
+    (settings.wallpaper !== 'none' ? getWallpaperImageUrl(settings.wallpaper) : null)
+
+  const showPattern =
+    Boolean(patternUrl) &&
+    ((settings.wallpaper === 'none' && !settings.customWallpaperUrl) ||
+      settings.wallpaperMode === 'center')
+
+  const images: string[] = []
+  const repeats: string[] = []
+  const positions: string[] = []
+
+  if (wallpaperUrl) {
+    images.push(`url(${wallpaperUrl})`)
+    if (settings.wallpaperMode === 'tile') {
+      repeats.push('repeat')
+      positions.push('top left')
+    } else {
+      repeats.push('no-repeat')
+      positions.push('center center')
+    }
   }
 
-  const backgroundImage = `url(${imageUrl})`
+  if (showPattern && patternUrl) {
+    images.push(`url(${patternUrl})`)
+    repeats.push('repeat')
+    positions.push('top left')
+  }
 
-  if (settings.wallpaperMode === 'tile') {
-    return {
-      backgroundColor: baseColor,
-      backgroundImage,
-      backgroundRepeat: 'repeat',
-      backgroundPosition: 'top left',
-    }
+  if (images.length === 0) {
+    return { backgroundColor: baseColor }
   }
 
   return {
     backgroundColor: baseColor,
-    backgroundImage,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'center',
+    backgroundImage: images.join(', '),
+    backgroundRepeat: repeats.join(', '),
+    backgroundPosition: positions.join(', '),
   }
 }
 
@@ -203,14 +270,6 @@ export const COLOR_SCHEME_OPTIONS: readonly ColorSchemeId[] = [
   'high-contrast-black',
 ]
 
-export const WALLPAPER_OPTIONS: readonly WallpaperId[] = [
-  'none',
-  'clouds',
-  'tiles',
-  'bricks',
-  'waves',
-]
-
 export const SCREENSAVER_OPTIONS: readonly ScreensaverId[] = [
   'none',
   'starfield',
@@ -220,13 +279,12 @@ export const SCREENSAVER_OPTIONS: readonly ScreensaverId[] = [
 
 export const SCREENSAVER_TIMEOUT_OPTIONS = [10, 30, 60, 120, 300] as const
 
-export const DESKTOP_COLOR_PRESETS = [
-  '#008080',
-  '#000080',
-  '#808080',
-  '#000000',
-  '#008000',
-  '#800000',
-  '#808000',
-  '#ffffff',
-] as const
+export const FONT_SIZE_OPTIONS: readonly FontSizeSetting[] = ['small', 'large']
+
+export const COLOR_PALETTE_OPTIONS: readonly ColorPaletteSetting[] = ['16', '256', 'high-color']
+
+export const DESKTOP_AREA_PRESETS: readonly { w: number; h: number }[] = [
+  { w: 640, h: 480 },
+  { w: 800, h: 600 },
+  { w: 1024, h: 768 },
+]

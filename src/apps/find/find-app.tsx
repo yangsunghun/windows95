@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
@@ -136,12 +137,10 @@ export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindow
 
       <form className="w95-find-top" onSubmit={onSearch}>
         <div className="w95-find-fields">
-          <div className="w95-tabs" role="tablist">
-            <div className="w95-tab w95-tab--active" role="tab" aria-selected="true">
-              {t('find.tabName')}
-            </div>
-          </div>
-          <div className="w95-tab-panel w95-window-frame">
+          <Win95Tabs value="name" onChange={() => {}}>
+            <Win95Tab value="name">{t('find.tabName')}</Win95Tab>
+          </Win95Tabs>
+          <Win95TabBody>
             <div className="w95-find-row">
               <label htmlFor="w95-find-named">{t('find.namedLabel')}</label>
               <input
@@ -156,7 +155,7 @@ export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindow
               <span>{t('find.lookInLabel')}</span>
               <div className="w95-preview-row__value w95-bevel-in">{t('find.lookInValue')}</div>
             </div>
-          </div>
+          </Win95TabBody>
         </div>
 
         <div className="w95-find-buttons">
