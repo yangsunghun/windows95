@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
+import { Win95FileDialog, type FileDialogFilter } from '../../components/win95-file-dialog'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { FS_FOLDER_ID } from '../../fs'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
@@ -55,12 +57,16 @@ const TEXT_COLORS = [
 
 export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { readNode, updateContent } = useFs()
+  const { readNode, updateContent, createFile } = useFs()
   const launchFileId = launchParams?.fileId
+  const [fileDialog, setFileDialog] = useState<'open' | 'save-as' | null>(null)
+  const htmlFilters: FileDialogFilter[] = [
+    { labelKey: 'fileDialog.filterHtml', extensions: ['wri', 'html', 'htm'] },
+  ]
   const [fileId, setFileId] = useState<string | null>(() => {
     if (!launchFileId) return null
     const node = readNode(launchFileId)
-    return node && node.kind !== 'folder' ? node.id : null
+    return node?.kind === 'rtf-html' || node?.kind === 'text' ? node.id : null
   })
   const editorRef = useRef<HTMLDivElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
@@ -292,23 +298,31 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
     refreshFormatState()
   }, [refreshFormatState, setTitle, t])
 
+  const handleOpenDialog = useCallback(() => setFileDialog('open'), [])
+  const handleSaveAsDialog = useCallback(() => setFileDialog('save-as'), [])
+
+  const loadFromNode = useCallback(
+    (nodeId: string) => {
+      const node = readNode(nodeId)
+      const el = editorRef.current
+      if (!node || !el || node.kind === 'folder') return
+      if (node.kind === 'rtf-html') el.innerHTML = node.content
+      else if (node.kind === 'text') el.textContent = node.content
+      setFileId(node.id)
+      setTitle(`${node.name} - ${t('app.wordpad.short')}`)
+      refreshFormatState()
+    },
+    [readNode, refreshFormatState, setTitle, t],
+  )
+
   const handleSave = useCallback(() => {
     const htmlBody = editorRef.current?.innerHTML ?? ''
     if (fileId) {
       updateContent(fileId, htmlBody)
       return
     }
-    const doc = `<!doctype html><html><head><meta charset="utf-8"><title>WordPad Document</title></head><body>${htmlBody}</body></html>`
-    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = locale === 'ko' ? '문서.html' : 'document.html'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  }, [fileId, locale, updateContent])
+    handleSaveAsDialog()
+  }, [fileId, handleSaveAsDialog, updateContent])
 
   const handleInsertDateTime = useCallback(() => {
     const now = new Date()
@@ -331,7 +345,9 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
         label: t('menu.file'),
         items: [
           { label: t('menu.new'), onSelect: handleNew },
-          { label: t('menu.saveAs'), onSelect: handleSave },
+          { label: t('menu.open'), onSelect: handleOpenDialog },
+          { label: t('menu.save'), shortcut: 'Ctrl+S', onSelect: handleSave },
+          { label: t('menu.saveAs'), onSelect: handleSaveAsDialog },
           { type: 'divider' },
           { label: t('wordpad.print'), onSelect: () => window.print() },
           { type: 'divider' },
@@ -448,8 +464,10 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
       fmtState,
       handleInsertDateTime,
       handleNew,
+      handleOpenDialog,
       handlePaste,
       handleSave,
+      handleSaveAsDialog,
       openApp,
       showFormatBar,
       showRuler,
@@ -718,6 +736,9 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
             if (e.key === 'F1') {
               e.preventDefault()
               openApp('help')
+            } else if (e.ctrlKey && e.key.toLowerCase() === 's') {
+              e.preventDefault()
+              handleSave()
             }
           }}
         />
@@ -738,6 +759,45 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
           onClose={() => setShowAbout(false)}
         />
       ) : null}
+
+      <Win95FileDialog
+        open={fileDialog === 'open'}
+        mode="open"
+        title={t('fileDialog.openTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        filters={htmlFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={(nodeId) => {
+          loadFromNode(nodeId)
+          setFileDialog(null)
+        }}
+        onSave={() => {}}
+      />
+
+      <Win95FileDialog
+        open={fileDialog === 'save-as'}
+        mode="save"
+        title={t('fileDialog.saveTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        defaultFileName={locale === 'ko' ? '제목없음.wri' : 'Untitled.wri'}
+        filters={htmlFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={() => {}}
+        onSave={(folderId, name) => {
+          const htmlBody = editorRef.current?.innerHTML ?? ''
+          const node = createFile({
+            parentId: folderId,
+            name,
+            kind: 'rtf-html',
+            content: htmlBody,
+          })
+          if (node) {
+            setFileId(node.id)
+            setTitle(`${node.name} - ${t('app.wordpad.short')}`)
+          }
+          setFileDialog(null)
+        }}
+      />
     </div>
   )
 }

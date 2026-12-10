@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/use-i18n'
 export type DesktopContextMenuState =
   | { kind: 'desktop'; x: number; y: number }
   | { kind: 'icon'; appId: AppId; x: number; y: number }
+  | { kind: 'fs'; nodeId: string; x: number; y: number }
 
 type Props = {
   menu: DesktopContextMenuState | null
@@ -15,8 +16,12 @@ type Props = {
   onToggleAutoArrange: () => void
   onLineUpIcons: () => void
   onNewTextDocument: () => void
+  onNewFolder: () => void
   onOpenProperties: () => void
   onOpenApp: (id: AppId) => void
+  onOpenFsNode: (nodeId: string) => void
+  onFsDelete: (nodeId: string) => void
+  onFsRename: (nodeId: string) => void
 }
 
 function SubmenuArrow() {
@@ -63,8 +68,12 @@ export function DesktopContextMenu({
   onToggleAutoArrange,
   onLineUpIcons,
   onNewTextDocument,
+  onNewFolder,
   onOpenProperties,
   onOpenApp,
+  onOpenFsNode,
+  onFsDelete,
+  onFsRename,
 }: Props) {
   const { t } = useI18n()
   const menuRef = useRef<HTMLUListElement>(null)
@@ -207,7 +216,11 @@ export function DesktopContextMenu({
             </button>
             <ul className={subClass} role="menu">
               <li className="w95-ctx__entry">
-                <button type="button" className="w95-ctx__item" disabled>
+                <button
+                  type="button"
+                  className="w95-ctx__item"
+                  onClick={() => runAndClose(onNewFolder)}
+                >
                   <span className="w95-ctx__check" />
                   <span className="w95-ctx__label">{t('ctx.newFolder')}</span>
                 </button>
@@ -245,7 +258,7 @@ export function DesktopContextMenu({
             </button>
           </li>
         </>
-      ) : (
+      ) : menu.kind === 'icon' ? (
         <>
           <li className="w95-ctx__entry">
             <button
@@ -304,6 +317,42 @@ export function DesktopContextMenu({
             >
               <span className="w95-ctx__check" />
               <span className="w95-ctx__label">{t('ctx.properties')}</span>
+            </button>
+          </li>
+        </>
+      ) : (
+        <>
+          <li className="w95-ctx__entry">
+            <button
+              type="button"
+              className="w95-ctx__item w95-ctx__item--default"
+              onClick={() => runAndClose(() => onOpenFsNode(menu.nodeId))}
+            >
+              <span className="w95-ctx__check" />
+              <span className="w95-ctx__label">{t('ctx.open')}</span>
+            </button>
+          </li>
+
+          <li className="w95-ctx__divider" aria-hidden="true" />
+
+          <li className="w95-ctx__entry">
+            <button
+              type="button"
+              className="w95-ctx__item"
+              onClick={() => runAndClose(() => onFsDelete(menu.nodeId))}
+            >
+              <span className="w95-ctx__check" />
+              <span className="w95-ctx__label">{t('ctx.delete')}</span>
+            </button>
+          </li>
+          <li className="w95-ctx__entry">
+            <button
+              type="button"
+              className="w95-ctx__item"
+              onClick={() => runAndClose(() => onFsRename(menu.nodeId))}
+            >
+              <span className="w95-ctx__check" />
+              <span className="w95-ctx__label">{t('ctx.rename')}</span>
             </button>
           </li>
         </>

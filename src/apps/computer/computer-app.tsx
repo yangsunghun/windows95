@@ -44,7 +44,7 @@ export function ComputerApp({
   setTitle,
 }: AppWindowProps) {
   const { t } = useI18n()
-  const { listChildren, nodes, readNode } = useFs()
+  const { listChildren, nodes, readNode, moveToTrash, renameNode } = useFs()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
@@ -104,6 +104,19 @@ export function ComputerApp({
     ? (fsEntries.find((node) => node.id === selectedKey) ?? null)
     : null
 
+  const deleteSelected = useCallback(() => {
+    if (!selectedFs) return
+    moveToTrash(selectedFs.id)
+    setSelectedKey(null)
+  }, [moveToTrash, selectedFs])
+
+  const renameSelected = useCallback(() => {
+    if (!selectedFs) return
+    const next = window.prompt(t('explorer.renamePrompt'), selectedFs.name)
+    if (!next) return
+    renameNode(selectedFs.id, next)
+  }, [renameNode, selectedFs, t])
+
   const menus = useMemo<MenubarMenu[]>(
     () => [
       {
@@ -131,6 +144,19 @@ export function ComputerApp({
           { label: t('menu.cut'), shortcut: 'Ctrl+X', disabled: true },
           { label: t('menu.copy'), shortcut: 'Ctrl+C', disabled: true },
           { label: t('menu.paste'), shortcut: 'Ctrl+V', disabled: true },
+          { type: 'divider' },
+          {
+            label: t('ctx.delete'),
+            shortcut: 'Del',
+            disabled: !selectedFs,
+            onSelect: deleteSelected,
+          },
+          {
+            label: t('ctx.rename'),
+            shortcut: 'F2',
+            disabled: !selectedFs,
+            onSelect: renameSelected,
+          },
           { type: 'divider' },
           {
             label: t('menu.selectAll'),
@@ -195,9 +221,11 @@ export function ComputerApp({
       folderId,
       fsEntries,
       openApp,
+      deleteSelected,
       goUp,
       openFsEntry,
       openRootItem,
+      renameSelected,
       selectedFs,
       selectedRoot,
       showStatusBar,

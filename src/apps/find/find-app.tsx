@@ -1,32 +1,58 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { iconSrcForFsNode } from '../../fs/fs-launch'
+import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 
-export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
+type FindResult =
+  | { kind: 'app'; id: string; title: string; iconSrc: string; detail: string }
+  | { kind: 'file'; id: string; title: string; iconSrc: string; detail: string }
+
+export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindowProps) {
   const { t } = useI18n()
+  const { searchNodes } = useFs()
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
   const [hasSearched, setHasSearched] = useState(true)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [showStatusBar, setShowStatusBar] = useState(true)
 
-  const results = useMemo(() => {
+  const results = useMemo((): FindResult[] => {
     if (!hasSearched) return []
     const needle = submittedQuery.trim().toLowerCase()
-    return installedApps.filter((app) => {
-      if (app.id === 'find') return false
-      if (!needle) return true
-      const title = t(app.titleKey).toLowerCase()
-      const short = app.shortLabelKey ? t(app.shortLabelKey).toLowerCase() : ''
-      return (
-        app.id.toLowerCase().includes(needle) ||
-        title.includes(needle) ||
-        short.includes(needle)
-      )
-    })
-  }, [hasSearched, installedApps, submittedQuery, t])
+
+    const appHits: FindResult[] = installedApps
+      .filter((app) => {
+        if (app.id === 'find') return false
+        if (!needle) return true
+        const title = t(app.titleKey).toLowerCase()
+        const short = app.shortLabelKey ? t(app.shortLabelKey).toLowerCase() : ''
+        return (
+          app.id.toLowerCase().includes(needle) ||
+          title.includes(needle) ||
+          short.includes(needle)
+        )
+      })
+      .map((app) => ({
+        kind: 'app' as const,
+        id: app.id,
+        title: t(app.titleKey),
+        iconSrc: app.smallIconSrc ?? app.iconSrc,
+        detail: app.id,
+      }))
+
+    const fileHits: FindResult[] = searchNodes(submittedQuery).map((hit) => ({
+      kind: 'file' as const,
+      id: hit.node.id,
+      title: hit.node.name,
+      iconSrc: iconSrcForFsNode(hit.node),
+      detail: hit.pathLabel,
+    }))
+
+    return [...fileHits, ...appHits]
+  }, [hasSearched, installedApps, searchNodes, submittedQuery, t])
 
   const onSearch = (event: FormEvent) => {
     event.preventDefault()
@@ -37,7 +63,7 @@ export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
   const onReset = useCallback(() => {
     setQuery('')
     setSubmittedQuery('')
-    setSelectedId(null)
+    setSelectedKey(null)
     setHasSearched(false)
   }, [])
 
@@ -49,9 +75,13 @@ export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
         items: [
           {
             label: t('menu.open'),
-            disabled: !selectedId,
+            disabled: !selectedKey,
             onSelect: () => {
-              if (selectedId) openApp(selectedId)
+              if (!selectedKey) return
+              const hit = results.find((row) => row.id === selectedKey)
+              if (!hit) return
+              if (hit.kind === 'file') openFsNode(hit.id)
+              else openApp(hit.id)
             },
           },
           { label: t('menu.newSearch'), onSelect: onReset },
@@ -71,7 +101,7 @@ export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
             shortcut: 'Ctrl+A',
             disabled: results.length === 0,
             onSelect: () => {
-              if (results[0]) setSelectedId(results[0].id)
+              if (results[0]) setSelectedKey(results[0].id)
             },
           },
         ],
@@ -97,7 +127,7 @@ export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
         ],
       },
     ],
-    [close, onReset, openApp, results, selectedId, showStatusBar, t],
+    [close, onReset, openApp, openFsNode, results, selectedKey, showStatusBar, t],
   )
 
   return (
@@ -140,31 +170,28 @@ export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
       <div className="w95-find-results w95-bevel-in">
         <div className="w95-find-results__header">
           <span className="w95-bevel-out">{t('find.colName')}</span>
-          <span className="w95-bevel-out">{t('find.colId')}</span>
+          <span className="w95-bevel-out">{t('find.colLocation')}</span>
         </div>
         <div className="w95-find-results__body">
           {results.length === 0 ? (
             <p className="w95-find-results__empty">{t('find.emptyResult')}</p>
           ) : (
-            results.map((app) => (
+            results.map((row) => (
               <button
-                key={app.id}
+                key={`${row.kind}:${row.id}`}
                 type="button"
-                className={`w95-find-result-row${selectedId === app.id ? ' w95-find-result-row--selected' : ''}`}
-                onClick={() => setSelectedId(app.id)}
-                onDoubleClick={() => openApp(app.id)}
+                className={`w95-find-result-row${selectedKey === row.id ? ' w95-find-result-row--selected' : ''}`}
+                onClick={() => setSelectedKey(row.id)}
+                onDoubleClick={() => {
+                  if (row.kind === 'file') openFsNode(row.id)
+                  else openApp(row.id)
+                }}
               >
                 <span className="w95-find-result-row__name">
-                  <img
-                    src={app.smallIconSrc ?? app.iconSrc}
-                    alt=""
-                    width={16}
-                    height={16}
-                    draggable={false}
-                  />
-                  <span>{t(app.titleKey)}</span>
+                  <img src={row.iconSrc} alt="" width={16} height={16} draggable={false} />
+                  <span>{row.title}</span>
                 </span>
-                <span>{app.id}</span>
+                <span>{row.detail}</span>
               </button>
             ))
           )}

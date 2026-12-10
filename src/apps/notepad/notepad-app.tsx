@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
 import { Win95Button } from '../../components/win95-button'
+import { Win95FileDialog, type FileDialogFilter } from '../../components/win95-file-dialog'
+import { FS_FOLDER_ID } from '../../fs'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { useFs } from '../../fs/use-fs'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
@@ -9,7 +11,11 @@ import type { AppWindowProps } from '../types'
 
 export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { readNode, updateContent } = useFs()
+  const { readNode, updateContent, createFile } = useFs()
+  const [fileDialog, setFileDialog] = useState<'open' | 'save-as' | null>(null)
+  const textFilters: FileDialogFilter[] = [
+    { labelKey: 'fileDialog.filterText', extensions: ['txt'] },
+  ]
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const launchFileId = launchParams?.fileId
   const [fileId, setFileId] = useState<string | null>(() => {
@@ -54,25 +60,27 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
     textareaRef.current?.focus()
   }, [setTitle, t, updateText])
 
-  const handleSaveAs = useCallback(() => {
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = locale === 'ko' ? '제목없음.txt' : 'untitled.txt'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  }, [locale, text])
+  const handleOpenDialog = useCallback(() => setFileDialog('open'), [])
+  const handleSaveAsDialog = useCallback(() => setFileDialog('save-as'), [])
+
+  const loadFromNode = useCallback(
+    (nodeId: string) => {
+      const node = readNode(nodeId)
+      if (!node || node.kind !== 'text') return
+      setFileId(node.id)
+      setText(node.content)
+      setTitle(`${node.name} - ${t('app.notepad.short')}`)
+    },
+    [readNode, setTitle, t],
+  )
 
   const handleSave = useCallback(() => {
     if (fileId) {
       updateContent(fileId, text)
       return
     }
-    handleSaveAs()
-  }, [fileId, handleSaveAs, text, updateContent])
+    handleSaveAsDialog()
+  }, [fileId, handleSaveAsDialog, text, updateContent])
 
   const handleUndo = useCallback(() => {
     if (prevText === null) return
@@ -205,8 +213,9 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
         label: t('menu.file'),
         items: [
           { label: t('menu.new'), onSelect: handleNew },
+          { label: t('menu.open'), onSelect: handleOpenDialog },
           { label: t('menu.save'), shortcut: 'Ctrl+S', onSelect: handleSave },
-          { label: t('menu.saveAs'), onSelect: handleSaveAs },
+          { label: t('menu.saveAs'), onSelect: handleSaveAsDialog },
           { type: 'divider' },
           { label: t('menu.exit'), onSelect: close },
         ],
@@ -269,9 +278,10 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
       handleDelete,
       handleInsertTimeDate,
       handleNew,
+      handleOpenDialog,
       handlePaste,
       handleSave,
-      handleSaveAs,
+      handleSaveAsDialog,
       handleSelectAll,
       handleUndo,
       openApp,
@@ -322,6 +332,9 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
             } else if (e.key === 'F3') {
               e.preventDefault()
               runFindNext()
+            } else if (e.ctrlKey && e.key.toLowerCase() === 's') {
+              e.preventDefault()
+              handleSave()
             }
           }}
           spellCheck={false}
@@ -337,6 +350,44 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
           onClose={() => setAlertMessage(null)}
         />
       ) : null}
+
+      <Win95FileDialog
+        open={fileDialog === 'open'}
+        mode="open"
+        title={t('fileDialog.openTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        filters={textFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={(nodeId) => {
+          loadFromNode(nodeId)
+          setFileDialog(null)
+        }}
+        onSave={() => {}}
+      />
+
+      <Win95FileDialog
+        open={fileDialog === 'save-as'}
+        mode="save"
+        title={t('fileDialog.saveTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        defaultFileName={locale === 'ko' ? '제목없음.txt' : 'Untitled.txt'}
+        filters={textFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={() => {}}
+        onSave={(folderId, name) => {
+          const node = createFile({
+            parentId: folderId,
+            name,
+            kind: 'text',
+            content: text,
+          })
+          if (node) {
+            setFileId(node.id)
+            setTitle(`${node.name} - ${t('app.notepad.short')}`)
+          }
+          setFileDialog(null)
+        }}
+      />
     </div>
   )
 }

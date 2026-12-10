@@ -3,6 +3,7 @@ import type { MouseEvent, PointerEvent } from 'react'
 type Props = {
   label: string
   iconSrc: string
+  iconClassName?: string
   x: number
   y: number
   selected?: boolean
@@ -16,6 +17,7 @@ type Props = {
 export function DesktopIcon({
   label,
   iconSrc,
+  iconClassName,
   x,
   y,
   selected,
@@ -40,7 +42,14 @@ export function DesktopIcon({
       }}
       onContextMenu={onContextMenu}
     >
-      <img src={iconSrc} alt="" width={32} height={32} draggable={false} />
+      <img
+        src={iconSrc}
+        alt=""
+        width={32}
+        height={32}
+        draggable={false}
+        className={iconClassName}
+      />
       <span>{label}</span>
     </button>
   )

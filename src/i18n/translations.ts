@@ -218,8 +218,22 @@ export const TRANSLATIONS = {
     'find.newSearch': 'New Search',
     'find.colName': 'Name',
     'find.colId': 'Command',
+    'find.colLocation': 'In Folder',
     'find.emptyResult': 'No matching programs found.',
     'find.foundCount': '{count} file(s) found',
+
+    'fileDialog.openTitle': 'Open',
+    'fileDialog.saveTitle': 'Save As',
+    'fileDialog.fileNameOpen': 'File name:',
+    'fileDialog.fileNameSave': 'File name:',
+    'fileDialog.filesOfType': 'List files of type:',
+    'fileDialog.filterText': 'Text Documents (*.txt)',
+    'fileDialog.filterHtml': 'WordPad Documents (*.wri, *.html)',
+    'fileDialog.filterImage': 'Images (*.bmp, *.png)',
+
+    'explorer.renamePrompt': 'Enter a new name:',
+
+    'recycle.restore': 'Restore',
 
     // Minesweeper
     'mine.menuGame': 'Game',
@@ -527,8 +541,22 @@ export const TRANSLATIONS = {
     'find.newSearch': '새 검색(W)',
     'find.colName': '이름',
     'find.colId': '명령',
+    'find.colLocation': '폴더',
     'find.emptyResult': '일치하는 프로그램이 없습니다.',
     'find.foundCount': '{count}개 파일 찾음',
+
+    'fileDialog.openTitle': '열기',
+    'fileDialog.saveTitle': '다른 이름으로 저장',
+    'fileDialog.fileNameOpen': '파일 이름:',
+    'fileDialog.fileNameSave': '파일 이름:',
+    'fileDialog.filesOfType': '파일 형식:',
+    'fileDialog.filterText': '텍스트 문서(*.txt)',
+    'fileDialog.filterHtml': '워드패드 문서(*.wri, *.html)',
+    'fileDialog.filterImage': '그림(*.bmp, *.png)',
+
+    'explorer.renamePrompt': '새 이름을 입력하세요:',
+
+    'recycle.restore': '복원',
 
     // Minesweeper
     'mine.menuGame': '게임(G)',

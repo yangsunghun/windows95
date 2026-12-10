@@ -1,14 +1,29 @@
 import { useMemo, useState } from 'react'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { FS_FOLDER_ID } from '../../fs'
+import { formatPathLabel } from '../../fs/fs-path'
+import { iconSrcForFsNode } from '../../fs/fs-launch'
+import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
+import { playSound } from '../../lib/sound-engine'
 import type { AppWindowProps } from '../types'
 
 type ViewMode = 'large' | 'small' | 'details'
 
-export function RecycleApp({ close, openApp }: AppWindowProps) {
+export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
   const { t } = useI18n()
+  const { listChildren, nodes, restoreFromTrash, emptyTrash } = useFs()
+  const items = useMemo(() => listChildren(FS_FOLDER_ID.TRASH), [listChildren])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
+
+  const totalBytes = useMemo(
+    () => items.reduce((sum, item) => sum + (item.kind === 'folder' ? 0 : item.size), 0),
+    [items],
+  )
+
+  const selected = items.find((item) => item.id === selectedId) ?? null
 
   const menus = useMemo<MenubarMenu[]>(
     () => [
@@ -16,7 +31,15 @@ export function RecycleApp({ close, openApp }: AppWindowProps) {
         id: 'file',
         label: t('menu.file'),
         items: [
-          { label: t('menu.emptyRecycle'), disabled: true },
+          {
+            label: t('menu.emptyRecycle'),
+            disabled: items.length === 0,
+            onSelect: () => {
+              emptyTrash()
+              playSound('ding')
+              setSelectedId(null)
+            },
+          },
           { type: 'divider' },
           { label: t('menu.close'), onSelect: close },
         ],
@@ -25,9 +48,22 @@ export function RecycleApp({ close, openApp }: AppWindowProps) {
         id: 'edit',
         label: t('menu.edit'),
         items: [
-          { label: t('menu.undo'), shortcut: 'Ctrl+Z', disabled: true },
+          {
+            label: t('recycle.restore'),
+            disabled: !selected,
+            onSelect: () => {
+              if (selected && restoreFromTrash(selected.id)) setSelectedId(null)
+            },
+          },
           { type: 'divider' },
-          { label: t('menu.selectAll'), shortcut: 'Ctrl+A', disabled: true },
+          {
+            label: t('menu.selectAll'),
+            shortcut: 'Ctrl+A',
+            disabled: items.length === 0,
+            onSelect: () => {
+              if (items[0]) setSelectedId(items[0].id)
+            },
+          },
         ],
       },
       {
@@ -55,8 +91,6 @@ export function RecycleApp({ close, openApp }: AppWindowProps) {
             checked: viewMode === 'details',
             onSelect: () => setViewMode('details'),
           },
-          { type: 'divider' },
-          { label: t('menu.refresh'), shortcut: 'F5' },
         ],
       },
       {
@@ -69,18 +103,49 @@ export function RecycleApp({ close, openApp }: AppWindowProps) {
         ],
       },
     ],
-    [close, openApp, showStatusBar, t, viewMode],
+    [close, emptyTrash, items, openApp, restoreFromTrash, selected, showStatusBar, t, viewMode],
   )
 
   return (
     <div className="w95-shell-app">
       <Win95Menubar menus={menus} />
-      <div className="w95-explorer-view w95-bevel-in" />
+      <div
+        className="w95-explorer-view w95-bevel-in"
+        onMouseDown={() => setSelectedId(null)}
+        role="presentation"
+      >
+        <div className="w95-icon-grid">
+          {items.map((node) => (
+            <button
+              key={node.id}
+              type="button"
+              className={`w95-grid-icon${selectedId === node.id ? ' w95-grid-icon--selected' : ''}`}
+              onMouseDown={(e) => {
+                e.stopPropagation()
+                setSelectedId(node.id)
+              }}
+              onDoubleClick={() => openFsNode(node.id)}
+            >
+              <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
+              <span>{node.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       {showStatusBar ? (
         <div className="w95-statusbar">
-          <div className="w95-statusbar__pane w95-tray">{t('status.objects', { count: 0 })}</div>
-          <div className="w95-statusbar__pane w95-tray">{t('status.bytes', { count: 0 })}</div>
+          <div className="w95-statusbar__pane w95-tray">
+            {t('status.objects', { count: items.length })}
+          </div>
+          <div className="w95-statusbar__pane w95-tray">
+            {t('status.bytes', { count: totalBytes })}
+          </div>
         </div>
+      ) : null}
+      {selected ? (
+        <p className="w95-sr-only" aria-live="polite">
+          {formatPathLabel(selected.id, nodes)}
+        </p>
       ) : null}
     </div>
   )

@@ -23,7 +23,10 @@ import { StartMenu } from './components/start-menu'
 import { VolumePopover } from './components/volume-popover'
 import { Win95Window } from './components/win95-window'
 import { WindowSwitcher, type SwitcherItem } from './components/window-switcher'
+import { useDesktopFsIcons } from './hooks/use-desktop-fs-icons'
 import { useDesktopIcons, type Point, type Rect } from './hooks/use-desktop-icons'
+import { FS_FOLDER_ID } from './fs'
+import { iconSrcForFsNode } from './fs/fs-launch'
 import { useWindowManager } from './hooks/use-window-manager'
 import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
@@ -37,7 +40,14 @@ type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
-  const { readNode } = useFs()
+  const { readNode, createFile, createFolder, moveToTrash, renameNode, trashCount } = useFs()
+  const {
+    desktopNodes,
+    positions: fsIconPositions,
+    selectedNodeId,
+    selectNode: selectFsNode,
+    clearSelection: clearFsSelection,
+  } = useDesktopFsIcons()
   const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
   const workspaceBackgroundStyle = useMemo(
     () => getWorkspaceBackgroundStyle(displaySettings),
@@ -136,6 +146,20 @@ function App() {
     if (powerState !== 'running') return
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (selectedNodeId && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.key === 'Delete') {
+          moveToTrash(selectedNodeId)
+          clearFsSelection()
+          return
+        }
+        if (event.key === 'F2') {
+          const node = readNode(selectedNodeId)
+          const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')
+          if (next) renameNode(selectedNodeId, next)
+          return
+        }
+      }
+
       // Ctrl+Esc toggles Start Menu
       if (event.ctrlKey && !event.altKey && event.key === 'Escape') {
         event.preventDefault()
@@ -209,6 +233,12 @@ function App() {
     powerState,
     switcher,
     toggleStart,
+    clearFsSelection,
+    moveToTrash,
+    readNode,
+    renameNode,
+    selectedNodeId,
+    t,
   ])
 
   const getWorkspaceSize = useCallback(() => {
@@ -270,13 +300,14 @@ function App() {
       if (event.button !== 0) return
 
       clearSelection()
+      clearFsSelection()
       const rect = event.currentTarget.getBoundingClientRect()
       const startX = event.clientX - rect.left
       const startY = event.clientY - rect.top
       marqueeOriginRef.current = { x: startX, y: startY }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [clearSelection, closeStartMenu],
+    [clearFsSelection, clearSelection, closeStartMenu],
   )
 
   const handleWorkspacePointerMove = useCallback(
@@ -314,14 +345,42 @@ function App() {
       setVolumeOpen(false)
       closeStartMenu()
       clearSelection()
+      clearFsSelection()
       setContextMenu({ kind: 'desktop', x: event.clientX, y: event.clientY })
     },
-    [clearSelection, closeStartMenu],
+    [clearFsSelection, clearSelection, closeStartMenu],
+  )
+
+  const handleFsIconPointerDown = useCallback(
+    (nodeId: string, event: PointerEvent<HTMLButtonElement>) => {
+      event.stopPropagation()
+      setContextMenu(null)
+      setVolumeOpen(false)
+      closeStartMenu()
+      if (event.button !== 0) return
+      clearSelection()
+      selectFsNode(nodeId, event.ctrlKey || event.metaKey)
+    },
+    [clearSelection, closeStartMenu, selectFsNode],
+  )
+
+  const handleFsIconContextMenu = useCallback(
+    (nodeId: string, event: MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      setVolumeOpen(false)
+      closeStartMenu()
+      clearSelection()
+      selectFsNode(nodeId, false)
+      setContextMenu({ kind: 'fs', nodeId, x: event.clientX, y: event.clientY })
+    },
+    [clearSelection, closeStartMenu, selectFsNode],
   )
 
   const handleIconPointerDown = useCallback(
     (appId: AppId, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
+      clearFsSelection()
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -353,7 +412,7 @@ function App() {
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [closeStartMenu, positions, selectSingle, selectedIds],
+    [clearFsSelection, closeStartMenu, positions, selectSingle, selectedIds],
   )
 
   const handleIconPointerMove = useCallback(
@@ -429,11 +488,15 @@ function App() {
         <div className="w95-desktop-icons">
           {DESKTOP_APPS.map((app) => {
             const pos = positions[app.id] ?? { x: 10, y: 10 }
+            const iconSrc = app.iconSrc
             return (
               <DesktopIcon
                 key={app.id}
                 label={t(app.desktopLabelKey ?? app.titleKey)}
-                iconSrc={app.iconSrc}
+                iconSrc={iconSrc}
+                iconClassName={
+                  app.id === 'recycle' && trashCount > 0 ? 'w95-desktop-icon__img--full' : undefined
+                }
                 x={pos.x}
                 y={pos.y}
                 selected={selectedIds.has(app.id)}
@@ -442,6 +505,24 @@ function App() {
                 onPointerUp={(e) => handleIconPointerUp(app.id, e)}
                 onOpen={() => handleOpenApp(app.id)}
                 onContextMenu={(e) => handleIconContextMenu(app.id, e)}
+              />
+            )
+          })}
+          {desktopNodes.map((node) => {
+            const pos = fsIconPositions[node.id] ?? { x: 10, y: 10 }
+            return (
+              <DesktopIcon
+                key={node.id}
+                label={node.name}
+                iconSrc={iconSrcForFsNode(node)}
+                x={pos.x}
+                y={pos.y}
+                selected={selectedNodeId === node.id}
+                onPointerDown={(e) => handleFsIconPointerDown(node.id, e)}
+                onPointerMove={() => {}}
+                onPointerUp={() => {}}
+                onOpen={() => handleOpenFsNode(node.id)}
+                onContextMenu={(e) => handleFsIconContextMenu(node.id, e)}
               />
             )
           })}
@@ -533,9 +614,30 @@ function App() {
           const { width, height } = getWorkspaceSize()
           lineUpIcons(width, height)
         }}
-        onNewTextDocument={() => handleOpenApp('notepad')}
+        onNewTextDocument={() => {
+          const node = createFile({
+            parentId: FS_FOLDER_ID.DESKTOP,
+            name: locale === 'ko' ? '새 텍스트 문서.txt' : 'New Text Document.txt',
+            kind: 'text',
+            content: '',
+          })
+          if (node) handleOpenApp('notepad', { fileId: node.id })
+        }}
+        onNewFolder={() => {
+          createFolder(
+            FS_FOLDER_ID.DESKTOP,
+            locale === 'ko' ? '새 폴더' : 'New Folder',
+          )
+        }}
         onOpenProperties={() => handleOpenApp('display-properties')}
         onOpenApp={(id) => handleOpenApp(id)}
+        onOpenFsNode={handleOpenFsNode}
+        onFsDelete={(nodeId) => moveToTrash(nodeId)}
+        onFsRename={(nodeId) => {
+          const node = readNode(nodeId)
+          const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')
+          if (next) renameNode(nodeId, next)
+        }}
       />
 
       <footer

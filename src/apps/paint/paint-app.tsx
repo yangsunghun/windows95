@@ -7,7 +7,9 @@ import {
   type PointerEvent,
 } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
+import { Win95FileDialog, type FileDialogFilter } from '../../components/win95-file-dialog'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { FS_FOLDER_ID } from '../../fs'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
@@ -52,9 +54,13 @@ const STROKE_SIZES = [1, 3, 5, 8] as const
 
 export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { readNode, updateContent } = useFs()
+  const { readNode, updateContent, createFile } = useFs()
   const launchFileId = launchParams?.fileId
-  const [fileId] = useState<string | null>(() => {
+  const [fileDialog, setFileDialog] = useState<'open' | 'save-as' | null>(null)
+  const imageFilters: FileDialogFilter[] = [
+    { labelKey: 'fileDialog.filterImage', extensions: ['bmp', 'png'] },
+  ]
+  const [fileId, setFileId] = useState<string | null>(() => {
     if (!launchFileId) return null
     const node = readNode(launchFileId)
     return node?.kind === 'image' ? node.id : null
@@ -121,26 +127,38 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
     historyIdxRef.current = 0
   }, [])
 
-  useEffect(() => {
-    if (!launchFileId) return
-    const node = readNode(launchFileId)
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true })
-    if (!node || node.kind !== 'image' || !ctx) return
+  const loadImageFromNode = useCallback(
+    (nodeId: string) => {
+      const node = readNode(nodeId)
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d', { willReadFrequently: true })
+      if (!node || node.kind !== 'image' || !ctx) return
 
-    const img = new Image()
-    img.onload = () => {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-      ctx.drawImage(img, 0, 0, Math.min(img.width, CANVAS_W), Math.min(img.height, CANVAS_H))
-      const snapshot = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H)
-      historyRef.current = [snapshot]
-      historyIdxRef.current = 0
-      syncHistoryMeta()
-    }
-    img.src = node.content
-    setTitle(`${node.name} - ${t('app.paint.short')}`)
-  }, [launchFileId, readNode, setTitle, syncHistoryMeta, t])
+      const img = new Image()
+      img.onload = () => {
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+        ctx.drawImage(img, 0, 0, Math.min(img.width, CANVAS_W), Math.min(img.height, CANVAS_H))
+        const snapshot = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H)
+        historyRef.current = [snapshot]
+        historyIdxRef.current = 0
+        syncHistoryMeta()
+      }
+      img.src = node.content
+      setFileId(node.id)
+      setTitle(`${node.name} - ${t('app.paint.short')}`)
+    },
+    [readNode, setTitle, syncHistoryMeta, t],
+  )
+
+  useEffect(() => {
+    if (launchFileId) loadImageFromNode(launchFileId)
+  }, [launchFileId, loadImageFromNode])
+
+  const handleOpenDialog = useCallback(() => setFileDialog('open'), [])
+  const handleSaveAsDialog = useCallback(() => setFileDialog('save-as'), [])
+
+  const canvasToDataUrl = useCallback(() => canvasRef.current?.toDataURL('image/png') ?? '', [])
 
   const handleUndo = useCallback(() => {
     if (historyIdxRef.current <= 0) return
@@ -172,21 +190,15 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
     [pushHistory],
   )
 
-  const handleSavePng = useCallback(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const url = canvas.toDataURL('image/png')
+  const handleSave = useCallback(() => {
+    const url = canvasToDataUrl()
+    if (!url) return
     if (fileId) {
       updateContent(fileId, url)
       return
     }
-    const link = document.createElement('a')
-    link.href = url
-    link.download = locale === 'ko' ? '제목없음.png' : 'untitled.png'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  }, [fileId, locale, updateContent])
+    handleSaveAsDialog()
+  }, [canvasToDataUrl, fileId, handleSaveAsDialog, updateContent])
 
   const handleInvert = useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d', { willReadFrequently: true })
@@ -434,8 +446,17 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
         id: 'file',
         label: t('menu.file'),
         items: [
-          { label: t('menu.new'), onSelect: () => handleClear('#ffffff') },
-          { label: t('menu.saveAs'), onSelect: handleSavePng },
+          {
+            label: t('menu.new'),
+            onSelect: () => {
+              handleClear('#ffffff')
+              setFileId(null)
+              setTitle(t('app.paint.title'))
+            },
+          },
+          { label: t('menu.open'), onSelect: handleOpenDialog },
+          { label: t('menu.save'), shortcut: 'Ctrl+S', onSelect: handleSave },
+          { label: t('menu.saveAs'), onSelect: handleSaveAsDialog },
           { type: 'divider' },
           { label: t('menu.exit'), onSelect: close },
         ],
@@ -514,10 +535,13 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
       handleClear,
       handleFlip,
       handleInvert,
+      handleOpenDialog,
       handleRedo,
-      handleSavePng,
+      handleSave,
+      handleSaveAsDialog,
       handleUndo,
       openApp,
+      setTitle,
       showPalette,
       showStatusBar,
       showToolbox,
@@ -708,6 +732,49 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
           onClose={() => setShowAbout(false)}
         />
       ) : null}
+
+      <Win95FileDialog
+        open={fileDialog === 'open'}
+        mode="open"
+        title={t('fileDialog.openTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        filters={imageFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={(nodeId) => {
+          loadImageFromNode(nodeId)
+          setFileDialog(null)
+        }}
+        onSave={() => {}}
+      />
+
+      <Win95FileDialog
+        open={fileDialog === 'save-as'}
+        mode="save"
+        title={t('fileDialog.saveTitle')}
+        initialFolderId={FS_FOLDER_ID.MY_DOCUMENTS}
+        defaultFileName={locale === 'ko' ? '제목없음.png' : 'Untitled.png'}
+        filters={imageFilters}
+        onCancel={() => setFileDialog(null)}
+        onOpen={() => {}}
+        onSave={(folderId, name) => {
+          const url = canvasToDataUrl()
+          if (!url) {
+            setFileDialog(null)
+            return
+          }
+          const node = createFile({
+            parentId: folderId,
+            name,
+            kind: 'image',
+            content: url,
+          })
+          if (node) {
+            setFileId(node.id)
+            setTitle(`${node.name} - ${t('app.paint.short')}`)
+          }
+          setFileDialog(null)
+        }}
+      />
     </div>
   )
 }
