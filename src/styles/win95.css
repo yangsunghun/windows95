@@ -2691,3 +2691,510 @@ img {
 ::-webkit-scrollbar-button:vertical:decrement:end {
   display: none;
 }
+
+/* --------------------------------------------------------------------------
+ * System Tray Controls & Volume Popover
+ * -------------------------------------------------------------------------- */
+
+.w95-system-tray {
+  position: relative;
+}
+
+.w95-tray-btn,
+.w95-clock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  outline: none;
+}
+
+.w95-tray-mute-slash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.w95-tray-mute-slash::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 7px;
+  width: 14px;
+  height: 2px;
+  background: #ff0000;
+  transform: rotate(-45deg);
+}
+
+.w95-volume-popover {
+  position: fixed;
+  right: 6px;
+  bottom: 30px;
+  width: 82px;
+  padding: 8px 6px 8px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.w95-volume-popover__title {
+  font-size: var(--w95-font-size);
+  color: var(--w95-dark);
+}
+
+.w95-volume-popover__slider-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 96px;
+}
+
+.w95-volume-popover__ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 82px;
+}
+
+.w95-volume-popover__ticks span {
+  display: block;
+  width: 5px;
+  height: 1px;
+  background: var(--w95-dark);
+}
+
+.w95-volume-popover__range {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 90px;
+  width: 20px;
+  margin: 0;
+  accent-color: var(--w95-title);
+}
+
+.w95-volume-popover__pct {
+  font-size: 11px;
+  color: var(--w95-shadow);
+}
+
+.w95-volume-popover__mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--w95-font-size);
+  color: var(--w95-dark);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * Shut Down Dialog, Power Screen & Boot Screen
+ * -------------------------------------------------------------------------- */
+
+.w95-shutdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image:
+    repeating-conic-gradient(rgba(0, 0, 0, 0.45) 0% 25%, transparent 0% 50%);
+  background-size: 2px 2px;
+}
+
+.w95-shutdown-dialog {
+  width: 344px;
+  padding: 3px;
+}
+
+.w95-shutdown-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 14px 12px;
+}
+
+.w95-shutdown-dialog__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.w95-shutdown-dialog__icon {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.w95-shutdown-dialog__options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+
+.w95-shutdown-dialog__prompt {
+  margin: 0 0 2px;
+  color: var(--w95-dark);
+}
+
+.w95-radio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--w95-dark);
+}
+
+.w95-shutdown-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.w95-power-screen {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  color: #ff8000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.w95-power-screen__safe {
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+  letter-spacing: 0.5px;
+  color: #ff8c00;
+  text-shadow: 0 0 8px rgba(255, 140, 0, 0.35);
+}
+
+.w95-power-screen__footer {
+  position: fixed;
+  bottom: 28px;
+}
+
+.w95-power-screen--dos {
+  align-items: stretch;
+  justify-content: flex-start;
+  color: #c0c0c0;
+  font-family: var(--w95-mono-font);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.w95-dos-full {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 56px;
+}
+
+.w95-dos-full__prompt {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.w95-dos-full__prompt input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font: inherit;
+}
+
+.w95-boot-screen {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  overflow: hidden;
+}
+
+.w95-boot-screen__stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.w95-boot-screen__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.w95-boot-screen__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  background-image: linear-gradient(
+    90deg,
+    #8aa5c9 0%,
+    #587fb8 18%,
+    #1f54a6 34%,
+    #0e3b8a 46%,
+    #3d78c9 62%,
+    #9bb8de 78%,
+    #b6c8e0 90%,
+    #8aa5c9 100%
+  );
+  background-size: 360px 100%;
+  background-repeat: repeat-x;
+  animation: w95-boot-palette 1.4s linear infinite;
+}
+
+@keyframes w95-boot-palette {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 360px 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * Alt+Tab Window Switcher
+ * -------------------------------------------------------------------------- */
+
+.w95-switcher-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.w95-switcher {
+  padding: 12px 14px 10px;
+  min-width: 240px;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.w95-switcher__icons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.w95-switcher__item {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 2px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-switcher__item--active {
+  border-color: var(--w95-title);
+}
+
+.w95-switcher__label {
+  padding: 4px 8px;
+  text-align: center;
+  font-weight: bold;
+  color: var(--w95-dark);
+  min-height: 22px;
+}
+
+/* --------------------------------------------------------------------------
+ * Date/Time Properties App
+ * -------------------------------------------------------------------------- */
+
+.w95-dt {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.w95-dt__sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-dt__sheet .w95-tabs {
+  margin-bottom: -2px;
+}
+
+.w95-dt__sheet .w95-tab {
+  border: 0;
+  cursor: default;
+  color: var(--w95-dark);
+}
+
+.w95-dt__panel {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+}
+
+.w95-dt__grid {
+  display: grid;
+  grid-template-columns: 1fr 154px;
+  gap: 10px;
+  height: 100%;
+}
+
+.w95-dt__group {
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w95-dt__controls {
+  display: flex;
+  gap: 6px;
+}
+
+.w95-dt__month {
+  flex: 1;
+  min-width: 0;
+  height: 21px;
+  padding: 0 4px;
+  border: 0;
+  font: inherit;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+}
+
+.w95-dt__year-wrap {
+  width: 64px;
+}
+
+.w95-dt__year {
+  width: 100%;
+  height: 21px;
+  padding: 0 4px;
+}
+
+.w95-dt__calendar {
+  flex: 1;
+  background: var(--w95-highlight);
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-dt__cal-head {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--w95-shadow);
+  color: var(--w95-highlight);
+  text-align: center;
+  font-size: 11px;
+  padding: 2px 0;
+  margin-bottom: 2px;
+}
+
+.w95-dt__cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.w95-dt__day {
+  height: 20px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--w95-dark);
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+  cursor: default;
+}
+
+.w95-dt__day--selected {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+  font-weight: bold;
+}
+
+.w95-dt__clock-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.w95-dt__digital {
+  width: 100%;
+  padding: 3px 6px;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+  text-align: center;
+  font-family: var(--w95-mono-font);
+}
+
+.w95-dt__tz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-dt__tz-select {
+  width: 100%;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  font: inherit;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+}
+
+.w95-dt__map {
+  padding: 2px;
+  background: #000080;
+  line-height: 0;
+}
+
+.w95-dt__dst {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--w95-dark);
+}
+
+.w95-dt__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

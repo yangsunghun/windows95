@@ -20,6 +20,7 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.dateTime',
     descKey: 'cp.dateTimeDesc',
     iconSrc: '/icons/date-time.png',
+    targetAppId: 'date-time',
   },
   {
     id: 'display',

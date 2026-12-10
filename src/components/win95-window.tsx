@@ -135,11 +135,13 @@ export function Win95Window({
       if (!dragRef.current) return
       const dx = event.clientX - dragRef.current.startX
       const dy = event.clientY - dragRef.current.startY
-      const nextX = Math.max(0, dragRef.current.originX + dx)
-      const nextY = Math.max(0, dragRef.current.originY + dy)
+      const maxX = Math.max(0, window.innerWidth - 60)
+      const maxY = Math.max(0, window.innerHeight - 54)
+      const nextX = Math.max(-width + 60, Math.min(maxX, dragRef.current.originX + dx))
+      const nextY = Math.max(0, Math.min(maxY, dragRef.current.originY + dy))
       onMove(nextX, nextY)
     },
-    [onMove],
+    [onMove, width],
   )
 
   const onTitlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {

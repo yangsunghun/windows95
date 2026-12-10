@@ -34,6 +34,11 @@ const COMMAND_ALIASES: Record<string, string> = {
   wordpad: 'wordpad',
   'wordpad.exe': 'wordpad',
   write: 'wordpad',
+  'timedate.cpl': 'date-time',
+  datetime: 'date-time',
+  'date-time': 'date-time',
+  date: 'date-time',
+  time: 'date-time',
 }
 
 export function RunApp({ close, openApp, installedApps }: AppWindowProps) {

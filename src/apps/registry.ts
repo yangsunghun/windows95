@@ -1,6 +1,7 @@
 import { calculatorApp } from './calculator'
 import { computerApp } from './computer'
 import { controlPanelApp } from './control-panel'
+import { dateTimeApp } from './date-time'
 import { findApp } from './find'
 import { helpApp } from './help'
 import { minesweeperApp } from './minesweeper'
@@ -27,6 +28,7 @@ export const APP_MODULES = [
   calculatorApp,
   paintApp,
   wordpadApp,
+  dateTimeApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

@@ -29,6 +29,8 @@ export const TRANSLATIONS = {
     'common.cancel': 'Cancel',
     'common.apply': 'Apply',
     'common.close': 'Close',
+    'common.yes': 'Yes',
+    'common.no': 'No',
 
     // Menubar
     'menu.file': 'File',
@@ -94,6 +96,7 @@ export const TRANSLATIONS = {
     'app.paint.short': 'Paint',
     'app.wordpad.title': 'Document - WordPad',
     'app.wordpad.short': 'WordPad',
+    'app.dateTime.title': 'Date/Time Properties',
 
     // Welcome App
     'welcome.heading': 'Welcome to',
@@ -257,6 +260,22 @@ export const TRANSLATIONS = {
     'ctx.createShortcut': 'Create Shortcut',
     'ctx.delete': 'Delete',
     'ctx.rename': 'Rename',
+
+    // System Tray, Shutdown, Boot & Date/Time
+    'tray.volume': 'Volume',
+    'tray.mute': 'Mute',
+    'shutdown.prompt': 'Are you sure you want to:',
+    'shutdown.optShutDown': 'Shut down the computer?',
+    'shutdown.optRestart': 'Restart the computer?',
+    'shutdown.optMsDos': 'Restart the computer in MS-DOS mode?',
+    'shutdown.powerOn': 'Power On Computer',
+    'shutdown.returnToWindows': 'Return to Windows 95',
+    'boot.starting': 'Starting Windows 95...',
+    'dt.tabDateTime': 'Date & Time',
+    'dt.tabTimeZone': 'Time Zone',
+    'dt.date': 'Date',
+    'dt.time': 'Time',
+    'dt.autoDst': 'Automatically adjust clock for daylight saving changes',
   },
   ko: {
     // Shell & Taskbar
@@ -286,6 +305,8 @@ export const TRANSLATIONS = {
     'common.cancel': '취소',
     'common.apply': '적용',
     'common.close': '닫기',
+    'common.yes': '예(Y)',
+    'common.no': '아니오(N)',
 
     // Menubar
     'menu.file': '파일(F)',
@@ -351,6 +372,7 @@ export const TRANSLATIONS = {
     'app.paint.short': '그림판',
     'app.wordpad.title': '문서 - 워드패드',
     'app.wordpad.short': '워드패드',
+    'app.dateTime.title': '날짜 및 시간 등록 정보',
 
     // Welcome App
     'welcome.heading': '를 시작합니다.',
@@ -514,6 +536,22 @@ export const TRANSLATIONS = {
     'ctx.createShortcut': '바로 가기 만들기(S)',
     'ctx.delete': '삭제(D)',
     'ctx.rename': '이름 바꾸기(M)',
+
+    // System Tray, Shutdown, Boot & Date/Time
+    'tray.volume': '볼륨',
+    'tray.mute': '음소거(M)',
+    'shutdown.prompt': '다음 중 어떤 작업을 하시겠습니까?',
+    'shutdown.optShutDown': '시스템 종료(S)',
+    'shutdown.optRestart': '시스템 다시 시작(R)',
+    'shutdown.optMsDos': 'MS-DOS 모드로 다시 시작(M)',
+    'shutdown.powerOn': '컴퓨터 전원 켜기',
+    'shutdown.returnToWindows': 'Windows 95로 돌아가기',
+    'boot.starting': 'Windows 95를 시작하는 중...',
+    'dt.tabDateTime': '날짜 및 시간',
+    'dt.tabTimeZone': '표준 시간대',
+    'dt.date': '날짜(D)',
+    'dt.time': '시간(T)',
+    'dt.autoDst': '일광 절약 시간제에 따라 시계 자동 조정',
   },
 } as const satisfies Record<Locale, Record<string, string>>
 

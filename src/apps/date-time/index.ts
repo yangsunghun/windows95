@@ -1,0 +1,14 @@
+import { defineApp } from '../types'
+import { DateTimeApp } from './date-time-app'
+
+export const dateTimeApp = defineApp({
+  id: 'date-time',
+  titleKey: 'app.dateTime.title',
+  iconSrc: '/icons/date-time.png',
+  smallIconSrc: '/icons/date-time.png',
+  defaultWidth: 404,
+  defaultHeight: 332,
+  defaultX: 200,
+  defaultY: 96,
+  Window: DateTimeApp,
+})

@@ -1,28 +1,37 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
   type PointerEvent,
 } from 'react'
 import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, type AppId } from './apps/registry'
+import { BootScreen } from './components/boot-screen'
 import {
   DesktopContextMenu,
   type DesktopContextMenuState,
 } from './components/desktop-context-menu'
 import { DesktopIcon } from './components/desktop-icon'
+import { PowerScreen } from './components/power-screen'
+import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialog'
 import { StartMenu } from './components/start-menu'
-import { Win95Alert } from './components/win95-alert'
+import { VolumePopover } from './components/volume-popover'
 import { Win95Window } from './components/win95-window'
+import { WindowSwitcher, type SwitcherItem } from './components/window-switcher'
 import { useDesktopIcons, type Point, type Rect } from './hooks/use-desktop-icons'
 import { useWindowManager } from './hooks/use-window-manager'
 import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
 import { DateTime } from './lib/clock'
+import { playSound, useAudioSettings } from './lib/sound-engine'
+
+type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 
 function App() {
   const { locale, t } = useI18n()
+  const { muted } = useAudioSettings()
   const {
     windows,
     activeWindowId,
@@ -66,7 +75,13 @@ function App() {
 
   const [marquee, setMarquee] = useState<Rect | null>(null)
   const [contextMenu, setContextMenu] = useState<DesktopContextMenuState | null>(null)
-  const [shutDownAlert, setShutDownAlert] = useState(false)
+  const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
+  const [powerState, setPowerState] = useState<PowerState>('running')
+  const [volumeOpen, setVolumeOpen] = useState(false)
+  const [switcher, setSwitcher] = useState<{
+    items: SwitcherItem[]
+    index: number
+  } | null>(null)
   const [now, setNow] = useState(() => DateTime.now())
 
   useEffect(() => {
@@ -75,6 +90,98 @@ function App() {
     }, 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  const orderedSwitcherItems = useMemo<SwitcherItem[]>(() => {
+    return [...windows]
+      .sort((a, b) => b.zIndex - a.zIndex)
+      .map((win) => {
+        const app = APPS_BY_ID[win.appId]
+        return {
+          windowId: win.windowId,
+          title: win.customTitle ?? t(app.titleKey),
+          iconSrc: app.iconSrc,
+        }
+      })
+  }, [t, windows])
+
+  useEffect(() => {
+    if (powerState !== 'running') return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Ctrl+Esc toggles Start Menu
+      if (event.ctrlKey && !event.altKey && event.key === 'Escape') {
+        event.preventDefault()
+        setContextMenu(null)
+        setVolumeOpen(false)
+        toggleStart()
+        return
+      }
+
+      // Alt+F4 or Alt+W closes active window
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        (event.key === 'F4' || event.key.toLowerCase() === 'w')
+      ) {
+        if (activeWindowId) {
+          event.preventDefault()
+          closeWindow(activeWindowId)
+        }
+        return
+      }
+
+      // Alt+Tab or Alt+Q opens / cycles Window Switcher
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        (event.key === 'Tab' || event.key.toLowerCase() === 'q')
+      ) {
+        if (orderedSwitcherItems.length === 0) return
+        event.preventDefault()
+        const delta = event.shiftKey ? -1 : 1
+        setSwitcher((prev) => {
+          if (!prev) {
+            const initialIdx = orderedSwitcherItems.length > 1 ? 1 : 0
+            return { items: orderedSwitcherItems, index: initialIdx }
+          }
+          const len = prev.items.length
+          return {
+            ...prev,
+            index: (prev.index + delta + len) % len,
+          }
+        })
+        return
+      }
+
+      if (event.key === 'Escape' && switcher) {
+        event.preventDefault()
+        setSwitcher(null)
+      }
+    }
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Alt' && switcher) {
+        const target = switcher.items[switcher.index]
+        setSwitcher(null)
+        if (target) focusWindow(target.windowId)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keyup', handleKeyUp)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keyup', handleKeyUp)
+    }
+  }, [
+    activeWindowId,
+    closeWindow,
+    focusWindow,
+    orderedSwitcherItems,
+    powerState,
+    switcher,
+    toggleStart,
+  ])
 
   const getWorkspaceSize = useCallback(() => {
     const el = workspaceRef.current
@@ -85,15 +192,36 @@ function App() {
   const handleOpenApp = useCallback(
     (appId: string) => {
       setContextMenu(null)
+      setVolumeOpen(false)
       openApp(appId)
     },
     [openApp],
   )
 
+  const handleConfirmShutdown = useCallback((action: ShutDownAction) => {
+    setShutdownDialogOpen(false)
+    setVolumeOpen(false)
+    setContextMenu(null)
+    playSound('shutdown')
+    if (action === 'restart') {
+      setPowerState('booting')
+    } else if (action === 'msdos') {
+      setPowerState('msdos')
+    } else {
+      setPowerState('shutdown')
+    }
+  }, [])
+
+  const handleBootComplete = useCallback(() => {
+    setPowerState('running')
+    playSound('startup')
+  }, [])
+
   const handleWorkspacePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return
       setContextMenu(null)
+      setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
 
@@ -139,6 +267,7 @@ function App() {
     (event: MouseEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return
       event.preventDefault()
+      setVolumeOpen(false)
       closeStartMenu()
       clearSelection()
       setContextMenu({ kind: 'desktop', x: event.clientX, y: event.clientY })
@@ -150,6 +279,7 @@ function App() {
     (appId: AppId, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
       setContextMenu(null)
+      setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
 
@@ -219,6 +349,7 @@ function App() {
     (appId: AppId, event: MouseEvent<HTMLButtonElement>) => {
       event.preventDefault()
       event.stopPropagation()
+      setVolumeOpen(false)
       closeStartMenu()
       if (!selectedIds.has(appId)) {
         selectSingle(appId, false)
@@ -227,6 +358,14 @@ function App() {
     },
     [closeStartMenu, selectSingle, selectedIds],
   )
+
+  if (powerState === 'booting') {
+    return <BootScreen onComplete={handleBootComplete} />
+  }
+
+  if (powerState === 'shutdown' || powerState === 'msdos') {
+    return <PowerScreen mode={powerState} onPowerOn={() => setPowerState('booting')} />
+  }
 
   const clock = formatLocalizedTime(now, locale)
 
@@ -301,6 +440,7 @@ function App() {
               hideMinMax={app.hideMinMax}
               onFocus={() => {
                 setContextMenu(null)
+                setVolumeOpen(false)
                 focusWindow(win.windowId)
               }}
               onClose={() => closeWindow(win.windowId)}
@@ -362,6 +502,7 @@ function App() {
             className={`w95-start w95-bevel-out${startOpen ? ' w95-start--pressed' : ''}`}
             onClick={() => {
               setContextMenu(null)
+              setVolumeOpen(false)
               toggleStart()
             }}
           >
@@ -375,7 +516,8 @@ function App() {
               clearSelection()
               closeStartMenu()
               setContextMenu(null)
-              setShutDownAlert(true)
+              setVolumeOpen(false)
+              setShutdownDialogOpen(true)
             }}
           />
         </div>
@@ -393,6 +535,7 @@ function App() {
                 className={`w95-taskbtn w95-bevel-out${active ? ' w95-taskbtn--active' : ''}`}
                 onClick={() => {
                   setContextMenu(null)
+                  setVolumeOpen(false)
                   if (win.minimized || !active) focusWindow(win.windowId)
                   else minimizeWindow(win.windowId)
                 }}
@@ -407,24 +550,57 @@ function App() {
         </div>
 
         <div className="w95-system-tray w95-tray">
-          <img
-            className="w95-system-tray__icon"
-            src="/icons/volume-small.png"
-            alt=""
-            width={16}
-            height={16}
-          />
-          <span className="w95-clock">{clock}</span>
+          <button
+            type="button"
+            className="w95-tray-btn"
+            aria-label={t('tray.volume')}
+            title={t('tray.volume')}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              closeStartMenu()
+              setVolumeOpen((open) => !open)
+            }}
+          >
+            <img
+              className="w95-system-tray__icon"
+              src="/icons/volume-small.png"
+              alt=""
+              width={16}
+              height={16}
+            />
+            {muted ? <span className="w95-tray-mute-slash" aria-hidden="true" /> : null}
+          </button>
+          <button
+            type="button"
+            className="w95-clock-btn"
+            title={t('app.dateTime.title')}
+            onDoubleClick={() => handleOpenApp('date-time')}
+          >
+            <span className="w95-clock">{clock}</span>
+          </button>
+
+          <VolumePopover open={volumeOpen} onClose={() => setVolumeOpen(false)} />
         </div>
       </footer>
 
-      {shutDownAlert ? (
-        <Win95Alert
-          title={t('shell.shutDownTitle')}
-          message={t('shell.shutDownMessage')}
-          type="info"
-          okLabel={t('common.ok')}
-          onClose={() => setShutDownAlert(false)}
+      <ShutdownDialog
+        open={shutdownDialogOpen}
+        onConfirm={handleConfirmShutdown}
+        onCancel={() => setShutdownDialogOpen(false)}
+        onHelp={() => {
+          setShutdownDialogOpen(false)
+          handleOpenApp('help')
+        }}
+      />
+
+      {switcher ? (
+        <WindowSwitcher
+          items={switcher.items}
+          selectedIndex={switcher.index}
+          onSelect={(windowId) => {
+            setSwitcher(null)
+            focusWindow(windowId)
+          }}
         />
       ) : null}
     </div>

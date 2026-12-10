@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { playSound } from '../lib/sound-engine'
 import { Win95Button } from './win95-button'
 import { CloseGlyph } from './win95-window'
 
@@ -62,6 +64,10 @@ type Props = {
 }
 
 export function Win95Alert({ title, message, type = 'error', okLabel = 'OK', onClose }: Props) {
+  useEffect(() => {
+    playSound(type === 'error' ? 'chord' : 'ding')
+  }, [type])
+
   return (
     <div className="w95-alert" role="presentation" onClick={onClose}>
       <div
