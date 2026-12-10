@@ -1,12 +1,23 @@
 import type { ComponentType } from 'react'
 import type { TranslationKey } from '../i18n/translations'
 
+export type StartMenuGroup = 'programs' | 'accessories' | 'settings' | 'find'
+
+export type InstalledAppInfo = {
+  id: string
+  titleKey: TranslationKey
+  shortLabelKey?: TranslationKey
+  iconSrc: string
+  smallIconSrc?: string
+}
+
 export type AppWindowProps = {
   windowId: string
   appId: string
   close: () => void
   openApp: (appId: string) => void
   setTitle: (title: string) => void
+  installedApps: readonly InstalledAppInfo[]
 }
 
 export type AppModule<Id extends string = string> = {
@@ -21,7 +32,7 @@ export type AppModule<Id extends string = string> = {
   defaultX: number
   defaultY: number
   showOnDesktop?: boolean
-  showInStartMenu?: boolean
+  startMenuGroup?: StartMenuGroup
   openOnLoad?: boolean
   allowMultiple?: boolean
   noBodyPadding?: boolean

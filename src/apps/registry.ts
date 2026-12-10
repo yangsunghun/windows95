@@ -1,10 +1,12 @@
 import { computerApp } from './computer'
 import { controlPanelApp } from './control-panel'
+import { findApp } from './find'
 import { helpApp } from './help'
 import { notepadApp } from './notepad'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
-import type { AppModule } from './types'
+import { runApp } from './run'
+import type { AppModule, InstalledAppInfo } from './types'
 import { welcomeApp } from './welcome'
 
 export const APP_MODULES = [
@@ -15,6 +17,8 @@ export const APP_MODULES = [
   helpApp,
   controlPanelApp,
   regionalSettingsApp,
+  findApp,
+  runApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']
@@ -24,7 +28,18 @@ export const APPS_BY_ID: Record<AppId, AppModule<AppId>> = Object.fromEntries(
 ) as Record<AppId, AppModule<AppId>>
 
 export const DESKTOP_APPS = APP_MODULES.filter((app) => app.showOnDesktop)
-export const START_MENU_APPS = APP_MODULES.filter((app) => app.showInStartMenu)
+
+export const INSTALLED_APPS: readonly InstalledAppInfo[] = APP_MODULES.map((app) => ({
+  id: app.id,
+  titleKey: app.titleKey,
+  shortLabelKey: app.startMenuLabelKey ?? app.desktopLabelKey,
+  iconSrc: app.iconSrc,
+  smallIconSrc: app.smallIconSrc,
+}))
+
+export function getAppsByStartGroup(group: NonNullable<AppModule['startMenuGroup']>) {
+  return APP_MODULES.filter((app) => app.startMenuGroup === group)
+}
 
 export function isAppId(value: string): value is AppId {
   return value in APPS_BY_ID

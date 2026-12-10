@@ -11,6 +11,7 @@ export const computerApp = defineApp({
   defaultX: 120,
   defaultY: 88,
   showOnDesktop: true,
+  startMenuGroup: 'programs',
   noBodyPadding: true,
   Window: ComputerApp,
 })

@@ -10,7 +10,7 @@ export const controlPanelApp = defineApp({
   defaultHeight: 320,
   defaultX: 140,
   defaultY: 64,
-  showInStartMenu: true,
+  startMenuGroup: 'settings',
   noBodyPadding: true,
   Window: ControlPanelApp,
 })

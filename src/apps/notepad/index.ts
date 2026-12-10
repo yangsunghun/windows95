@@ -13,7 +13,7 @@ export const notepadApp = defineApp({
   defaultX: 160,
   defaultY: 72,
   showOnDesktop: true,
-  showInStartMenu: true,
+  startMenuGroup: 'accessories',
   allowMultiple: true,
   noBodyPadding: true,
   Window: NotepadApp,

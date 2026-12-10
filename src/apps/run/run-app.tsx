@@ -1,0 +1,88 @@
+import { useState, type FormEvent } from 'react'
+import { Win95Button } from '../../components/win95-button'
+import { useI18n } from '../../i18n/use-i18n'
+import type { AppWindowProps } from '../types'
+
+const COMMAND_ALIASES: Record<string, string> = {
+  notepad: 'notepad',
+  'notepad.exe': 'notepad',
+  control: 'control-panel',
+  'control.exe': 'control-panel',
+  'control panel': 'control-panel',
+  regional: 'regional-settings',
+  'regional-settings': 'regional-settings',
+  intl: 'regional-settings',
+  'intl.cpl': 'regional-settings',
+  computer: 'computer',
+  explorer: 'computer',
+  'explorer.exe': 'computer',
+  recycle: 'recycle',
+  help: 'help',
+  winhelp: 'help',
+  find: 'find',
+  welcome: 'welcome',
+}
+
+export function RunApp({ close, openApp, installedApps }: AppWindowProps) {
+  const { t } = useI18n()
+  const [command, setCommand] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    const trimmed = command.trim()
+    if (!trimmed) return
+
+    const normalized = trimmed.toLowerCase()
+    const aliased = COMMAND_ALIASES[normalized]
+    const matched =
+      aliased ??
+      installedApps.find(
+        (app) =>
+          app.id.toLowerCase() === normalized ||
+          t(app.titleKey).toLowerCase() === normalized ||
+          (app.shortLabelKey && t(app.shortLabelKey).toLowerCase() === normalized),
+      )?.id
+
+    if (matched) {
+      openApp(matched)
+      close()
+      return
+    }
+
+    setError(t('run.notFound', { name: trimmed }))
+  }
+
+  return (
+    <form className="w95-run" onSubmit={handleSubmit}>
+      <div className="w95-run__header">
+        <img src="/icons/run.png" alt="" width={32} height={32} draggable={false} />
+        <p className="w95-run__desc">{t('run.description')}</p>
+      </div>
+
+      <div className="w95-run__row">
+        <label htmlFor="w95-run-input">{t('run.openLabel')}</label>
+        <input
+          id="w95-run-input"
+          type="text"
+          className="w95-input w95-bevel-in"
+          value={command}
+          onChange={(e) => {
+            setCommand(e.target.value)
+            if (error) setError(null)
+          }}
+          autoFocus
+        />
+      </div>
+
+      <p className="w95-run__hint">{error ?? t('run.examples')}</p>
+
+      <div className="w95-run__actions">
+        <Win95Button type="submit" className="w95-btn--default" disabled={!command.trim()}>
+          {t('common.ok')}
+        </Win95Button>
+        <Win95Button onClick={close}>{t('common.cancel')}</Win95Button>
+      </div>
+    </form>
+  )
+}

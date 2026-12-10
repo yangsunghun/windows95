@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { APPS_BY_ID, DESKTOP_APPS, START_MENU_APPS } from './apps/registry'
+import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS } from './apps/registry'
 import { DesktopIcon } from './components/desktop-icon'
 import { StartMenu } from './components/start-menu'
 import { Win95Alert } from './components/win95-alert'
@@ -91,6 +91,7 @@ function App() {
                 close={() => closeWindow(win.windowId)}
                 openApp={openApp}
                 setTitle={(nextTitle) => setWindowTitle(win.windowId, nextTitle)}
+                installedApps={INSTALLED_APPS}
               />
             </Win95Window>
           )
@@ -109,7 +110,6 @@ function App() {
           </button>
           <StartMenu
             open={startOpen}
-            apps={START_MENU_APPS}
             onOpenApp={openApp}
             onShutDown={() => {
               clearDesktopSelection()

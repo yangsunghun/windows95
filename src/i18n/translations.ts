@@ -9,6 +9,20 @@ export const TRANSLATIONS = {
     'shell.shutDownMessage': "It's now safe to turn off your computer.",
     'shell.pageTitle': 'Windows 95 React',
 
+    // Start Menu
+    'start.programs': 'Programs',
+    'start.accessories': 'Accessories',
+    'start.startup': 'StartUp',
+    'start.documents': 'Documents',
+    'start.settings': 'Settings',
+    'start.printers': 'Printers',
+    'start.taskbar': 'Taskbar...',
+    'start.find': 'Find',
+    'start.findFiles': 'Files or Folders...',
+    'start.help': 'Help',
+    'start.run': 'Run...',
+    'start.empty': '(Empty)',
+
     // Common Buttons
     'common.ok': 'OK',
     'common.cancel': 'Cancel',
@@ -37,6 +51,8 @@ export const TRANSLATIONS = {
     'app.controlPanel.title': 'Control Panel',
     'app.regional.title': 'Regional Settings Properties',
     'app.regional.short': 'Regional Settings',
+    'app.find.title': 'Find: All Files',
+    'app.run.title': 'Run',
 
     // Welcome App
     'welcome.heading': 'Welcome to',
@@ -44,7 +60,7 @@ export const TRANSLATIONS = {
     'welcome.body1':
       'Double-click desktop icons or open the Start menu to launch programs. Drag a title bar to move a window, or double-click it to maximize.',
     'welcome.body2':
-      'You can switch the system language between English and Korean in Control Panel → Regional Settings.',
+      'You can switch the system language between English and Korean in Start → Settings → Control Panel → Regional Settings.',
 
     // My Computer
     'computer.floppy': '3½ Floppy (A:)',
@@ -57,7 +73,7 @@ export const TRANSLATIONS = {
 
     // Help
     'help.placeholder':
-      'Help topics are not wired up yet. Open Control Panel → Regional Settings to change the display language.',
+      'Help topics are not wired up yet. Open Start → Settings → Control Panel → Regional Settings to change the display language.',
 
     // Control Panel
     'cp.dateTime': 'Date/Time',
@@ -88,14 +104,47 @@ export const TRANSLATIONS = {
     'regional.previewUi': 'UI sample:',
     'regional.previewUiValue': 'Start · My Computer · Control Panel',
     'regional.hint': 'Double-click Regional Settings in Control Panel anytime to switch languages.',
+
+    // Run Dialog
+    'run.description':
+      'Type the name of a program, folder, or document, and Windows will open it for you.',
+    'run.openLabel': 'Open:',
+    'run.examples': 'Examples: notepad, control, regional, computer, find, help',
+    'run.notFound': "Cannot find the file '{name}' (or one of its components).",
+
+    // Find App
+    'find.tabName': 'Name & Location',
+    'find.namedLabel': 'Named:',
+    'find.lookInLabel': 'Look in:',
+    'find.lookInValue': '(C:) Windows 95 Programs',
+    'find.findNow': 'Find Now',
+    'find.newSearch': 'New Search',
+    'find.colName': 'Name',
+    'find.colId': 'Command',
+    'find.emptyResult': 'No matching programs found.',
+    'find.foundCount': '{count} file(s) found',
   },
   ko: {
     // Shell & Taskbar
     'shell.start': '시작',
-    'shell.shutDownMenu': '시스템 종료...',
+    'shell.shutDownMenu': '시스템 종료(U)...',
     'shell.shutDownTitle': 'Windows 종료',
     'shell.shutDownMessage': '이제 컴퓨터 전원을 끄셔도 됩니다.',
     'shell.pageTitle': 'Windows 95 React (한국어)',
+
+    // Start Menu
+    'start.programs': '프로그램(P)',
+    'start.accessories': '보조프로그램',
+    'start.startup': '시작프로그램',
+    'start.documents': '문서(D)',
+    'start.settings': '설정(S)',
+    'start.printers': '프린터(P)',
+    'start.taskbar': '작업 표시줄(T)...',
+    'start.find': '찾기(F)',
+    'start.findFiles': '파일 또는 폴더(F)...',
+    'start.help': '도움말(H)',
+    'start.run': '실행(R)...',
+    'start.empty': '(비어 있음)',
 
     // Common Buttons
     'common.ok': '확인',
@@ -125,6 +174,8 @@ export const TRANSLATIONS = {
     'app.controlPanel.title': '제어판',
     'app.regional.title': '국가별 설정 등록 정보',
     'app.regional.short': '국가별 설정',
+    'app.find.title': '찾기: 모든 파일',
+    'app.run.title': '실행',
 
     // Welcome App
     'welcome.heading': '환영합니다 —',
@@ -132,7 +183,7 @@ export const TRANSLATIONS = {
     'welcome.body1':
       '바탕화면 아이콘을 두 번 클릭하거나 시작 메뉴에서 프로그램을 실행할 수 있습니다. 제목 표시줄을 끌어 창을 이동하고, 두 번 클릭해 최대화해 보세요.',
     'welcome.body2':
-      '제어판의 국가별 설정에서 언제든지 영어와 한국어 간 표시 언어를 전환할 수 있습니다.',
+      '시작 → 설정 → 제어판 → 국가별 설정에서 언제든지 영어와 한국어 간 표시 언어를 전환할 수 있습니다.',
 
     // My Computer
     'computer.floppy': '3.5 플로피 (A:)',
@@ -145,7 +196,7 @@ export const TRANSLATIONS = {
 
     // Help
     'help.placeholder':
-      '도움말 항목은 아직 준비 중입니다. 제어판 → 국가별 설정에서 표시 언어를 변경할 수 있습니다.',
+      '도움말 항목은 아직 준비 중입니다. 시작 → 설정 → 제어판 → 국가별 설정에서 표시 언어를 변경할 수 있습니다.',
 
     // Control Panel
     'cp.dateTime': '날짜/시간',
@@ -176,6 +227,25 @@ export const TRANSLATIONS = {
     'regional.previewUi': 'UI 예시:',
     'regional.previewUiValue': '시작 · 내 컴퓨터 · 제어판',
     'regional.hint': '제어판에서 국가별 설정을 두 번 클릭하면 언제든 언어를 변경할 수 있습니다.',
+
+    // Run Dialog
+    'run.description':
+      '열려는 프로그램, 폴더 또는 문서 이름을 입력하면 Windows에서 열어 줍니다.',
+    'run.openLabel': '열기(O):',
+    'run.examples': '예시: notepad, control, regional, computer, find, help',
+    'run.notFound': "'{name}' 파일(또는 구성 요소 중 하나)을 찾을 수 없습니다.",
+
+    // Find App
+    'find.tabName': '이름 및 위치',
+    'find.namedLabel': '이름(N):',
+    'find.lookInLabel': '찾는 위치(L):',
+    'find.lookInValue': '(C:) Windows 95 프로그램',
+    'find.findNow': '지금 찾기(I)',
+    'find.newSearch': '새 검색(W)',
+    'find.colName': '이름',
+    'find.colId': '명령',
+    'find.emptyResult': '일치하는 프로그램이 없습니다.',
+    'find.foundCount': '{count}개 파일 찾음',
   },
 } as const satisfies Record<Locale, Record<string, string>>
 
