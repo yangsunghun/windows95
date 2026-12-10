@@ -1,0 +1,20 @@
+import { defineApp } from '../types'
+import { PaintApp } from './paint-app'
+
+export const paintApp = defineApp({
+  id: 'paint',
+  titleKey: 'app.paint.title',
+  startMenuLabelKey: 'app.paint.short',
+  iconSrc: '/icons/paint.svg',
+  smallIconSrc: '/icons/paint.svg',
+  defaultWidth: 590,
+  defaultHeight: 430,
+  defaultX: 180,
+  defaultY: 42,
+  startMenuGroup: 'accessories',
+  resizable: true,
+  minWidth: 380,
+  minHeight: 300,
+  noBodyPadding: true,
+  Window: PaintApp,
+})

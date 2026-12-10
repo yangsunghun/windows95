@@ -5,11 +5,13 @@ import { findApp } from './find'
 import { helpApp } from './help'
 import { minesweeperApp } from './minesweeper'
 import { notepadApp } from './notepad'
+import { paintApp } from './paint'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
 import { runApp } from './run'
 import type { AppModule, InstalledAppInfo } from './types'
 import { welcomeApp } from './welcome'
+import { wordpadApp } from './wordpad'
 
 export const APP_MODULES = [
   welcomeApp,
@@ -23,6 +25,8 @@ export const APP_MODULES = [
   runApp,
   minesweeperApp,
   calculatorApp,
+  paintApp,
+  wordpadApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

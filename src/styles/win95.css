@@ -49,6 +49,139 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "LimgulMono12";
+  src: url("/fonts/limgul-mono-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Umdot12";
+  src: url("/fonts/umdot-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Umdot12";
+  src: url("/fonts/umdot-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "UmdotMono12";
+  src: url("/fonts/umdot-mono-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "UmdotMono12";
+  src: url("/fonts/umdot-mono-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tangba12";
+  src: url("/fonts/tangba-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tangba12";
+  src: url("/fonts/tangba-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TangbaMono12";
+  src: url("/fonts/tangba-mono-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TangbaMono12";
+  src: url("/fonts/tangba-mono-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Suhgung12";
+  src: url("/fonts/suhgung-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Suhgung12";
+  src: url("/fonts/suhgung-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuhgungMono12";
+  src: url("/fonts/suhgung-mono-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SuhgungMono12";
+  src: url("/fonts/suhgung-mono-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MGalmuri12";
+  src: url("/fonts/mgalmuri-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MGalmuri12";
+  src: url("/fonts/mgalmuri-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GullinGalmuri12";
+  src: url("/fonts/gullin-galmuri-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GullinGalmuri12";
+  src: url("/fonts/gullin-galmuri-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DungeunGalmuri12";
+  src: url("/fonts/dungeun-galmuri-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DungeunGalmuri12";
+  src: url("/fonts/dungeun-galmuri-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
 :root {
   --w95-desktop: #008080;
   --w95-face: #c0c0c0;
@@ -2050,6 +2183,434 @@ img {
     inset 2px 2px 0 var(--w95-shadow),
     inset -2px -2px 0 var(--w95-light);
   padding: 1px 0 0 1px;
+}
+
+/* --------------------------------------------------------------------------
+ * Paint
+ * -------------------------------------------------------------------------- */
+
+.w95-paint-app {
+  outline: none;
+}
+
+.w95-paint-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+  border-top: 1px solid var(--w95-shadow);
+}
+
+.w95-paint-toolbox {
+  width: 56px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px;
+}
+
+.w95-paint-tools {
+  display: grid;
+  grid-template-columns: repeat(2, 24px);
+  gap: 2px;
+}
+
+.w95-paint-tool {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-paint-tool--active {
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight)),
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight));
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 0 0 1px;
+}
+
+.w95-paint-options {
+  width: 50px;
+  height: 62px;
+  padding: 4px 3px;
+  background: var(--w95-face);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.w95-paint-sizes,
+.w95-paint-shape-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.w95-paint-size-btn,
+.w95-paint-mode-btn {
+  width: 100%;
+  height: 11px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-paint-mode-btn {
+  height: 15px;
+}
+
+.w95-paint-size-btn span {
+  display: block;
+  width: 100%;
+  background: var(--w95-dark);
+}
+
+.w95-paint-size-btn--active,
+.w95-paint-mode-btn--active {
+  background: var(--w95-title);
+}
+
+.w95-paint-size-btn--active span {
+  background: var(--w95-highlight);
+}
+
+.w95-paint-mode-swatch {
+  display: block;
+  width: 22px;
+  height: 9px;
+}
+
+.w95-paint-mode-swatch--outline {
+  border: 1px solid var(--w95-dark);
+}
+
+.w95-paint-mode-swatch--both {
+  border: 1px solid var(--w95-dark);
+  background: var(--w95-shadow);
+}
+
+.w95-paint-mode-swatch--fill {
+  background: var(--w95-shadow);
+}
+
+.w95-paint-mode-btn--active .w95-paint-mode-swatch--outline,
+.w95-paint-mode-btn--active .w95-paint-mode-swatch--both {
+  border-color: var(--w95-highlight);
+}
+
+.w95-paint-workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--w95-shadow);
+  padding: 4px;
+}
+
+.w95-paint-canvas-wrap {
+  position: relative;
+  background: #ffffff;
+  box-shadow: 1px 1px 0 var(--w95-dark);
+}
+
+.w95-paint-canvas {
+  display: block;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.w95-paint-preview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.w95-paint-text-input {
+  position: absolute;
+  min-width: 90px;
+  padding: 1px 2px;
+  border: 1px dashed var(--w95-dark);
+  background: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.w95-paint-palette-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--w95-highlight);
+  background: var(--w95-face);
+  flex-shrink: 0;
+}
+
+.w95-paint-active-colors {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  flex-shrink: 0;
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight)),
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight));
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  cursor: default;
+  outline: none;
+}
+
+.w95-paint-swatch-bg,
+.w95-paint-swatch-fg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--w95-highlight);
+  box-shadow: 0 0 0 1px var(--w95-shadow);
+}
+
+.w95-paint-swatch-bg {
+  right: 3px;
+  bottom: 3px;
+}
+
+.w95-paint-swatch-fg {
+  left: 3px;
+  top: 3px;
+}
+
+.w95-paint-swatches {
+  display: grid;
+  grid-template-columns: repeat(14, 15px);
+  grid-template-rows: repeat(2, 15px);
+  gap: 1px;
+}
+
+.w95-paint-swatch {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  cursor: default;
+  outline: none;
+}
+
+.w95-statusbar__pane--fixed {
+  flex: 0 0 74px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * WordPad
+ * -------------------------------------------------------------------------- */
+
+.w95-wp-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px 4px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-wp-tool {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+}
+
+.w95-wp-tool--text {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 12px;
+}
+
+.w95-wp-tool--color span {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0 1px;
+}
+
+.w95-wp-tool--active,
+.w95-wp-tool:active {
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight)),
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight));
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 0 0 1px;
+}
+
+.w95-wp-sep {
+  display: inline-block;
+  width: 2px;
+  height: 18px;
+  margin: 0 3px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+.w95-wp-select {
+  height: 21px;
+  padding: 0 2px;
+  border: 0;
+  font: inherit;
+  color: var(--w95-dark);
+  background: var(--w95-highlight);
+  outline: none;
+}
+
+.w95-wp-select--font {
+  width: 146px;
+}
+
+.w95-wp-select--size {
+  width: 50px;
+  margin-left: 2px;
+}
+
+.w95-wp-color-wrap {
+  position: relative;
+}
+
+.w95-wp-color-menu {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 16px);
+  gap: 2px;
+  padding: 4px;
+}
+
+.w95-wp-color-swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--w95-dark);
+  padding: 0;
+  cursor: default;
+}
+
+.w95-wp-ruler {
+  padding: 3px 4px;
+  background: var(--w95-face);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-wp-ruler__track {
+  position: relative;
+  height: 18px;
+  background: var(--w95-highlight);
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  overflow: hidden;
+}
+
+.w95-wp-ruler__marker {
+  position: absolute;
+  left: 8px;
+  top: 2px;
+  width: 8px;
+  height: 14px;
+  background: var(--w95-face);
+  border: 1px solid var(--w95-dark);
+}
+
+.w95-wp-ruler__inch {
+  width: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2px;
+  font-size: 9px;
+  color: var(--w95-dark);
+}
+
+.w95-wp-ruler__tick {
+  display: inline-block;
+  width: 1px;
+  height: 4px;
+  background: var(--w95-dark);
+}
+
+.w95-wp-ruler__tick--mid {
+  height: 7px;
+}
+
+.w95-wp-ruler__num {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+}
+
+.w95-wp-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  margin: 0 2px;
+  padding: 2px;
+  display: flex;
+}
+
+.w95-wp-editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-synthesis: none;
+  outline: none;
+  user-select: text;
 }
 
 /* --------------------------------------------------------------------------

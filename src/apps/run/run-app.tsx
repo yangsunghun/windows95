@@ -27,6 +27,13 @@ const COMMAND_ALIASES: Record<string, string> = {
   calc: 'calculator',
   'calc.exe': 'calculator',
   calculator: 'calculator',
+  paint: 'paint',
+  mspaint: 'paint',
+  'mspaint.exe': 'paint',
+  pbrush: 'paint',
+  wordpad: 'wordpad',
+  'wordpad.exe': 'wordpad',
+  write: 'wordpad',
 }
 
 export function RunApp({ close, openApp, installedApps }: AppWindowProps) {
