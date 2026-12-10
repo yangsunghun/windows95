@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import type { TranslationKey } from '../i18n/translations'
 
-export type StartMenuGroup = 'programs' | 'accessories' | 'settings' | 'find'
+export type StartMenuGroup = 'programs' | 'accessories' | 'games' | 'settings' | 'find'
 
 export type InstalledAppInfo = {
   id: string
@@ -17,6 +17,7 @@ export type AppWindowProps = {
   close: () => void
   openApp: (appId: string) => void
   setTitle: (title: string) => void
+  resize: (width: number, height: number) => void
   installedApps: readonly InstalledAppInfo[]
 }
 

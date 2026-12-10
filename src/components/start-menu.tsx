@@ -45,6 +45,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
 
   const programApps = getAppsByStartGroup('programs')
   const accessoryApps = getAppsByStartGroup('accessories')
+  const gameApps = getAppsByStartGroup('games')
   const settingApps = getAppsByStartGroup('settings')
   const findApps = getAppsByStartGroup('find')
   const isEn = locale === 'en'
@@ -85,6 +86,44 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
               </button>
               <ul className="w95-start-submenu w95-window-frame" role="menu">
                 {accessoryApps.map((app) => (
+                  <li key={app.id} className="w95-start-menu__entry">
+                    <button
+                      type="button"
+                      className="w95-start-menu__item w95-start-menu__item--sub"
+                      onClick={() => onOpenApp(app.id)}
+                    >
+                      <img
+                        src={app.smallIconSrc ?? app.iconSrc}
+                        alt=""
+                        width={16}
+                        height={16}
+                        draggable={false}
+                      />
+                      <span>{t(app.startMenuLabelKey ?? app.titleKey)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+
+            <li className="w95-start-menu__entry">
+              <button
+                type="button"
+                className="w95-start-menu__item w95-start-menu__item--sub"
+                aria-haspopup="menu"
+              >
+                <img
+                  src="/icons/folder-programs-small.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  draggable={false}
+                />
+                <span>{t('start.games')}</span>
+                <SubmenuArrow />
+              </button>
+              <ul className="w95-start-submenu w95-window-frame" role="menu">
+                {gameApps.map((app) => (
                   <li key={app.id} className="w95-start-menu__entry">
                     <button
                       type="button"

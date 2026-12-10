@@ -2,6 +2,7 @@ import { computerApp } from './computer'
 import { controlPanelApp } from './control-panel'
 import { findApp } from './find'
 import { helpApp } from './help'
+import { minesweeperApp } from './minesweeper'
 import { notepadApp } from './notepad'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
@@ -19,6 +20,7 @@ export const APP_MODULES = [
   regionalSettingsApp,
   findApp,
   runApp,
+  minesweeperApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

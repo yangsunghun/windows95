@@ -12,6 +12,7 @@ export const TRANSLATIONS = {
     // Start Menu
     'start.programs': 'Programs',
     'start.accessories': 'Accessories',
+    'start.games': 'Games',
     'start.startup': 'StartUp',
     'start.documents': 'Documents',
     'start.settings': 'Settings',
@@ -53,6 +54,7 @@ export const TRANSLATIONS = {
     'app.regional.short': 'Regional Settings',
     'app.find.title': 'Find: All Files',
     'app.run.title': 'Run',
+    'app.minesweeper.title': 'Minesweeper',
 
     // Welcome App
     'welcome.heading': 'Welcome to',
@@ -139,6 +141,14 @@ export const TRANSLATIONS = {
     'find.colId': 'Command',
     'find.emptyResult': 'No matching programs found.',
     'find.foundCount': '{count} file(s) found',
+
+    // Minesweeper
+    'mine.menuGame': 'Game',
+    'mine.newGame': 'New',
+    'mine.beginner': 'Beginner',
+    'mine.intermediate': 'Intermediate',
+    'mine.expert': 'Expert',
+    'mine.exit': 'Exit',
   },
   ko: {
     // Shell & Taskbar
@@ -151,6 +161,7 @@ export const TRANSLATIONS = {
     // Start Menu
     'start.programs': '프로그램(P)',
     'start.accessories': '보조프로그램',
+    'start.games': '게임',
     'start.startup': '시작프로그램',
     'start.documents': '문서(D)',
     'start.settings': '설정(S)',
@@ -192,6 +203,7 @@ export const TRANSLATIONS = {
     'app.regional.short': '국가별 설정',
     'app.find.title': '찾기: 모든 파일',
     'app.run.title': '실행',
+    'app.minesweeper.title': '지뢰 찾기',
 
     // Welcome App
     'welcome.heading': '환영합니다',
@@ -278,6 +290,14 @@ export const TRANSLATIONS = {
     'find.colId': '명령',
     'find.emptyResult': '일치하는 프로그램이 없습니다.',
     'find.foundCount': '{count}개 파일 찾음',
+
+    // Minesweeper
+    'mine.menuGame': '게임(G)',
+    'mine.newGame': '새 게임(N)',
+    'mine.beginner': '초급(B)',
+    'mine.intermediate': '중급(I)',
+    'mine.expert': '고급(E)',
+    'mine.exit': '끝내기(X)',
   },
 } as const satisfies Record<Locale, Record<string, string>>
 

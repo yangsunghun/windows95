@@ -21,6 +21,9 @@ const COMMAND_ALIASES: Record<string, string> = {
   winhelp: 'help',
   find: 'find',
   welcome: 'welcome',
+  winmine: 'minesweeper',
+  'winmine.exe': 'minesweeper',
+  minesweeper: 'minesweeper',
 }
 
 export function RunApp({ close, openApp, installedApps }: AppWindowProps) {

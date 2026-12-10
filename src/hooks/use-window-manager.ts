@@ -123,6 +123,14 @@ export function useWindowManager() {
     )
   }, [])
 
+  const resizeWindow = useCallback((windowId: string, width: number, height: number) => {
+    setWindows((prev) =>
+      prev.map((w) =>
+        w.windowId === windowId ? { ...w, width, height, maximized: false } : w,
+      ),
+    )
+  }, [])
+
   const setWindowTitle = useCallback((windowId: string, title: string) => {
     setWindows((prev) =>
       prev.map((w) => (w.windowId === windowId ? { ...w, customTitle: title } : w)),
@@ -158,6 +166,7 @@ export function useWindowManager() {
     minimizeWindow,
     toggleMaximize,
     moveWindow,
+    resizeWindow,
     setWindowTitle,
     clearDesktopSelection,
     toggleStart,

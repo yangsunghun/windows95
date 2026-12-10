@@ -22,6 +22,7 @@ function App() {
     minimizeWindow,
     toggleMaximize,
     moveWindow,
+    resizeWindow,
     setWindowTitle,
     clearDesktopSelection,
     toggleStart,
@@ -92,6 +93,7 @@ function App() {
                 close={() => closeWindow(win.windowId)}
                 openApp={openApp}
                 setTitle={(nextTitle) => setWindowTitle(win.windowId, nextTitle)}
+                resize={(w, h) => resizeWindow(win.windowId, w, h)}
                 installedApps={INSTALLED_APPS}
               />
             </Win95Window>
