@@ -59,20 +59,24 @@ export const TRANSLATIONS = {
     // Welcome App
     'welcome.heading': 'Welcome to',
     'welcome.tipTitle': 'Did you know...',
+    'welcome.tour': 'Windows Tour',
     'welcome.whatsNew': "What's New",
     'welcome.onlineReg': 'Online Registration',
     'welcome.nextTip': 'Next Tip',
     'welcome.showNextTime': 'Show this Welcome Screen next time you start Windows',
     'welcome.tip1':
-      "If you don't know how to do something, you can look it up in Help. Just click the Start button, and then click Help.",
+      'You can get Help on any item in a dialog box by clicking the question mark (?) button on the title bar, and then clicking the item.',
     'welcome.tip2':
       'You can switch the display language between English and Korean anytime in Start → Settings → Control Panel → Regional Settings.',
     'welcome.tip3':
       'You can drag any window by its title bar, and double-click the title bar to quickly maximize or restore it.',
     'welcome.tip4':
-      'To launch a program directly by command name (like notepad or control), click Start and choose Run...',
+      'To launch a program directly by command name (like notepad or winmine), click Start and choose Run...',
     'welcome.tip5':
       'You can open multiple Notepad windows at the same time and switch between them on the taskbar.',
+    'welcome.tourTitle': 'Windows 95 Tour',
+    'welcome.tourBody':
+      'Click the Start button in the lower-left corner to open Programs, Settings, Find, and Run. You can also explore My Computer or play Minesweeper under Games.',
     'welcome.whatsNewTitle': "What's New in Windows 95",
     'welcome.whatsNewBody':
       'Windows 95 introduces the Start button, taskbar, desktop icons, Control Panel with Regional Settings, Run, and Find.',
@@ -191,7 +195,7 @@ export const TRANSLATIONS = {
     'status.bytes': '{count}바이트',
 
     // App Titles & Labels
-    'app.welcome.title': 'Windows 95 시작',
+    'app.welcome.title': 'Windows 95',
     'app.computer.title': '내 컴퓨터',
     'app.recycle.title': '휴지통',
     'app.notepad.title': '제목 없음 - 메모장',
@@ -206,22 +210,26 @@ export const TRANSLATIONS = {
     'app.minesweeper.title': '지뢰 찾기',
 
     // Welcome App
-    'welcome.heading': '환영합니다',
+    'welcome.heading': '를 시작합니다.',
     'welcome.tipTitle': '알고 계십니까...',
+    'welcome.tour': 'Windows 자습서(W)',
     'welcome.whatsNew': '새로운 기능(N)',
     'welcome.onlineReg': '온라인 등록(O)',
-    'welcome.nextTip': '다음 정보(T)',
-    'welcome.showNextTime': 'Windows를 시작할 때마다 이 시작 화면 표시(S)',
+    'welcome.nextTip': '다음 내용(T)',
+    'welcome.showNextTime': 'Windows를 시작할 때마다 이 화면 표시(S)',
     'welcome.tip1':
-      '작업 방법을 모를 때는 도움말에서 찾아볼 수 있습니다. 시작 단추를 클릭한 다음 도움말을 클릭하십시오.',
+      '제목 표시줄의 물음표(?) 단추를 누르고 항목을 선택하면 대화 상자의 각 항목에 대한 도움말을 볼 수 있습니다.',
     'welcome.tip2':
       '시작 → 설정 → 제어판 → 국가별 설정에서 언제든지 영어와 한국어 간 표시 언어를 전환할 수 있습니다.',
     'welcome.tip3':
       '제목 표시줄을 끌어 창을 이동할 수 있으며, 제목 표시줄을 두 번 클릭하면 빠르게 최대화하거나 원래 크기로 복원할 수 있습니다.',
     'welcome.tip4':
-      'notepad 또는 control 같은 명령어로 프로그램을 바로 실행하려면 시작 단추를 누른 다음 실행을 선택하십시오.',
+      'notepad 또는 winmine 같은 명령어로 프로그램을 바로 실행하려면 시작 단추를 누른 다음 실행을 선택하십시오.',
     'welcome.tip5':
       '메모장 창을 여러 개 동시에 열어 두고, 화면 아래 작업 표시줄에서 클릭해 자유롭게 전환할 수 있습니다.',
+    'welcome.tourTitle': 'Windows 95 자습서',
+    'welcome.tourBody':
+      '화면 왼쪽 아래의 시작 단추를 클릭하면 프로그램, 설정, 찾기, 실행 메뉴를 열 수 있습니다. 프로그램 → 게임에서 지뢰 찾기도 즐길 수 있습니다.',
     'welcome.whatsNewTitle': 'Windows 95의 새로운 기능',
     'welcome.whatsNewBody':
       'Windows 95에는 시작 단추, 작업 표시줄, 바탕화면 아이콘, 국가별 설정이 포함된 제어판, 실행 및 찾기 기능이 포함되어 있습니다.',

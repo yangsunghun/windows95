@@ -137,7 +137,9 @@ function App() {
                   else minimizeWindow(win.windowId)
                 }}
               >
-                <img src={smallIcon} alt="" width={16} height={16} />
+                {app.hideTitleIcon ? null : (
+                  <img src={smallIcon} alt="" width={16} height={16} />
+                )}
                 <span>{title}</span>
               </button>
             )

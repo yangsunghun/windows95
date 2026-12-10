@@ -13,7 +13,6 @@ export const minesweeperApp = defineApp({
   defaultHeight: INITIAL_SIZE.height,
   defaultX: 220,
   defaultY: 90,
-  showOnDesktop: true,
   startMenuGroup: 'games',
   noBodyPadding: true,
   Window: MinesweeperApp,
