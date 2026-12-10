@@ -43,12 +43,13 @@ const SAVER_LABEL_KEYS: Record<ScreensaverId, TranslationKey> = {
   mystify: 'display.saver.mystify',
 }
 
-function formatTimeoutLabel(sec: number, locale: 'en' | 'ko'): string {
-  if (sec < 60) {
-    return locale === 'ko' ? `${sec}초` : `${sec} sec`
+function timeoutParts(
+  sec: number,
+): { value: string; unitKey: 'display.waitMinutes' | 'display.waitSeconds' } {
+  if (sec >= 60 && sec % 60 === 0) {
+    return { value: String(sec / 60), unitKey: 'display.waitMinutes' }
   }
-  const min = sec / 60
-  return locale === 'ko' ? `${min}분` : `${min} min`
+  return { value: String(sec), unitKey: 'display.waitSeconds' }
 }
 
 function settingsEqual(a: DisplaySettings, b: DisplaySettings): boolean {
@@ -81,6 +82,15 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   const { settings, commitSettings, previewScreensaver } = useDisplay()
   const [tab, setTab] = useState<TabId>('background')
   const [draft, setDraft] = useState<DisplaySettings>(() => ({ ...settings }))
+  const timeoutIndex = SCREENSAVER_TIMEOUT_OPTIONS.findIndex((sec) => sec === draft.screensaverTimeoutSec)
+  const stepScreensaverTimeout = (dir: -1 | 1) => {
+    setDraft((prev) => {
+      const current = SCREENSAVER_TIMEOUT_OPTIONS.findIndex((sec) => sec === prev.screensaverTimeoutSec)
+      const index = current < 0 ? 0 : current
+      const next = Math.min(SCREENSAVER_TIMEOUT_OPTIONS.length - 1, Math.max(0, index + dir))
+      return { ...prev, screensaverTimeoutSec: SCREENSAVER_TIMEOUT_OPTIONS[next] }
+    })
+  }
   const [patternEditorOpen, setPatternEditorOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -290,12 +300,15 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
 
           <div className="w95-display-saver-tab" style={{ display: tab === 'screensaver' ? undefined : 'none' }}>
             <CrtPreview settings={draft} />
-            <div className="w95-display-saver-tab__body">
-              <fieldset className="w95-fieldset w95-display-saver-tab__list">
-                <legend>{t('display.screensaverList')}</legend>
-                <Win95Listbox
+            <fieldset className="w95-fieldset w95-display-saver-tab__group">
+              <legend>{t('display.screensaverList')}</legend>
+              <div className="w95-display-saver-tab__rows">
+              <div className="w95-display-saver-tab__row">
+                <Win95Select
                   id="screensaver"
                   aria-label={t('display.screensaverList')}
+                  className="w95-display-saver-tab__select"
+                  width="100%"
                   value={draft.screensaver}
                   options={SCREENSAVER_OPTIONS.map((id) => ({
                     value: id,
@@ -303,36 +316,54 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
                   }))}
                   onChange={(screensaver) => setDraft((prev) => ({ ...prev, screensaver }))}
                 />
-              </fieldset>
-              <div className="w95-display-saver-tab__controls">
-                <label className="w95-display-saver-tab__wait">
-                  <span>{t('display.waitLabel')}</span>
-                  <Win95Select
-                    aria-label={t('display.waitLabel')}
-                    value={String(draft.screensaverTimeoutSec)}
-                    width={120}
-                    options={SCREENSAVER_TIMEOUT_OPTIONS.map((sec) => ({
-                      value: String(sec),
-                      label: formatTimeoutLabel(sec, locale),
-                    }))}
-                    onChange={(value) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        screensaverTimeoutSec: Number(value),
-                      }))
-                    }
-                  />
-                </label>
+                <Win95Button disabled>{t('display.settings')}</Win95Button>
                 <Win95Button
                   disabled={draft.screensaver === 'none'}
                   onClick={() => previewScreensaver(draft.screensaver)}
                 >
                   {t('display.preview')}
                 </Win95Button>
-                <Win95Button disabled>{t('display.settings')}</Win95Button>
-                <p className="w95-display-hint">{t('display.screensaverHint')}</p>
               </div>
-            </div>
+              <div className="w95-display-saver-tab__row">
+                <label className="w95-checkbox w95-display-saver-tab__password">
+                  <input type="checkbox" disabled />
+                  <span>{t('display.passwordProtected')}</span>
+                </label>
+                <Win95Button disabled>{t('display.changePassword')}</Win95Button>
+                <label className="w95-display-saver-tab__wait">
+                  <span>{t('display.waitLabel')}</span>
+                  <span className="w95-updown">
+                    <input
+                      className="w95-updown__value"
+                      readOnly
+                      value={timeoutParts(draft.screensaverTimeoutSec).value}
+                      aria-label={t('display.waitLabel')}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                        e.preventDefault()
+                        stepScreensaverTimeout(e.key === 'ArrowUp' ? 1 : -1)
+                      }}
+                    />
+                    <span className="w95-updown__spin">
+                      <button
+                        type="button"
+                        aria-label={locale === 'ko' ? '대기 시간 늘리기' : 'Increase wait'}
+                        disabled={timeoutIndex >= SCREENSAVER_TIMEOUT_OPTIONS.length - 1}
+                        onClick={() => stepScreensaverTimeout(1)}
+                      />
+                      <button
+                        type="button"
+                        aria-label={locale === 'ko' ? '대기 시간 줄이기' : 'Decrease wait'}
+                        disabled={timeoutIndex <= 0}
+                        onClick={() => stepScreensaverTimeout(-1)}
+                      />
+                    </span>
+                  </span>
+                  <span>{t(timeoutParts(draft.screensaverTimeoutSec).unitKey)}</span>
+                </label>
+              </div>
+              </div>
+            </fieldset>
           </div>
 
           <div className="w95-display-appearance-tab" style={{ display: tab === 'appearance' ? undefined : 'none' }}>
