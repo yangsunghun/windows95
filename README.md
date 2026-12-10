@@ -8,6 +8,7 @@ Vite + React로 **Windows 95** 바탕화면을 웹에 올린 프로젝트입니�
 ## 구조
 
 - `public/fonts`, `public/icons` — 형제 폴더 `../windows95`에서 복사한 MS Sans Serif·아이콘
+- `public/wallpapers/*.bmp` — Windows 95 기본 배경 비트맵(정품 `Clouds`, `Circles`, `Red Blocks`, `Waves`; © Microsoft)
 - `src/styles/win95.css` — Win95 비주얼
 - `src/components/` — `win95-window`, `win95-button`, `win95-alert`, `start-menu`, `desktop-icon`
 - `src/hooks/use-window-manager.ts` — 다중 창(`windowId`), Z-order, 최소화·최대화, 동적 타이틀 관리

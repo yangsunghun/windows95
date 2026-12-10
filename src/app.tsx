@@ -26,12 +26,19 @@ import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
 import { DateTime } from './lib/clock'
 import { playSound, useAudioSettings } from './lib/sound-engine'
+import { getWorkspaceBackgroundStyle } from './theme/display-settings'
+import { useDisplay } from './theme/use-display'
 
 type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
+  const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
+  const workspaceBackgroundStyle = useMemo(
+    () => getWorkspaceBackgroundStyle(displaySettings),
+    [displaySettings],
+  )
   const {
     windows,
     activeWindowId,
@@ -90,6 +97,23 @@ function App() {
     }, 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  useEffect(() => {
+    setSessionActive(powerState === 'running')
+  }, [powerState, setSessionActive])
+
+  useEffect(() => {
+    if (powerState !== 'running') return
+    const mark = () => notifyUserActivity()
+    window.addEventListener('pointerdown', mark)
+    window.addEventListener('keydown', mark)
+    window.addEventListener('wheel', mark)
+    return () => {
+      window.removeEventListener('pointerdown', mark)
+      window.removeEventListener('keydown', mark)
+      window.removeEventListener('wheel', mark)
+    }
+  }, [notifyUserActivity, powerState])
 
   const orderedSwitcherItems = useMemo<SwitcherItem[]>(() => {
     return [...windows]
@@ -374,6 +398,7 @@ function App() {
       <div
         ref={workspaceRef}
         className="w95-workspace"
+        style={workspaceBackgroundStyle}
         onPointerDown={handleWorkspacePointerDown}
         onPointerMove={handleWorkspacePointerMove}
         onPointerUp={handleWorkspacePointerUp}
@@ -487,7 +512,7 @@ function App() {
           lineUpIcons(width, height)
         }}
         onNewTextDocument={() => handleOpenApp('notepad')}
-        onOpenProperties={() => handleOpenApp('control-panel')}
+        onOpenProperties={() => handleOpenApp('display-properties')}
         onOpenApp={(id) => handleOpenApp(id)}
       />
 

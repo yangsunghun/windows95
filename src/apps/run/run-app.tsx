@@ -39,6 +39,10 @@ const COMMAND_ALIASES: Record<string, string> = {
   'date-time': 'date-time',
   date: 'date-time',
   time: 'date-time',
+  'display.cpl': 'display-properties',
+  display: 'display-properties',
+  'display-properties': 'display-properties',
+  desk: 'display-properties',
 }
 
 export function RunApp({ close, openApp, installedApps }: AppWindowProps) {

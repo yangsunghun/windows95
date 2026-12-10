@@ -27,6 +27,7 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.display',
     descKey: 'cp.displayDesc',
     iconSrc: '/icons/computer-display.png',
+    targetAppId: 'display-properties',
   },
   {
     id: 'keyboard',
