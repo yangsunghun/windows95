@@ -1,3 +1,4 @@
+import { calculatorApp } from './calculator'
 import { computerApp } from './computer'
 import { controlPanelApp } from './control-panel'
 import { findApp } from './find'
@@ -21,6 +22,7 @@ export const APP_MODULES = [
   findApp,
   runApp,
   minesweeperApp,
+  calculatorApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

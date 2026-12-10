@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Win95Alert } from '../../components/win95-alert'
+import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import {
@@ -20,12 +22,12 @@ function formatLcd(value: number): string {
   return String(Math.min(999, value)).padStart(3, '0')
 }
 
-export function MinesweeperApp({ close, resize }: AppWindowProps) {
+export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
   const { t } = useI18n()
   const [board, setBoard] = useState<BoardState>(() => createEmptyBoard('beginner'))
   const [elapsed, setElapsed] = useState(0)
   const [tense, setTense] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [showAbout, setShowAbout] = useState(false)
 
   useEffect(() => {
     if (board.status !== 'playing') return
@@ -50,83 +52,62 @@ export function MinesweeperApp({ close, resize }: AppWindowProps) {
     (difficulty: Difficulty) => {
       setBoard(createEmptyBoard(difficulty))
       setElapsed(0)
-      setMenuOpen(false)
       const { width, height } = getWindowSizeForDifficulty(difficulty)
       resize(width, height)
     },
     [resize],
   )
 
+  const menus = useMemo<MenubarMenu[]>(
+    () => [
+      {
+        id: 'game',
+        label: t('mine.menuGame'),
+        items: [
+          {
+            label: t('mine.newGame'),
+            shortcut: 'F2',
+            onSelect: () => startNewGame(board.difficulty),
+          },
+          { type: 'divider' },
+          {
+            label: t('mine.beginner'),
+            checked: board.difficulty === 'beginner',
+            onSelect: () => startNewGame('beginner'),
+          },
+          {
+            label: t('mine.intermediate'),
+            checked: board.difficulty === 'intermediate',
+            onSelect: () => startNewGame('intermediate'),
+          },
+          {
+            label: t('mine.expert'),
+            checked: board.difficulty === 'expert',
+            onSelect: () => startNewGame('expert'),
+          },
+          { type: 'divider' },
+          { label: t('mine.exit'), onSelect: close },
+        ],
+      },
+      {
+        id: 'help',
+        label: t('menu.help'),
+        items: [
+          { label: t('menu.helpTopics'), onSelect: () => openApp('help') },
+          { type: 'divider' },
+          { label: t('menu.aboutMinesweeper'), onSelect: () => setShowAbout(true) },
+        ],
+      },
+    ],
+    [board.difficulty, close, openApp, startNewGame, t],
+  )
+
   const remainingMines = board.totalMines - board.flagsPlaced
   const gameOver = board.status === 'won' || board.status === 'lost'
 
   return (
-    <div
-      className="w95-shell-app w95-mine-app"
-      onMouseDown={() => {
-        if (menuOpen) setMenuOpen(false)
-      }}
-      role="presentation"
-    >
-      <div className="w95-menubar">
-        <div
-          className="w95-menubar__dropdown-wrap"
-          onMouseDown={(e) => e.stopPropagation()}
-          role="presentation"
-        >
-          <button
-            type="button"
-            className={`w95-menubar__btn${menuOpen ? ' w95-menubar__btn--open' : ''}`}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            {t('mine.menuGame')}
-          </button>
-          {menuOpen ? (
-            <ul className="w95-dropdown w95-window-frame" role="menu">
-              <li>
-                <button
-                  type="button"
-                  className="w95-dropdown__item"
-                  onClick={() => startNewGame(board.difficulty)}
-                >
-                  <span className="w95-dropdown__check" />
-                  <span>{t('mine.newGame')}</span>
-                </button>
-              </li>
-              <li className="w95-start-menu__divider" aria-hidden="true" />
-              {(['beginner', 'intermediate', 'expert'] as const).map((diff) => {
-                const labelKey =
-                  diff === 'beginner'
-                    ? 'mine.beginner'
-                    : diff === 'intermediate'
-                      ? 'mine.intermediate'
-                      : 'mine.expert'
-                return (
-                  <li key={diff}>
-                    <button
-                      type="button"
-                      className="w95-dropdown__item"
-                      onClick={() => startNewGame(diff)}
-                    >
-                      <span className="w95-dropdown__check">
-                        {board.difficulty === diff ? '✓' : ''}
-                      </span>
-                      <span>{t(labelKey)}</span>
-                    </button>
-                  </li>
-                )
-              })}
-              <li className="w95-start-menu__divider" aria-hidden="true" />
-              <li>
-                <button type="button" className="w95-dropdown__item" onClick={close}>
-                  <span className="w95-dropdown__check" />
-                  <span>{t('mine.exit')}</span>
-                </button>
-              </li>
-            </ul>
-          ) : null}
-        </div>
-      </div>
+    <div className="w95-shell-app w95-mine-app">
+      <Win95Menubar menus={menus} />
 
       <div className="w95-mine-frame w95-window-frame">
         <div className="w95-mine-hud w95-tray">
@@ -219,6 +200,16 @@ export function MinesweeperApp({ close, resize }: AppWindowProps) {
           )}
         </div>
       </div>
+
+      {showAbout ? (
+        <Win95Alert
+          title={t('app.minesweeper.title')}
+          message={t('minesweeper.aboutMessage')}
+          type="info"
+          okLabel={t('common.ok')}
+          onClose={() => setShowAbout(false)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -1,14 +1,16 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 
-export function FindApp({ openApp, installedApps }: AppWindowProps) {
+export function FindApp({ close, openApp, installedApps }: AppWindowProps) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
   const [hasSearched, setHasSearched] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showStatusBar, setShowStatusBar] = useState(true)
 
   const results = useMemo(() => {
     if (!hasSearched) return []
@@ -32,21 +34,75 @@ export function FindApp({ openApp, installedApps }: AppWindowProps) {
     setHasSearched(true)
   }
 
-  const onReset = () => {
+  const onReset = useCallback(() => {
     setQuery('')
     setSubmittedQuery('')
     setSelectedId(null)
     setHasSearched(false)
-  }
+  }, [])
+
+  const menus = useMemo<MenubarMenu[]>(
+    () => [
+      {
+        id: 'file',
+        label: t('menu.file'),
+        items: [
+          {
+            label: t('menu.open'),
+            disabled: !selectedId,
+            onSelect: () => {
+              if (selectedId) openApp(selectedId)
+            },
+          },
+          { label: t('menu.newSearch'), onSelect: onReset },
+          { type: 'divider' },
+          { label: t('menu.close'), onSelect: close },
+        ],
+      },
+      {
+        id: 'edit',
+        label: t('menu.edit'),
+        items: [
+          { label: t('menu.cut'), shortcut: 'Ctrl+X', disabled: true },
+          { label: t('menu.copy'), shortcut: 'Ctrl+C', disabled: true },
+          { type: 'divider' },
+          {
+            label: t('menu.selectAll'),
+            shortcut: 'Ctrl+A',
+            disabled: results.length === 0,
+            onSelect: () => {
+              if (results[0]) setSelectedId(results[0].id)
+            },
+          },
+        ],
+      },
+      {
+        id: 'view',
+        label: t('menu.view'),
+        items: [
+          {
+            label: t('menu.statusBar'),
+            checked: showStatusBar,
+            onSelect: () => setShowStatusBar((s) => !s),
+          },
+        ],
+      },
+      {
+        id: 'help',
+        label: t('menu.help'),
+        items: [
+          { label: t('menu.helpTopics'), onSelect: () => openApp('help') },
+          { type: 'divider' },
+          { label: t('menu.aboutWindows'), onSelect: () => openApp('welcome') },
+        ],
+      },
+    ],
+    [close, onReset, openApp, results, selectedId, showStatusBar, t],
+  )
 
   return (
     <div className="w95-shell-app">
-      <div className="w95-menubar">
-        <span className="w95-menubar__item">{t('menu.file')}</span>
-        <span className="w95-menubar__item">{t('menu.edit')}</span>
-        <span className="w95-menubar__item">{t('menu.view')}</span>
-        <span className="w95-menubar__item">{t('menu.help')}</span>
-      </div>
+      <Win95Menubar menus={menus} />
 
       <form className="w95-find-top" onSubmit={onSearch}>
         <div className="w95-find-fields">
@@ -115,11 +171,13 @@ export function FindApp({ openApp, installedApps }: AppWindowProps) {
         </div>
       </div>
 
-      <div className="w95-statusbar">
-        <div className="w95-statusbar__pane w95-tray">
-          {t('find.foundCount', { count: results.length })}
+      {showStatusBar ? (
+        <div className="w95-statusbar">
+          <div className="w95-statusbar__pane w95-tray">
+            {t('find.foundCount', { count: results.length })}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 }
