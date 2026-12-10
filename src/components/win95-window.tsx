@@ -6,6 +6,10 @@ import {
   type ReactNode,
 } from 'react'
 
+type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+const RESIZE_DIRS: readonly ResizeDir[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
 export function MinimizeGlyph() {
   return (
     <svg width="8" height="7" viewBox="0 0 8 7" shapeRendering="crispEdges" aria-hidden="true">
@@ -57,6 +61,9 @@ type Props = {
   zIndex: number
   active?: boolean
   maximized?: boolean
+  resizable?: boolean
+  minWidth?: number
+  minHeight?: number
   noBodyPadding?: boolean
   hideMinMax?: boolean
   onFocus: () => void
@@ -64,6 +71,7 @@ type Props = {
   onMinimize: () => void
   onToggleMaximize: () => void
   onMove: (x: number, y: number) => void
+  onResize?: (x: number, y: number, width: number, height: number) => void
 }
 
 export function Win95Window({
@@ -78,6 +86,9 @@ export function Win95Window({
   zIndex,
   active = true,
   maximized = false,
+  resizable = false,
+  minWidth = 220,
+  minHeight = 140,
   noBodyPadding = false,
   hideMinMax = false,
   onFocus,
@@ -85,12 +96,23 @@ export function Win95Window({
   onMinimize,
   onToggleMaximize,
   onMove,
+  onResize,
 }: Props) {
   const dragRef = useRef<{
     startX: number
     startY: number
     originX: number
     originY: number
+  } | null>(null)
+
+  const resizeRef = useRef<{
+    dir: ResizeDir
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+    originW: number
+    originH: number
   } | null>(null)
 
   const onTitlePointerDown = useCallback(
@@ -127,6 +149,68 @@ export function Win95Window({
     }
   }, [])
 
+  const onResizePointerDown = useCallback(
+    (dir: ResizeDir, event: PointerEvent<HTMLDivElement>) => {
+      if (!resizable || maximized || !onResize || event.button !== 0) return
+      event.stopPropagation()
+      onFocus()
+      resizeRef.current = {
+        dir,
+        startX: event.clientX,
+        startY: event.clientY,
+        originX: x,
+        originY: y,
+        originW: width,
+        originH: height,
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    [resizable, maximized, onResize, onFocus, x, y, width, height],
+  )
+
+  const onResizePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const r = resizeRef.current
+      if (!r || !onResize) return
+      const dx = event.clientX - r.startX
+      const dy = event.clientY - r.startY
+      const workspaceBottom = window.innerHeight - 28
+      const maxH = Math.max(minHeight, workspaceBottom - r.originY)
+
+      let nextX = r.originX
+      let nextY = r.originY
+      let nextW = r.originW
+      let nextH = r.originH
+
+      if (r.dir.includes('e')) {
+        nextW = Math.max(minWidth, r.originW + dx)
+      }
+      if (r.dir.includes('s')) {
+        nextH = Math.min(maxH, Math.max(minHeight, r.originH + dy))
+      }
+      if (r.dir.includes('w')) {
+        const right = r.originX + r.originW
+        nextX = Math.max(0, Math.min(r.originX + dx, right - minWidth))
+        nextW = right - nextX
+      }
+      if (r.dir.includes('n')) {
+        const bottom = r.originY + r.originH
+        nextY = Math.max(0, Math.min(r.originY + dy, bottom - minHeight))
+        nextH = Math.min(workspaceBottom, bottom - nextY)
+      }
+
+      onResize(nextX, nextY, nextW, nextH)
+    },
+    [onResize, minWidth, minHeight],
+  )
+
+  const onResizePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    resizeRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }, [])
+
   const outerStyle: CSSProperties = maximized
     ? {
         left: 0,
@@ -152,6 +236,19 @@ export function Win95Window({
       role="presentation"
       onMouseDown={onFocus}
     >
+      {resizable && !maximized
+        ? RESIZE_DIRS.map((dir) => (
+            <div
+              key={dir}
+              className={`w95-resize-handle w95-resize-handle--${dir}`}
+              onPointerDown={(e) => onResizePointerDown(dir, e)}
+              onPointerMove={onResizePointerMove}
+              onPointerUp={onResizePointerUp}
+              onPointerCancel={onResizePointerUp}
+            />
+          ))
+        : null}
+
       <div className="w95-window__inside">
         <div
           className={`w95-titlebar${active ? '' : ' w95-titlebar--inactive'}`}

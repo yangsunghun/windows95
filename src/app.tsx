@@ -23,6 +23,7 @@ function App() {
     toggleMaximize,
     moveWindow,
     resizeWindow,
+    setWindowRect,
     setWindowTitle,
     clearDesktopSelection,
     toggleStart,
@@ -79,6 +80,9 @@ function App() {
               zIndex={win.zIndex}
               active={win.windowId === activeWindowId}
               maximized={win.maximized}
+              resizable={app.resizable}
+              minWidth={app.minWidth}
+              minHeight={app.minHeight}
               noBodyPadding={app.noBodyPadding}
               hideMinMax={app.hideMinMax}
               onFocus={() => focusWindow(win.windowId)}
@@ -86,6 +90,7 @@ function App() {
               onMinimize={() => minimizeWindow(win.windowId)}
               onToggleMaximize={() => toggleMaximize(win.windowId)}
               onMove={(x, y) => moveWindow(win.windowId, x, y)}
+              onResize={(x, y, w, h) => setWindowRect(win.windowId, x, y, w, h)}
             >
               <AppWindow
                 windowId={win.windowId}

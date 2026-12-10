@@ -11,5 +11,8 @@ export const helpApp = defineApp({
   defaultHeight: 300,
   defaultX: 180,
   defaultY: 96,
+  resizable: true,
+  minWidth: 260,
+  minHeight: 180,
   Window: HelpApp,
 })

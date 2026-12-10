@@ -11,6 +11,9 @@ export const controlPanelApp = defineApp({
   defaultX: 140,
   defaultY: 64,
   startMenuGroup: 'settings',
+  resizable: true,
+  minWidth: 260,
+  minHeight: 200,
   noBodyPadding: true,
   Window: ControlPanelApp,
 })

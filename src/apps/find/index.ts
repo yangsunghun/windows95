@@ -12,6 +12,9 @@ export const findApp = defineApp({
   defaultX: 160,
   defaultY: 80,
   startMenuGroup: 'find',
+  resizable: true,
+  minWidth: 360,
+  minHeight: 260,
   noBodyPadding: true,
   Window: FindApp,
 })

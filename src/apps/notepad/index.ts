@@ -15,6 +15,9 @@ export const notepadApp = defineApp({
   showOnDesktop: true,
   startMenuGroup: 'accessories',
   allowMultiple: true,
+  resizable: true,
+  minWidth: 240,
+  minHeight: 160,
   noBodyPadding: true,
   Window: NotepadApp,
 })

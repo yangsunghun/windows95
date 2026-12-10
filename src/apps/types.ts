@@ -37,6 +37,9 @@ export type AppModule<Id extends string = string> = {
   openOnLoad?: boolean
   shouldOpenOnLoad?: () => boolean
   allowMultiple?: boolean
+  resizable?: boolean
+  minWidth?: number
+  minHeight?: number
   noBodyPadding?: boolean
   hideMinMax?: boolean
   hideTitleIcon?: boolean

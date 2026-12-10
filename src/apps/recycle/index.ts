@@ -11,6 +11,9 @@ export const recycleApp = defineApp({
   defaultX: 140,
   defaultY: 112,
   showOnDesktop: true,
+  resizable: true,
+  minWidth: 240,
+  minHeight: 180,
   noBodyPadding: true,
   Window: RecycleApp,
 })
