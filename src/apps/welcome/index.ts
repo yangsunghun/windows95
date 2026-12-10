@@ -7,7 +7,7 @@ export const welcomeApp = defineApp({
   titleKey: 'app.welcome.title',
   iconSrc: '/icons/help.png',
   smallIconSrc: '/icons/help-small.png',
-  defaultWidth: 576,
+  defaultWidth: 584,
   defaultHeight: 294,
   defaultX: 112,
   defaultY: 110,

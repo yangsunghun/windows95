@@ -14,6 +14,41 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Limgul12";
+  src: url("/fonts/limgul-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Limgul12";
+  src: url("/fonts/limgul-12-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Limgul18";
+  src: url("/fonts/limgul-18.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Limgul18";
+  src: url("/fonts/limgul-18-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LimgulMono12";
+  src: url("/fonts/limgul-mono-12.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
 :root {
   --w95-desktop: #008080;
   --w95-face: #c0c0c0;
@@ -26,7 +61,15 @@
   --w95-title-inactive: #808080;
   --w95-title-inactive-text: #c0c0c0;
   --w95-tip-bg: #ffffe1;
-  --w95-font: "MS Sans Serif", Gulim, "굴림", Tahoma, sans-serif;
+  --w95-font: "MS Sans Serif", "Limgul12", Gulim, "굴림", Tahoma, sans-serif;
+  --w95-mono-font: "Fixedsys", "LimgulMono12", "Courier New", monospace;
+  --w95-font-size: 11px;
+}
+
+html[lang="ko"] {
+  --w95-font: "Limgul12", Gulim, "굴림", sans-serif;
+  --w95-mono-font: "LimgulMono12", "GulimChe", "굴림체", "Courier New", monospace;
+  --w95-font-size: 12px;
 }
 
 *,
@@ -44,12 +87,13 @@ body,
 
 body {
   font-family: var(--w95-font);
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   line-height: 1.25;
   color: var(--w95-dark);
   background: var(--w95-desktop);
   overflow: hidden;
   -webkit-font-smoothing: none;
+  font-synthesis: none;
 }
 
 *:not(input):not(textarea) {
@@ -159,7 +203,7 @@ img {
 
 .w95-desktop-icon span {
   padding: 1px 3px;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   line-height: 1.2;
   border: 1px solid transparent;
 }
@@ -320,7 +364,7 @@ img {
 }
 
 .w95-clock {
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   line-height: 1;
   white-space: nowrap;
 }
@@ -525,7 +569,7 @@ img {
   min-width: 0;
   flex: 1;
   padding: 0 2px;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   font-weight: bold;
   white-space: nowrap;
   overflow: hidden;
@@ -601,12 +645,16 @@ img {
  * -------------------------------------------------------------------------- */
 
 .w95-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 75px;
   height: 23px;
   padding: 0 12px 1px;
   border: 0;
   font: inherit;
   color: var(--w95-dark);
+  white-space: nowrap;
   cursor: default;
   outline: none;
 }
@@ -705,7 +753,7 @@ img {
 
 .w95-menubar__item {
   padding: 2px 6px;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   color: var(--w95-dark);
 }
 
@@ -777,7 +825,7 @@ img {
 .w95-statusbar__pane {
   flex: 1;
   padding: 2px 4px;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   line-height: 1.2;
 }
 
@@ -796,7 +844,7 @@ img {
   border: 0;
   outline: none;
   padding: 3px 4px;
-  font-family: "Fixedsys", "Courier New", monospace;
+  font-family: var(--w95-mono-font);
   font-size: 12px;
   line-height: 1.35;
   color: var(--w95-dark);
@@ -836,12 +884,12 @@ img {
 }
 
 .w95-welcome__intro--ko {
-  font-family: Gulim, "굴림", "Dotum", "돋움", sans-serif;
+  font-family: "Limgul18", Gulim, "굴림", sans-serif;
   font-size: 18px;
-  font-weight: 400;
+  font-weight: bold;
   margin-right: 0;
   margin-left: 3px;
-  letter-spacing: -0.2px;
+  letter-spacing: 0;
   word-spacing: 3px;
 }
 
@@ -866,7 +914,7 @@ img {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 134px;
+  grid-template-columns: 1fr 142px;
   gap: 16px;
 }
 
@@ -933,6 +981,10 @@ img {
   font-size: 12px;
 }
 
+.w95-welcome__btn:active:not(:disabled) {
+  padding: 1px 5px 0 7px;
+}
+
 .w95-welcome__side-divider {
   width: 100%;
 }
@@ -950,7 +1002,7 @@ img {
 }
 
 .w95-welcome__close {
-  width: 134px;
+  width: 142px;
   height: 24px;
   flex-shrink: 0;
   font-size: 12px;
@@ -962,7 +1014,7 @@ img {
   align-items: center;
   gap: 6px;
   cursor: default;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
 }
 
 .w95-checkbox input {
@@ -1028,7 +1080,7 @@ img {
     inset 2px 2px 0 var(--w95-light),
     inset -1px 0 0 var(--w95-dark),
     inset -2px 0 0 var(--w95-shadow);
-  font-size: 11px;
+  font-size: var(--w95-font-size);
 }
 
 .w95-tab--active {
@@ -1206,7 +1258,7 @@ img {
 .w95-run__hint {
   margin: 0;
   color: var(--w95-shadow);
-  font-size: 11px;
+  font-size: var(--w95-font-size);
 }
 
 .w95-run__actions {
@@ -1263,7 +1315,7 @@ img {
 
 .w95-find-results__header span {
   padding: 2px 6px;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
 }
 
 .w95-find-results__body {
@@ -1325,7 +1377,7 @@ img {
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--w95-font-size);
   color: var(--w95-dark);
   cursor: default;
   outline: none;
