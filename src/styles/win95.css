@@ -759,7 +759,7 @@ img {
 .w95-window {
   position: absolute;
   padding: 3px;
-  min-width: 200px;
+  min-width: 160px;
   display: flex;
   flex-direction: column;
 }
@@ -915,13 +915,18 @@ img {
   margin-left: 2px;
 }
 
-.w95-titlebtn:active {
+.w95-titlebtn:active:not(:disabled) {
   box-shadow:
     inset 1px 1px 0 var(--w95-dark),
     inset -1px -1px 0 var(--w95-highlight),
     inset 2px 2px 0 var(--w95-shadow),
     inset -2px -2px 0 var(--w95-light);
   padding: 1px 0 0 1px;
+}
+
+.w95-titlebtn:disabled {
+  color: var(--w95-shadow);
+  filter: drop-shadow(1px 1px 0 var(--w95-highlight));
 }
 
 .w95-body {
@@ -1911,17 +1916,23 @@ img {
 
 .w95-mine-app {
   align-items: stretch;
+  outline: none;
 }
 
 .w95-mine-frame {
   flex: 1;
   min-height: 0;
-  padding: 8px;
+  padding: 6px;
+  background: var(--w95-face);
+  border-top: 3px solid var(--w95-highlight);
+  border-left: 3px solid var(--w95-highlight);
+  border-right: 3px solid var(--w95-shadow);
+  border-bottom: 3px solid var(--w95-shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  overflow: auto;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .w95-mine-hud {
@@ -1930,43 +1941,34 @@ img {
   align-items: center;
   justify-content: space-between;
   padding: 4px 6px;
-  box-shadow:
-    inset 2px 2px 0 var(--w95-shadow),
-    inset -2px -2px 0 var(--w95-highlight);
+  background: var(--w95-face);
+  border-top: 2px solid var(--w95-shadow);
+  border-left: 2px solid var(--w95-shadow);
+  border-right: 2px solid var(--w95-highlight);
+  border-bottom: 2px solid var(--w95-highlight);
 }
 
 .w95-mine-lcd {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #000000;
-  padding: 2px 4px;
-  min-width: 44px;
-  text-align: right;
-  font-family: "Courier New", Consolas, monospace;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 1px;
-  box-shadow:
-    inset 1px 1px 0 var(--w95-shadow),
-    inset -1px -1px 0 var(--w95-highlight);
-}
-
-.w95-mine-lcd__ghost {
-  color: #4a0000;
-}
-
-.w95-mine-lcd__val {
-  position: absolute;
-  right: 4px;
-  top: 2px;
-  color: #ff0000;
+  border-top: 1px solid var(--w95-shadow);
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-highlight);
+  line-height: 0;
 }
 
 .w95-mine-face {
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--w95-shadow);
+  background: var(--w95-face);
+  box-shadow:
+    inset 2px 2px 0 var(--w95-highlight),
+    inset -2px -2px 0 var(--w95-shadow);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1975,19 +1977,18 @@ img {
 }
 
 .w95-mine-face:active {
-  box-shadow:
-    inset 1px 1px 0 var(--w95-shadow),
-    inset -1px -1px 0 var(--w95-highlight);
+  box-shadow: inset 1px 1px 0 var(--w95-shadow);
   padding: 1px 0 0 1px;
 }
 
 .w95-mine-grid {
   display: grid;
-  padding: 3px;
+  padding: 0;
   background: var(--w95-face);
-  box-shadow:
-    inset 3px 3px 0 var(--w95-shadow),
-    inset -3px -3px 0 var(--w95-highlight);
+  border-top: 3px solid var(--w95-shadow);
+  border-left: 3px solid var(--w95-shadow);
+  border-right: 3px solid var(--w95-highlight);
+  border-bottom: 3px solid var(--w95-highlight);
 }
 
 .w95-mine-cell {
@@ -1998,9 +1999,6 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
-  font-weight: 900;
   line-height: 1;
   cursor: default;
   outline: none;
@@ -2008,60 +2006,52 @@ img {
 
 .w95-mine-cell--closed {
   background: var(--w95-face);
-  box-shadow:
-    inset 2px 2px 0 var(--w95-highlight),
-    inset -2px -2px 0 var(--w95-shadow);
+  border-top: 2px solid var(--w95-highlight);
+  border-left: 2px solid var(--w95-highlight);
+  border-right: 2px solid var(--w95-shadow);
+  border-bottom: 2px solid var(--w95-shadow);
 }
 
 .w95-mine-cell--closed:active {
-  box-shadow: inset 1px 1px 0 var(--w95-shadow);
+  border: 0;
+  background-color: var(--w95-face);
+  background-image:
+    repeating-linear-gradient(to right, #808080 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(to bottom, #808080 0 1px, transparent 1px 2px);
+  background-position: top left, top left;
+  background-size: 100% 1px, 1px 100%;
+  background-repeat: no-repeat;
 }
 
 .w95-mine-cell--open {
-  background: var(--w95-face);
-  box-shadow: inset 1px 1px 0 var(--w95-shadow);
+  background-color: var(--w95-face);
+}
+
+.w95-mine-cell--dot-tl {
+  background-image:
+    repeating-linear-gradient(to right, #000000 0 1px, transparent 1px 2px),
+    repeating-linear-gradient(to bottom, #000000 0 1px, transparent 1px 2px);
+  background-position: top left, top left;
+  background-size: 100% 1px, 1px 100%;
+  background-repeat: no-repeat;
+}
+
+.w95-mine-cell--dot-t {
+  background-image: repeating-linear-gradient(to right, #000000 0 1px, transparent 1px 2px);
+  background-position: top left;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+}
+
+.w95-mine-cell--dot-l {
+  background-image: repeating-linear-gradient(to bottom, #000000 0 1px, transparent 1px 2px);
+  background-position: top left;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
 }
 
 .w95-mine-cell--boom {
-  background: #ff0000;
-}
-
-.w95-mine-question {
-  color: var(--w95-dark);
-  font-size: 13px;
-  font-weight: bold;
-}
-
-.w95-mine-num--1 {
-  color: #0000ff;
-}
-
-.w95-mine-num--2 {
-  color: #008000;
-}
-
-.w95-mine-num--3 {
-  color: #ff0000;
-}
-
-.w95-mine-num--4 {
-  color: #000080;
-}
-
-.w95-mine-num--5 {
-  color: #800000;
-}
-
-.w95-mine-num--6 {
-  color: #008080;
-}
-
-.w95-mine-num--7 {
-  color: #000000;
-}
-
-.w95-mine-num--8 {
-  color: #808080;
+  background-color: #ff0000;
 }
 
 /* --------------------------------------------------------------------------

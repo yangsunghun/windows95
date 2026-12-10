@@ -256,7 +256,7 @@ export function Win95Window({
           onPointerMove={onTitlePointerMove}
           onPointerUp={onTitlePointerUp}
           onPointerCancel={onTitlePointerUp}
-          onDoubleClick={hideMinMax ? undefined : onToggleMaximize}
+          onDoubleClick={hideMinMax || !resizable ? undefined : onToggleMaximize}
         >
           <div className="w95-titlebar__label">
             {iconSrc ? <img className="w95-titlebar__icon" src={iconSrc} alt="" /> : null}
@@ -284,9 +284,10 @@ export function Win95Window({
                   type="button"
                   className="w95-titlebtn w95-bevel-out"
                   aria-label={maximized ? 'restore' : 'maximize'}
+                  disabled={!resizable}
                   onClick={(e) => {
                     e.stopPropagation()
-                    onToggleMaximize()
+                    if (resizable) onToggleMaximize()
                   }}
                 >
                   {maximized ? <RestoreGlyph /> : <MaximizeGlyph />}

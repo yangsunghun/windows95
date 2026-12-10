@@ -4,6 +4,7 @@ import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import {
+  CELL_SIZE,
   chordCell,
   createEmptyBoard,
   cycleMark,
@@ -12,15 +13,15 @@ import {
   type BoardState,
   type Difficulty,
 } from './engine'
-import { FlagGlyph, MineGlyph, SmileyGlyph, WrongFlagGlyph } from './glyphs'
-
-function formatLcd(value: number): string {
-  if (value < 0) {
-    const clamped = Math.min(99, Math.abs(value))
-    return `-${String(clamped).padStart(2, '0')}`
-  }
-  return String(Math.min(999, value)).padStart(3, '0')
-}
+import {
+  FlagGlyph,
+  MineGlyph,
+  NumberGlyph,
+  QuestionGlyph,
+  SevenSegmentDisplay,
+  SmileyGlyph,
+  WrongFlagGlyph,
+} from './glyphs'
 
 export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
   const { t } = useI18n()
@@ -106,38 +107,37 @@ export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
   const gameOver = board.status === 'won' || board.status === 'lost'
 
   return (
-    <div className="w95-shell-app w95-mine-app">
+    <div
+      className="w95-shell-app w95-mine-app"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === 'F2') {
+          e.preventDefault()
+          startNewGame(board.difficulty)
+        }
+      }}
+    >
       <Win95Menubar menus={menus} />
 
-      <div className="w95-mine-frame w95-window-frame">
-        <div className="w95-mine-hud w95-tray">
-          <div className="w95-mine-lcd" aria-label="Remaining mines">
-            <span className="w95-mine-lcd__ghost" aria-hidden="true">
-              888
-            </span>
-            <span className="w95-mine-lcd__val">{formatLcd(remainingMines)}</span>
-          </div>
+      <div className="w95-mine-frame">
+        <div className="w95-mine-hud">
+          <SevenSegmentDisplay value={remainingMines} ariaLabel="Remaining mines" />
 
           <button
             type="button"
-            className="w95-mine-face w95-bevel-out"
+            className="w95-mine-face"
             aria-label={t('mine.newGame')}
             onClick={() => startNewGame(board.difficulty)}
           >
             <SmileyGlyph status={board.status} tense={tense} />
           </button>
 
-          <div className="w95-mine-lcd" aria-label="Elapsed seconds">
-            <span className="w95-mine-lcd__ghost" aria-hidden="true">
-              888
-            </span>
-            <span className="w95-mine-lcd__val">{formatLcd(elapsed)}</span>
-          </div>
+          <SevenSegmentDisplay value={elapsed} ariaLabel="Elapsed seconds" />
         </div>
 
         <div
-          className="w95-mine-grid w95-bevel-in"
-          style={{ gridTemplateColumns: `repeat(${board.cols}, 20px)` }}
+          className="w95-mine-grid"
+          style={{ gridTemplateColumns: `repeat(${board.cols}, ${CELL_SIZE}px)` }}
           onContextMenu={(e) => e.preventDefault()}
           role="grid"
           aria-label={t('app.minesweeper.title')}
@@ -148,11 +148,30 @@ export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
                 board.status === 'lost' && cell.mark === 'flag' && !cell.isMine
 
               if (cell.isRevealed || isWrongFlag) {
+                const topCell = cell.row > 0 ? board.cells[cell.row - 1][cell.col] : null
+                const leftCell = cell.col > 0 ? board.cells[cell.row][cell.col - 1] : null
+                const topIsOpen =
+                  topCell !== null &&
+                  (topCell.isRevealed ||
+                    (board.status === 'lost' && topCell.mark === 'flag' && !topCell.isMine))
+                const leftIsOpen =
+                  leftCell !== null &&
+                  (leftCell.isRevealed ||
+                    (board.status === 'lost' && leftCell.mark === 'flag' && !leftCell.isMine))
+                const dotClass =
+                  topIsOpen && leftIsOpen
+                    ? ' w95-mine-cell--dot-tl'
+                    : topIsOpen
+                      ? ' w95-mine-cell--dot-t'
+                      : leftIsOpen
+                        ? ' w95-mine-cell--dot-l'
+                        : ''
+
                 return (
                   <button
                     key={`${cell.row}-${cell.col}`}
                     type="button"
-                    className={`w95-mine-cell w95-mine-cell--open${cell.exploded ? ' w95-mine-cell--boom' : ''}${cell.adjacentMines > 0 && !cell.isMine ? ` w95-mine-num--${cell.adjacentMines}` : ''}`}
+                    className={`w95-mine-cell w95-mine-cell--open${dotClass}${cell.exploded ? ' w95-mine-cell--boom' : ''}`}
                     onClick={() => {
                       if (cell.isRevealed && !cell.isMine && cell.adjacentMines > 0) {
                         setBoard((prev) => chordCell(prev, cell.row, cell.col))
@@ -165,7 +184,7 @@ export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
                     ) : cell.isMine ? (
                       <MineGlyph />
                     ) : cell.adjacentMines > 0 ? (
-                      cell.adjacentMines
+                      <NumberGlyph value={cell.adjacentMines} />
                     ) : null}
                   </button>
                 )
@@ -192,7 +211,7 @@ export function MinesweeperApp({ close, openApp, resize }: AppWindowProps) {
                   {cell.mark === 'flag' ? (
                     <FlagGlyph />
                   ) : cell.mark === 'question' ? (
-                    <span className="w95-mine-question">?</span>
+                    <QuestionGlyph />
                   ) : null}
                 </button>
               )

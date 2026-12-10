@@ -6,8 +6,10 @@ export type DifficultyConfig = {
   mines: number
 }
 
+export const CELL_SIZE = 20
+
 export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
-  beginner: { rows: 9, cols: 9, mines: 10 },
+  beginner: { rows: 8, cols: 8, mines: 10 },
   intermediate: { rows: 16, cols: 16, mines: 40 },
   expert: { rows: 16, cols: 30, mines: 99 },
 }
@@ -325,8 +327,7 @@ export function getWindowSizeForDifficulty(difficulty: Difficulty): {
   height: number
 } {
   const { rows, cols } = DIFFICULTIES[difficulty]
-  const cellSize = 20
-  const width = cols * cellSize + 34
-  const height = rows * cellSize + 114
+  const width = cols * CELL_SIZE + 30
+  const height = rows * CELL_SIZE + 112
   return { width, height }
 }

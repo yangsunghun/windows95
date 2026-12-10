@@ -1,17 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <!-- Spikes -->
+  <!-- Main spikes -->
   <rect x="7" y="1" width="2" height="14" fill="#000000" />
   <rect x="1" y="7" width="14" height="2" fill="#000000" />
-  <rect x="3" y="3" width="2" height="2" fill="#000000" />
-  <rect x="11" y="3" width="2" height="2" fill="#000000" />
-  <rect x="3" y="11" width="2" height="2" fill="#000000" />
+  <!-- Top & left spike highlights -->
+  <rect x="7" y="1" width="1" height="3" fill="#ffffff" />
+  <rect x="8" y="1" width="1" height="2" fill="#c0c0c0" />
+  <rect x="1" y="7" width="3" height="1" fill="#ffffff" />
+  <rect x="1" y="8" width="2" height="1" fill="#c0c0c0" />
+  <!-- Diagonal spikes -->
+  <rect x="3" y="3" width="2" height="2" fill="#ffffff" />
+  <rect x="11" y="3" width="2" height="2" fill="#808080" />
+  <rect x="3" y="11" width="2" height="2" fill="#808080" />
   <rect x="11" y="11" width="2" height="2" fill="#000000" />
   <!-- Core sphere -->
   <rect x="5" y="3" width="6" height="10" fill="#000000" />
   <rect x="3" y="5" width="10" height="6" fill="#000000" />
   <rect x="4" y="4" width="8" height="8" fill="#000000" />
-  <!-- Glossy specular highlight -->
-  <rect x="5" y="5" width="2" height="2" fill="#ffffff" />
-  <rect x="7" y="5" width="1" height="1" fill="#c0c0c0" />
-  <rect x="5" y="7" width="1" height="1" fill="#c0c0c0" />
+  <!-- Metallic 3D shading (Win95 Minesweeper icon style) -->
+  <rect x="5" y="4" width="4" height="2" fill="#c0c0c0" />
+  <rect x="4" y="5" width="5" height="4" fill="#c0c0c0" />
+  <rect x="6" y="4" width="3" height="5" fill="#808080" />
+  <rect x="4" y="8" width="4" height="2" fill="#808080" />
+  <rect x="5" y="5" width="3" height="2" fill="#ffffff" />
+  <rect x="4" y="6" width="2" height="2" fill="#ffffff" />
 </svg>
