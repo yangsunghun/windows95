@@ -1,0 +1,16 @@
+import { defineApp } from '../types'
+import { RecycleApp } from './recycle-app'
+
+export const recycleApp = defineApp({
+  id: 'recycle',
+  title: 'Recycle Bin',
+  iconSrc: '/icons/recycle-bin.png',
+  smallIconSrc: '/icons/recycle-bin-small.png',
+  defaultWidth: 380,
+  defaultHeight: 280,
+  defaultX: 140,
+  defaultY: 112,
+  showOnDesktop: true,
+  noBodyPadding: true,
+  Window: RecycleApp,
+})

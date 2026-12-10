@@ -1,0 +1,213 @@
+import {
+  useCallback,
+  useRef,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+
+export function MinimizeGlyph() {
+  return (
+    <svg width="8" height="7" viewBox="0 0 8 7" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="5" width="6" height="2" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function MaximizeGlyph() {
+  return (
+    <svg width="9" height="9" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M0 0h9v9H0V0zm1 2v6h7V2H1z" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function RestoreGlyph() {
+  return (
+    <svg width="9" height="9" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="0" width="6" height="2" fill="currentColor" />
+      <rect x="2" y="2" width="1" height="1" fill="currentColor" />
+      <rect x="7" y="2" width="1" height="4" fill="currentColor" />
+      <rect x="6" y="5" width="1" height="1" fill="currentColor" />
+      <path d="M0 3h6v6H0V3zm1 2v3h4V5H1z" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function CloseGlyph() {
+  return (
+    <svg width="8" height="7" viewBox="0 0 8 7" shapeRendering="crispEdges" aria-hidden="true">
+      <polygon
+        fill="currentColor"
+        points="3 3 2 3 2 2 1 2 1 1 0 1 0 0 2 0 2 1 3 1 3 2 5 2 5 1 6 1 6 0 8 0 8 1 7 1 7 2 6 2 6 3 5 3 5 4 6 4 6 5 7 5 7 6 8 6 8 7 6 7 6 6 5 6 5 5 3 5 3 6 2 6 2 7 0 7 0 6 1 6 1 5 2 5 2 4 3 4"
+      />
+    </svg>
+  )
+}
+
+type Props = {
+  title: string
+  iconSrc?: string
+  children: ReactNode
+  footer?: ReactNode
+  x: number
+  y: number
+  width: number
+  height: number
+  zIndex: number
+  active?: boolean
+  maximized?: boolean
+  noBodyPadding?: boolean
+  onFocus: () => void
+  onClose: () => void
+  onMinimize: () => void
+  onToggleMaximize: () => void
+  onMove: (x: number, y: number) => void
+}
+
+export function Win95Window({
+  title,
+  iconSrc,
+  children,
+  footer,
+  x,
+  y,
+  width,
+  height,
+  zIndex,
+  active = true,
+  maximized = false,
+  noBodyPadding = false,
+  onFocus,
+  onClose,
+  onMinimize,
+  onToggleMaximize,
+  onMove,
+}: Props) {
+  const dragRef = useRef<{
+    startX: number
+    startY: number
+    originX: number
+    originY: number
+  } | null>(null)
+
+  const onTitlePointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (maximized || event.button !== 0) return
+      onFocus()
+      dragRef.current = {
+        startX: event.clientX,
+        startY: event.clientY,
+        originX: x,
+        originY: y,
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+    },
+    [maximized, onFocus, x, y],
+  )
+
+  const onTitlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (!dragRef.current) return
+      const dx = event.clientX - dragRef.current.startX
+      const dy = event.clientY - dragRef.current.startY
+      const nextX = Math.max(0, dragRef.current.originX + dx)
+      const nextY = Math.max(0, dragRef.current.originY + dy)
+      onMove(nextX, nextY)
+    },
+    [onMove],
+  )
+
+  const onTitlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    dragRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }, [])
+
+  const outerStyle: CSSProperties = maximized
+    ? {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 'auto',
+        height: 'auto',
+        zIndex,
+      }
+    : {
+        left: x,
+        top: y,
+        width,
+        height,
+        zIndex,
+      }
+
+  return (
+    <div
+      className={`w95-window w95-window-frame${maximized ? ' w95-window--maximized' : ''}`}
+      style={outerStyle}
+      role="presentation"
+      onMouseDown={onFocus}
+    >
+      <div className="w95-window__inside">
+        <div
+          className={`w95-titlebar${active ? '' : ' w95-titlebar--inactive'}`}
+          onPointerDown={onTitlePointerDown}
+          onPointerMove={onTitlePointerMove}
+          onPointerUp={onTitlePointerUp}
+          onPointerCancel={onTitlePointerUp}
+          onDoubleClick={onToggleMaximize}
+        >
+          <div className="w95-titlebar__label">
+            {iconSrc ? <img className="w95-titlebar__icon" src={iconSrc} alt="" /> : null}
+            <span>{title}</span>
+          </div>
+          <div
+            className="w95-titlebar__controls"
+            onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="w95-titlebtn w95-bevel-out"
+              aria-label="minimize"
+              onClick={(e) => {
+                e.stopPropagation()
+                onMinimize()
+              }}
+            >
+              <MinimizeGlyph />
+            </button>
+            <button
+              type="button"
+              className="w95-titlebtn w95-bevel-out"
+              aria-label={maximized ? 'restore' : 'maximize'}
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleMaximize()
+              }}
+            >
+              {maximized ? <RestoreGlyph /> : <MaximizeGlyph />}
+            </button>
+            <button
+              type="button"
+              className="w95-titlebtn w95-titlebtn--close w95-bevel-out"
+              aria-label="close"
+              onClick={(e) => {
+                e.stopPropagation()
+                onClose()
+              }}
+            >
+              <CloseGlyph />
+            </button>
+          </div>
+        </div>
+        <div className={`w95-body w95-body--grow${noBodyPadding ? ' w95-body--flush' : ''}`}>
+          {children}
+        </div>
+        {footer ? <div className="w95-footer">{footer}</div> : null}
+      </div>
+    </div>
+  )
+}

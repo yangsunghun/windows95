@@ -1,0 +1,16 @@
+import { defineApp } from '../types'
+import { ComputerApp } from './computer-app'
+
+export const computerApp = defineApp({
+  id: 'computer',
+  title: 'My Computer',
+  iconSrc: '/icons/computer.png',
+  smallIconSrc: '/icons/computer-small.png',
+  defaultWidth: 420,
+  defaultHeight: 300,
+  defaultX: 120,
+  defaultY: 88,
+  showOnDesktop: true,
+  noBodyPadding: true,
+  Window: ComputerApp,
+})

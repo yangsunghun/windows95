@@ -1,0 +1,889 @@
+/* Authentic Windows 95 theme — plain CSS */
+
+@font-face {
+  font-family: "MS Sans Serif";
+  src: url("/fonts/ms-sans-serif.woff2") format("woff2");
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MS Sans Serif";
+  src: url("/fonts/ms-sans-serif-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
+
+:root {
+  --w95-desktop: #008080;
+  --w95-face: #c0c0c0;
+  --w95-light: #dfdfdf;
+  --w95-highlight: #ffffff;
+  --w95-shadow: #808080;
+  --w95-dark: #000000;
+  --w95-title: #000080;
+  --w95-title-text: #ffffff;
+  --w95-title-inactive: #808080;
+  --w95-title-inactive-text: #c0c0c0;
+  --w95-tip-bg: #ffffe1;
+  --w95-font: "MS Sans Serif", Gulim, "굴림", Tahoma, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--w95-font);
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--w95-dark);
+  background: var(--w95-desktop);
+  overflow: hidden;
+  -webkit-font-smoothing: none;
+}
+
+*:not(input):not(textarea) {
+  user-select: none;
+}
+
+img {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+/* --------------------------------------------------------------------------
+ * Authentic 3D Bevels
+ * -------------------------------------------------------------------------- */
+
+/* Window & popup frame: outer #dfdfdf/#000000, inner #ffffff/#808080 */
+.w95-window-frame {
+  background: var(--w95-face);
+  box-shadow:
+    inset -1px -1px 0 var(--w95-dark),
+    inset 1px 1px 0 var(--w95-light),
+    inset -2px -2px 0 var(--w95-shadow),
+    inset 2px 2px 0 var(--w95-highlight);
+}
+
+/* Raised control (buttons, taskbar buttons): outer #ffffff/#000000, inner #dfdfdf/#808080 */
+.w95-bevel-out {
+  background: var(--w95-face);
+  box-shadow:
+    inset -1px -1px 0 var(--w95-dark),
+    inset 1px 1px 0 var(--w95-highlight),
+    inset -2px -2px 0 var(--w95-shadow),
+    inset 2px 2px 0 var(--w95-light);
+}
+
+/* Deep sunken viewport (textareas, explorer panes, inputs) */
+.w95-bevel-in {
+  background: var(--w95-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-dark),
+    inset -2px -2px 0 var(--w95-light);
+}
+
+/* Shallow 1px sunken tray (system tray, status bar panes) */
+.w95-tray {
+  background: var(--w95-face);
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-highlight);
+}
+
+.w95-divider {
+  height: 2px;
+  border-top: 1px solid var(--w95-shadow);
+  border-bottom: 1px solid var(--w95-highlight);
+}
+
+/* --------------------------------------------------------------------------
+ * Desktop & Icons
+ * -------------------------------------------------------------------------- */
+
+.w95-desktop {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 28px;
+}
+
+.w95-workspace {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+
+.w95-desktop-icons {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 74px;
+}
+
+.w95-desktop-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: #ffffff;
+  cursor: default;
+  text-align: center;
+  outline: none;
+}
+
+.w95-desktop-icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.w95-desktop-icon span {
+  padding: 1px 3px;
+  font-size: 11px;
+  line-height: 1.2;
+  border: 1px solid transparent;
+}
+
+.w95-desktop-icon--selected img {
+  filter: sepia(100%) hue-rotate(195deg) saturate(450%) brightness(65%);
+}
+
+.w95-desktop-icon--selected span,
+.w95-desktop-icon:focus-visible span {
+  background: var(--w95-title);
+  color: #ffffff;
+  border: 1px dotted #ffff00;
+}
+
+/* --------------------------------------------------------------------------
+ * Taskbar & System Tray
+ * -------------------------------------------------------------------------- */
+
+.w95-taskbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 2px 2px;
+  background: var(--w95-face);
+  box-shadow:
+    inset 0 1px 0 var(--w95-light),
+    inset 0 2px 0 var(--w95-highlight);
+  z-index: 100;
+}
+
+.w95-taskbar__start-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.w95-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  font: inherit;
+  font-weight: bold;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+}
+
+.w95-start img {
+  width: 16px;
+  height: 14px;
+}
+
+.w95-start--pressed,
+.w95-start:active {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 5px 0 7px;
+}
+
+.w95-start--pressed {
+  outline: 1px dotted var(--w95-dark);
+  outline-offset: -4px;
+}
+
+.w95-taskbar__windows {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 2px;
+}
+
+.w95-taskbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 160px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  font: inherit;
+  color: var(--w95-dark);
+  cursor: default;
+  text-align: left;
+  outline: none;
+}
+
+.w95-taskbtn img {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.w95-taskbtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Active taskbar tab: Win95 1px checkerboard dither + bold text + sunken bevel */
+.w95-taskbtn--active {
+  font-weight: bold;
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    ),
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    );
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 5px 0 7px;
+}
+
+.w95-system-tray {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.w95-system-tray__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.w95-clock {
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * Start Menu
+ * -------------------------------------------------------------------------- */
+
+.w95-start-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 2px);
+  display: flex;
+  align-items: stretch;
+  width: 210px;
+  min-height: 210px;
+  padding: 3px;
+  z-index: 150;
+}
+
+.w95-start-menu__banner {
+  width: 22px;
+  flex-shrink: 0;
+  background: var(--w95-shadow);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px 0;
+  overflow: hidden;
+}
+
+.w95-start-menu__brand {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+.w95-start-menu__brand strong {
+  font-weight: 800;
+  color: var(--w95-face);
+}
+
+.w95-start-menu__brand span {
+  font-weight: 400;
+  color: var(--w95-highlight);
+}
+
+.w95-start-menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--w95-face);
+}
+
+.w95-start-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--w95-dark);
+  text-align: left;
+  cursor: default;
+  outline: none;
+}
+
+.w95-start-menu__item:hover,
+.w95-start-menu__item:focus-visible {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-start-menu__item img {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.w95-start-menu__divider {
+  height: 2px;
+  margin: 3px 2px;
+  border-top: 1px solid var(--w95-shadow);
+  border-bottom: 1px solid var(--w95-highlight);
+}
+
+/* --------------------------------------------------------------------------
+ * Window & Titlebar
+ * -------------------------------------------------------------------------- */
+
+.w95-window {
+  position: absolute;
+  padding: 3px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-window--maximized {
+  padding: 2px;
+}
+
+.w95-window--maximized .w95-window__inside {
+  flex: 1;
+  max-height: none;
+}
+
+.w95-window__inside {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(100vh - 36px);
+}
+
+.w95-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 18px;
+  padding: 0 2px;
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+  cursor: default;
+  flex-shrink: 0;
+}
+
+.w95-titlebar--inactive {
+  background: var(--w95-title-inactive);
+  color: var(--w95-title-inactive-text);
+}
+
+.w95-titlebar__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-titlebar__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.w95-titlebar__controls {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.w95-titlebtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+}
+
+.w95-titlebtn--close {
+  margin-left: 2px;
+}
+
+.w95-titlebtn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 0 0 1px;
+}
+
+.w95-body {
+  padding: 12px;
+  background: var(--w95-face);
+}
+
+.w95-body--grow {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.w95-body--flush {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  background: var(--w95-face);
+}
+
+/* --------------------------------------------------------------------------
+ * Buttons
+ * -------------------------------------------------------------------------- */
+
+.w95-btn {
+  min-width: 75px;
+  height: 23px;
+  padding: 0 12px 1px;
+  border: 0;
+  font: inherit;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+}
+
+.w95-btn--default {
+  box-shadow:
+    inset -1px -1px 0 var(--w95-dark),
+    inset 1px 1px 0 var(--w95-dark),
+    inset -2px -2px 0 var(--w95-dark),
+    inset 2px 2px 0 var(--w95-highlight),
+    inset -3px -3px 0 var(--w95-shadow),
+    inset 3px 3px 0 var(--w95-light);
+}
+
+.w95-btn:focus-visible {
+  outline: 1px dotted var(--w95-dark);
+  outline-offset: -4px;
+}
+
+.w95-btn:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 11px 0 13px;
+}
+
+.w95-btn:disabled {
+  color: var(--w95-shadow);
+  text-shadow: 1px 1px 0 var(--w95-highlight);
+}
+
+/* --------------------------------------------------------------------------
+ * Alert Dialog
+ * -------------------------------------------------------------------------- */
+
+.w95-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+
+.w95-alert__panel {
+  width: min(360px, calc(100vw - 24px));
+  padding: 3px;
+}
+
+.w95-alert__content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 4px 14px;
+}
+
+.w95-alert__message {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.w95-alert__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.w95-alert-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * Standard App Chrome (Menubar, Explorer View, Statusbar, Notepad, Welcome)
+ * -------------------------------------------------------------------------- */
+
+.w95-shell-app {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--w95-face);
+}
+
+.w95-menubar {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 1px 2px;
+  background: var(--w95-face);
+  flex-shrink: 0;
+}
+
+.w95-menubar__item {
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--w95-dark);
+}
+
+.w95-menubar__item:hover {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-explorer-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 2px;
+  padding: 10px;
+}
+
+.w95-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 12px 6px;
+  align-items: start;
+}
+
+.w95-grid-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--w95-dark);
+  text-align: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-grid-icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.w95-grid-icon span {
+  padding: 1px 3px;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  word-break: break-word;
+}
+
+.w95-grid-icon--selected img {
+  filter: sepia(100%) hue-rotate(195deg) saturate(450%) brightness(65%);
+}
+
+.w95-grid-icon--selected span {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+  border: 1px dotted #ffff00;
+}
+
+.w95-statusbar {
+  display: flex;
+  gap: 2px;
+  padding: 3px 2px 2px;
+  background: var(--w95-face);
+  flex-shrink: 0;
+}
+
+.w95-statusbar__pane {
+  flex: 1;
+  padding: 2px 4px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.w95-notepad-wrap {
+  flex: 1;
+  min-height: 0;
+  margin: 0 2px 2px;
+  padding: 2px;
+  display: flex;
+}
+
+.w95-notepad {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  padding: 3px 4px;
+  font-family: "Fixedsys", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--w95-dark);
+  background: var(--w95-highlight);
+  overflow: scroll;
+}
+
+.w95-notepad::selection {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-welcome {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+}
+
+.w95-welcome__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-welcome__heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: normal;
+}
+
+.w95-welcome__tip {
+  flex: 1;
+  padding: 10px 12px;
+  background: var(--w95-tip-bg);
+  line-height: 1.45;
+}
+
+.w95-welcome__tip-title {
+  margin: 0 0 6px;
+  font-weight: bold;
+}
+
+.w95-welcome__tip a {
+  color: var(--w95-title);
+}
+
+.w95-welcome__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* --------------------------------------------------------------------------
+ * Authentic Windows 95 Scrollbars
+ * -------------------------------------------------------------------------- */
+
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    ),
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    );
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--w95-face);
+  box-shadow:
+    inset -1px -1px 0 var(--w95-dark),
+    inset 1px 1px 0 var(--w95-light),
+    inset -2px -2px 0 var(--w95-shadow),
+    inset 2px 2px 0 var(--w95-highlight);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--w95-face);
+}
+
+::-webkit-scrollbar-button {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: var(--w95-face);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 12px 12px;
+  image-rendering: pixelated;
+  box-shadow:
+    inset -1px -1px 0 var(--w95-dark),
+    inset 1px 1px 0 var(--w95-light),
+    inset -2px -2px 0 var(--w95-shadow),
+    inset 2px 2px 0 var(--w95-highlight);
+}
+
+::-webkit-scrollbar-button:active {
+  box-shadow: inset 1px 1px 0 var(--w95-shadow);
+  border: 1px solid var(--w95-shadow);
+}
+
+::-webkit-scrollbar-button:vertical:decrement {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAMElEQVQokWP8//8/AymAiSTVA6dBzdgCp8cwNMAU49LEhE0xPpuY8EliE2ccBvEAAGLfEQE9MAhjAAAAAElFTkSuQmCC");
+}
+
+::-webkit-scrollbar-button:vertical:increment {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAOklEQVQokWP8//8/AymAiSTVdNHAAmOoGVvg9MytsycYsdnAiEUthji6k9A1YRiCzQ+MaDSq5DCIBwDz6goZAxDEewAAAABJRU5ErkJggg==");
+}
+
+::-webkit-scrollbar-button:horizontal:decrement {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAPUlEQVQokWP8//8/AymAiSTVhDSoGVtgWI9TAzbFODXgUoxVAz7FWDXcOnuCkSQNhDTh9DQuTYwDG3HYAACS4BOhZHfptgAAAABJRU5ErkJggg==");
+}
+
+::-webkit-scrollbar-button:horizontal:increment {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAWElEQVQokWP8//8/AymAiSTVDAwMLOgCasYW/xkYGBhh/FtnTxBlA053Ymjg/vcTryYMDV+Z2PHahNPTUJsY0cVxavjKxI6hGJ8GrIoZGBgYGGkecSRrAABJOBMT7b9GFQAAAABJRU5ErkJggg==");
+}
+
+::-webkit-scrollbar-button:horizontal:increment:start,
+::-webkit-scrollbar-button:horizontal:decrement:end,
+::-webkit-scrollbar-button:vertical:increment:start,
+::-webkit-scrollbar-button:vertical:decrement:end {
+  display: none;
+}
