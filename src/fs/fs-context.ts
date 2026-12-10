@@ -1,0 +1,21 @@
+import { createContext } from 'react'
+import type { CreateFileInput, FsNode, FsSearchHit } from './types'
+
+export type FsContextValue = {
+  nodes: Record<string, FsNode>
+  trashCount: number
+  listChildren: (folderId: string) => FsNode[]
+  readNode: (id: string) => FsNode | undefined
+  formatPath: (nodeId: string) => string
+  createFolder: (parentId: string, name: string) => FsNode | null
+  createFile: (input: CreateFileInput) => FsNode | null
+  updateContent: (id: string, content: string) => void
+  renameNode: (id: string, name: string) => boolean
+  moveToTrash: (id: string) => void
+  restoreFromTrash: (id: string) => boolean
+  emptyTrash: () => void
+  searchNodes: (query: string) => FsSearchHit[]
+  resetFilesystem: () => void
+}
+
+export const FsContext = createContext<FsContextValue | null>(null)

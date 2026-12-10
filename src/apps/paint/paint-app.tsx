@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import {
@@ -49,8 +50,15 @@ type ShapeFillMode = 'outline' | 'both' | 'fill'
 
 const STROKE_SIZES = [1, 3, 5, 8] as const
 
-export function PaintApp({ close, openApp }: AppWindowProps) {
+export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
+  const { readNode, updateContent } = useFs()
+  const launchFileId = launchParams?.fileId
+  const [fileId] = useState<string | null>(() => {
+    if (!launchFileId) return null
+    const node = readNode(launchFileId)
+    return node?.kind === 'image' ? node.id : null
+  })
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const previewRef = useRef<HTMLCanvasElement>(null)
 
@@ -113,6 +121,27 @@ export function PaintApp({ close, openApp }: AppWindowProps) {
     historyIdxRef.current = 0
   }, [])
 
+  useEffect(() => {
+    if (!launchFileId) return
+    const node = readNode(launchFileId)
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true })
+    if (!node || node.kind !== 'image' || !ctx) return
+
+    const img = new Image()
+    img.onload = () => {
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.drawImage(img, 0, 0, Math.min(img.width, CANVAS_W), Math.min(img.height, CANVAS_H))
+      const snapshot = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H)
+      historyRef.current = [snapshot]
+      historyIdxRef.current = 0
+      syncHistoryMeta()
+    }
+    img.src = node.content
+    setTitle(`${node.name} - ${t('app.paint.short')}`)
+  }, [launchFileId, readNode, setTitle, syncHistoryMeta, t])
+
   const handleUndo = useCallback(() => {
     if (historyIdxRef.current <= 0) return
     const ctx = canvasRef.current?.getContext('2d', { willReadFrequently: true })
@@ -147,13 +176,17 @@ export function PaintApp({ close, openApp }: AppWindowProps) {
     const canvas = canvasRef.current
     if (!canvas) return
     const url = canvas.toDataURL('image/png')
+    if (fileId) {
+      updateContent(fileId, url)
+      return
+    }
     const link = document.createElement('a')
     link.href = url
     link.download = locale === 'ko' ? '제목없음.png' : 'untitled.png'
     document.body.appendChild(link)
     link.click()
     link.remove()
-  }, [locale])
+  }, [fileId, locale, updateContent])
 
   const handleInvert = useCallback(() => {
     const ctx = canvasRef.current?.getContext('2d', { willReadFrequently: true })

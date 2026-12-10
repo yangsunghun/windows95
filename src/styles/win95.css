@@ -1470,13 +1470,13 @@ img {
   height: 12px;
   margin: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--w95-highlight);
-  box-shadow:
-    inset 1px 1px 0 var(--w95-shadow),
-    inset -1px -1px 0 var(--w95-highlight),
-    inset 2px 2px 0 var(--w95-dark),
-    inset -2px -2px 0 var(--w95-light);
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url("/icons/radio-border.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  box-shadow: none;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -1487,8 +1487,7 @@ img {
   content: "";
   width: 4px;
   height: 4px;
-  border-radius: 50%;
-  background: var(--w95-dark);
+  background: url("/icons/radio-dot.svg") center / 4px 4px no-repeat;
 }
 
 .w95-radio input:focus-visible + span {
@@ -2847,9 +2846,7 @@ img {
   color: var(--w95-dark);
 }
 
-.w95-radio {
-  display: flex;
-  align-items: center;
+.w95-shutdown-dialog__options .w95-radio {
   gap: 6px;
   color: var(--w95-dark);
 }

@@ -1,0 +1,6 @@
+export { FsProvider } from './fs-provider'
+export { useFs } from './use-fs'
+export { FS_FOLDER_ID, type FsNode, type FsNodeKind, type FsSearchHit } from './types'
+export { kindFromFileName, extensionForKind } from './fs-operations'
+export { appIdForFsNode, appIdForFileName, iconSrcForFsNode } from './fs-launch'
+export { formatPathLabel } from './fs-path'

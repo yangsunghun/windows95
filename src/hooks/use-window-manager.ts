@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { APP_MODULES, APPS_BY_ID, isAppId, type AppId } from '../apps/registry'
+import type { AppLaunchParams } from '../apps/types'
 
 export type ManagedWindow = {
   windowId: string
   appId: AppId
+  launchParams?: AppLaunchParams
   customTitle?: string
   x: number
   y: number
@@ -37,6 +39,10 @@ function buildInitialWindows(): ManagedWindow[] {
   }))
 }
 
+function hasLaunchTarget(params?: AppLaunchParams): boolean {
+  return Boolean(params?.fileId || params?.folderId)
+}
+
 export function useWindowManager() {
   const [windows, setWindows] = useState<ManagedWindow[]>(buildInitialWindows)
   const [startOpen, setStartOpen] = useState(false)
@@ -45,7 +51,7 @@ export function useWindowManager() {
   const zCounterRef = useRef(BASE_Z + initialCount)
   const seqRef = useRef(initialCount)
 
-  const openApp = useCallback((rawAppId: string) => {
+  const openApp = useCallback((rawAppId: string, params?: AppLaunchParams) => {
     if (!isAppId(rawAppId)) return
     const app = APPS_BY_ID[rawAppId]
     const nextZ = ++zCounterRef.current
@@ -54,8 +60,39 @@ export function useWindowManager() {
     setStartOpen(false)
 
     setWindows((prev) => {
-      if (!app.allowMultiple) {
-        const existing = prev.find((w) => w.appId === rawAppId)
+      if (params?.fileId) {
+        const existing = prev.find(
+          (w) => w.appId === rawAppId && w.launchParams?.fileId === params.fileId,
+        )
+        if (existing) {
+          return prev.map((w) =>
+            w.windowId === existing.windowId
+              ? { ...w, minimized: false, zIndex: nextZ }
+              : w,
+          )
+        }
+      }
+
+      if (params?.folderId && rawAppId === 'computer') {
+        const existing = prev.find(
+          (w) =>
+            w.appId === 'computer' &&
+            w.launchParams?.folderId === params.folderId &&
+            !w.launchParams?.fileId,
+        )
+        if (existing) {
+          return prev.map((w) =>
+            w.windowId === existing.windowId
+              ? { ...w, minimized: false, zIndex: nextZ, launchParams: params }
+              : w,
+          )
+        }
+      }
+
+      if (!app.allowMultiple && !hasLaunchTarget(params)) {
+        const existing = prev.find(
+          (w) => w.appId === rawAppId && !hasLaunchTarget(w.launchParams),
+        )
         if (existing) {
           return prev.map((w) =>
             w.windowId === existing.windowId
@@ -71,6 +108,7 @@ export function useWindowManager() {
       const created: ManagedWindow = {
         windowId: `${rawAppId}-${nextSeq}`,
         appId: rawAppId,
+        launchParams: params,
         x: app.defaultX + offset,
         y: app.defaultY + offset,
         width: app.defaultWidth,

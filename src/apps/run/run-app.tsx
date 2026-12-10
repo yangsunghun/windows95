@@ -45,7 +45,13 @@ const COMMAND_ALIASES: Record<string, string> = {
   desk: 'display-properties',
 }
 
-export function RunApp({ close, openApp, installedApps }: AppWindowProps) {
+const FS_NODE_ALIASES: Record<string, string> = {
+  readme: 'fs:c:windows:readme',
+  'readme.txt': 'fs:c:windows:readme',
+  '환영합니다.txt': 'fs:c:my-documents:welcome',
+}
+
+export function RunApp({ close, openApp, openFsNode, installedApps }: AppWindowProps) {
   const { t } = useI18n()
   const [command, setCommand] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -56,6 +62,19 @@ export function RunApp({ close, openApp, installedApps }: AppWindowProps) {
     if (!trimmed) return
 
     const normalized = trimmed.toLowerCase()
+    const fsNodeId = FS_NODE_ALIASES[normalized] ?? FS_NODE_ALIASES[trimmed]
+    if (fsNodeId) {
+      openFsNode(fsNodeId)
+      close()
+      return
+    }
+
+    if (normalized.startsWith('fs:')) {
+      openFsNode(trimmed)
+      close()
+      return
+    }
+
     const aliased = COMMAND_ALIASES[normalized]
     const matched =
       aliased ??

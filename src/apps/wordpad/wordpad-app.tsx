@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
+import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import {
@@ -52,8 +53,15 @@ const TEXT_COLORS = [
   '#0000ff',
 ] as const
 
-export function WordpadApp({ close, openApp }: AppWindowProps) {
+export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
+  const { readNode, updateContent } = useFs()
+  const launchFileId = launchParams?.fileId
+  const [fileId, setFileId] = useState<string | null>(() => {
+    if (!launchFileId) return null
+    const node = readNode(launchFileId)
+    return node && node.kind !== 'folder' ? node.id : null
+  })
   const editorRef = useRef<HTMLDivElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
 
@@ -260,16 +268,36 @@ export function WordpadApp({ close, openApp }: AppWindowProps) {
     [insertStyledCaretSpan, refreshFormatState, restoreSelection],
   )
 
+  useEffect(() => {
+    if (!launchFileId) return
+    const node = readNode(launchFileId)
+    const el = editorRef.current
+    if (!node || !el) return
+    if (node.kind === 'rtf-html') {
+      el.innerHTML = node.content
+    } else if (node.kind === 'text') {
+      el.textContent = node.content
+    }
+    setTitle(`${node.name} - ${t('app.wordpad.short')}`)
+    refreshFormatState()
+  }, [launchFileId, readNode, refreshFormatState, setTitle, t])
+
   const handleNew = useCallback(() => {
     if (editorRef.current) {
       editorRef.current.innerHTML = ''
       editorRef.current.focus()
     }
+    setFileId(null)
+    setTitle(t('app.wordpad.title'))
     refreshFormatState()
-  }, [refreshFormatState])
+  }, [refreshFormatState, setTitle, t])
 
   const handleSave = useCallback(() => {
     const htmlBody = editorRef.current?.innerHTML ?? ''
+    if (fileId) {
+      updateContent(fileId, htmlBody)
+      return
+    }
     const doc = `<!doctype html><html><head><meta charset="utf-8"><title>WordPad Document</title></head><body>${htmlBody}</body></html>`
     const blob = new Blob([doc], { type: 'text/html;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -280,7 +308,7 @@ export function WordpadApp({ close, openApp }: AppWindowProps) {
     link.click()
     link.remove()
     URL.revokeObjectURL(url)
-  }, [locale])
+  }, [fileId, locale, updateContent])
 
   const handleInsertDateTime = useCallback(() => {
     const now = new Date()

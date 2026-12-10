@@ -8,6 +8,9 @@ import {
   type PointerEvent,
 } from 'react'
 import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, type AppId } from './apps/registry'
+import type { AppLaunchParams } from './apps/types'
+import { appIdForFsNode } from './fs/fs-launch'
+import { useFs } from './fs/use-fs'
 import { BootScreen } from './components/boot-screen'
 import {
   DesktopContextMenu,
@@ -34,6 +37,7 @@ type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
+  const { readNode } = useFs()
   const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
   const workspaceBackgroundStyle = useMemo(
     () => getWorkspaceBackgroundStyle(displaySettings),
@@ -214,12 +218,28 @@ function App() {
   }, [])
 
   const handleOpenApp = useCallback(
-    (appId: string) => {
+    (appId: string, params?: AppLaunchParams) => {
       setContextMenu(null)
       setVolumeOpen(false)
-      openApp(appId)
+      openApp(appId, params)
     },
     [openApp],
+  )
+
+  const handleOpenFsNode = useCallback(
+    (nodeId: string) => {
+      const node = readNode(nodeId)
+      if (!node) return
+      setContextMenu(null)
+      setVolumeOpen(false)
+      if (node.kind === 'folder') {
+        openApp('computer', { folderId: node.id })
+        return
+      }
+      const targetApp = appIdForFsNode(node)
+      if (targetApp) openApp(targetApp, { fileId: node.id })
+    },
+    [openApp, readNode],
   )
 
   const handleConfirmShutdown = useCallback((action: ShutDownAction) => {
@@ -477,8 +497,10 @@ function App() {
               <AppWindow
                 windowId={win.windowId}
                 appId={win.appId}
+                launchParams={win.launchParams}
                 close={() => closeWindow(win.windowId)}
                 openApp={handleOpenApp}
+                openFsNode={handleOpenFsNode}
                 setTitle={(nextTitle) => setWindowTitle(win.windowId, nextTitle)}
                 resize={(w, h) => resizeWindow(win.windowId, w, h)}
                 installedApps={INSTALLED_APPS}

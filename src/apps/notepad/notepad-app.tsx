@@ -1,15 +1,29 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
 import { Win95Button } from '../../components/win95-button'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { useFs } from '../../fs/use-fs'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 
-export function NotepadApp({ close, openApp, setTitle }: AppWindowProps) {
+export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindowProps) {
   const { locale, t } = useI18n()
+  const { readNode, updateContent } = useFs()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const [text, setText] = useState(() => t('notepad.defaultText'))
+  const launchFileId = launchParams?.fileId
+  const [fileId, setFileId] = useState<string | null>(() => {
+    if (!launchFileId) return null
+    const node = readNode(launchFileId)
+    return node?.kind === 'text' ? node.id : null
+  })
+  const [text, setText] = useState(() => {
+    if (launchFileId) {
+      const node = readNode(launchFileId)
+      if (node?.kind === 'text') return node.content
+    }
+    return t('notepad.defaultText')
+  })
   const [prevText, setPrevText] = useState<string | null>(null)
   const [wordWrap, setWordWrap] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
@@ -25,8 +39,17 @@ export function NotepadApp({ close, openApp, setTitle }: AppWindowProps) {
     })
   }, [])
 
+  useEffect(() => {
+    if (!launchFileId) return
+    const node = readNode(launchFileId)
+    if (node?.kind === 'text') {
+      setTitle(`${node.name} - ${t('app.notepad.short')}`)
+    }
+  }, [launchFileId, readNode, setTitle, t])
+
   const handleNew = useCallback(() => {
     updateText('')
+    setFileId(null)
     setTitle(t('app.notepad.title'))
     textareaRef.current?.focus()
   }, [setTitle, t, updateText])
@@ -42,6 +65,14 @@ export function NotepadApp({ close, openApp, setTitle }: AppWindowProps) {
     link.remove()
     URL.revokeObjectURL(url)
   }, [locale, text])
+
+  const handleSave = useCallback(() => {
+    if (fileId) {
+      updateContent(fileId, text)
+      return
+    }
+    handleSaveAs()
+  }, [fileId, handleSaveAs, text, updateContent])
 
   const handleUndo = useCallback(() => {
     if (prevText === null) return
@@ -174,6 +205,7 @@ export function NotepadApp({ close, openApp, setTitle }: AppWindowProps) {
         label: t('menu.file'),
         items: [
           { label: t('menu.new'), onSelect: handleNew },
+          { label: t('menu.save'), shortcut: 'Ctrl+S', onSelect: handleSave },
           { label: t('menu.saveAs'), onSelect: handleSaveAs },
           { type: 'divider' },
           { label: t('menu.exit'), onSelect: close },
@@ -238,6 +270,7 @@ export function NotepadApp({ close, openApp, setTitle }: AppWindowProps) {
       handleInsertTimeDate,
       handleNew,
       handlePaste,
+      handleSave,
       handleSaveAs,
       handleSelectAll,
       handleUndo,

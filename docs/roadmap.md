@@ -108,7 +108,7 @@ OS의 기본 손맛과 시그니처 연출을 완성하는 단계입니다. 다�
 
 단순 UI 데모를 넘어 **진짜 파일이 만들어지고 저장·삭제·복원되는 OS**로 업그레이드하는 핵심 단계입니다.
 
-### 3.1 가상 파일 시스템 코어 (`src/fs/`)
+### 3.1 가상 파일 시스템 코어 (`src/fs/`) ✅
 - **신규 파일**:
   - `src/fs/types.ts`
   - `src/fs/initial-fs.ts` (기본 시드 트리: `C:\`, `C:\Windows\Readme.txt`, `C:\My Documents\환영합니다.txt`, `C:\Desktop\...`)
@@ -132,7 +132,7 @@ OS의 기본 손맛과 시그니처 연출을 완성하는 단계입니다. 다�
   ```
 - **핵심 API**: `listChildren(folderId)`, `createFile(...)`, `createFolder(...)`, `readNode(id)`, `updateContent(id, content)`, `renameNode(id, name)`, `moveToTrash(id)`, `restoreFromTrash(id)`, `emptyTrash()`, `searchNodes(query)`
 
-### 3.2 창 실행 인자 전달 (`launchParams`)
+### 3.2 창 실행 인자 전달 (`launchParams`) ✅
 - **수정 파일**: `src/hooks/use-window-manager.ts`, `src/apps/types.ts`, `src/app.tsx`
 - `openApp(appId, params?: { fileId?: string; folderId?: string })` 형태로 확장하여:
   - 탐색기/바탕화면에서 `.txt` 더블클릭 → `notepad`가 해당 `fileId`를 로드해 열림

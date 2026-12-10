@@ -11,11 +11,20 @@ export type InstalledAppInfo = {
   smallIconSrc?: string
 }
 
+export type AppLaunchParams = {
+  fileId?: string
+  folderId?: string
+}
+
+export type OpenAppFn = (appId: string, params?: AppLaunchParams) => void
+
 export type AppWindowProps = {
   windowId: string
   appId: string
+  launchParams?: AppLaunchParams
   close: () => void
-  openApp: (appId: string) => void
+  openApp: OpenAppFn
+  openFsNode: (nodeId: string) => void
   setTitle: (title: string) => void
   resize: (width: number, height: number) => void
   installedApps: readonly InstalledAppInfo[]

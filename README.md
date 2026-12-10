@@ -12,6 +12,7 @@ Vite + React로 **Windows 95** 바탕화면을 웹에 올린 프로젝트입니�
 - `src/styles/win95.css` — Win95 비주얼
 - `src/components/` — `win95-window`, `win95-button`, `win95-alert`, `start-menu`, `desktop-icon`
 - `src/hooks/use-window-manager.ts` — 다중 창(`windowId`), Z-order, 최소화·최대화, 동적 타이틀 관리
+- `src/fs/` — 가상 파일 시스템 코어 (`w95.fs.v1`, `useFs()` · Phase 3.2+ 앱 연동 예정)
 - `src/apps/` — 모듈형 앱 구조
   - `types.ts` — `AppModule`, `AppWindowProps`, `defineApp`
   - `registry.ts` — `APP_MODULES`에 모듈을 등록하면 `AppId`, `DESKTOP_APPS`, `START_MENU_APPS` 자동 파생
