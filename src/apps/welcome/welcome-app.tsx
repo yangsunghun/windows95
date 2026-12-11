@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Checkbox } from '../../components/win95-checkbox'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
@@ -185,24 +186,21 @@ export function WelcomeApp({ close }: AppWindowProps) {
       </div>
 
       <div className="w95-welcome__footer">
-        <label className="w95-checkbox w95-welcome__checkbox">
-          <input
-            type="checkbox"
-            checked={showNextTime}
-            onChange={(e) => handleToggleShowNextTime(e.target.checked)}
-          />
-          <span>
-            {isEn ? (
-              <>
-                <u>S</u>how this Welcome Screen next time you start Windows
-              </>
-            ) : (
-              <>
-                Windows를 시작할 때마다 이 화면 표시(<u>S</u>)
-              </>
-            )}
-          </span>
-        </label>
+        <Win95Checkbox
+          className="w95-welcome__checkbox"
+          checked={showNextTime}
+          onChange={handleToggleShowNextTime}
+        >
+          {isEn ? (
+            <>
+              <u>S</u>how this Welcome Screen next time you start Windows
+            </>
+          ) : (
+            <>
+              Windows를 시작할 때마다 이 화면 표시(<u>S</u>)
+            </>
+          )}
+        </Win95Checkbox>
 
         <Win95Button className="w95-welcome__close" onClick={close}>
           {t('common.close')}

@@ -1,5 +1,6 @@
 import { Win95Button } from '../../components/win95-button'
 import { Win95Select } from '../../components/win95-select'
+import { Win95Slider } from '../../components/win95-slider'
 import { useI18n } from '../../i18n/use-i18n'
 import {
   COLOR_PALETTE_OPTIONS,
@@ -89,16 +90,14 @@ export function DisplaySettingsTab({ draft, onChange }: Props) {
           <div className="w95-display-area-slider">
             <span className="w95-display-area-slider__label">{t('display.desktopAreaLess')}</span>
             <div className="w95-display-area-slider__col">
-              <input
-                type="range"
-                className="w95-trackbar"
+              <Win95Slider
                 min={0}
                 max={DESKTOP_AREA_PRESETS.length - 1}
                 step={1}
                 value={areaIndex}
                 aria-label={t('display.desktopAreaLegend')}
-                onChange={(e) => {
-                  const preset = DESKTOP_AREA_PRESETS[Number(e.target.value)]
+                onChange={(idx) => {
+                  const preset = DESKTOP_AREA_PRESETS[idx]
                   if (!preset) return
                   onChange({ desktopWidth: preset.w, desktopHeight: preset.h })
                 }}

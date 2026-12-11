@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
-import { CloseGlyph } from '../../components/win95-window'
+import { Win95Dialog } from '../../components/win95-dialog'
 import { useI18n } from '../../i18n/use-i18n'
 import type { PresetDifficulty } from './engine'
 import type { BestTimesRecords } from './records'
@@ -16,7 +16,7 @@ export function BestTimesDialog({ records, onReset, onClose }: BestTimesDialogPr
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter') {
+      if (e.key === 'Enter') {
         e.preventDefault()
         onClose()
       }
@@ -32,58 +32,36 @@ export function BestTimesDialog({ records, onReset, onClose }: BestTimesDialogPr
   ]
 
   return (
-    <div className="w95-mine-modal" role="presentation" onMouseDown={onClose}>
-      <div
-        className="w95-mine-dialog w95-mine-dialog--best w95-window-frame"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="w95-mine-best-title"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="w95-window__inside">
-          <div className="w95-titlebar">
-            <div className="w95-titlebar__label" id="w95-mine-best-title">
-              <span>{t('mine.bestTimesTitle')}</span>
+    <Win95Dialog
+      title={t('mine.bestTimesTitle')}
+      titleId="w95-mine-best-title"
+      dialogClassName="w95-mine-dialog--best"
+      bodyClassName="w95-mine-dialog__body"
+      onClose={onClose}
+    >
+      <div className="w95-mine-best-table">
+        {rows.map(({ key, label }) => {
+          const rec = records[key]
+          const displayName = rec.name.trim() || t('mine.anonymous')
+          return (
+            <div key={key} className="w95-mine-best-row">
+              <span className="w95-mine-best-level">{label}</span>
+              <span className="w95-mine-best-time">
+                {t('mine.secondsUnit', { seconds: rec.seconds })}
+              </span>
+              <span className="w95-mine-best-name">{displayName}</span>
             </div>
-            <div className="w95-titlebar__controls">
-              <button
-                type="button"
-                className="w95-titlebtn w95-bevel-out"
-                aria-label="close"
-                onClick={onClose}
-              >
-                <CloseGlyph />
-              </button>
-            </div>
-          </div>
-
-          <div className="w95-body w95-mine-dialog__body">
-            <div className="w95-mine-best-table">
-              {rows.map(({ key, label }) => {
-                const rec = records[key]
-                const displayName = rec.name.trim() || t('mine.anonymous')
-                return (
-                  <div key={key} className="w95-mine-best-row">
-                    <span className="w95-mine-best-level">{label}</span>
-                    <span className="w95-mine-best-time">
-                      {t('mine.secondsUnit', { seconds: rec.seconds })}
-                    </span>
-                    <span className="w95-mine-best-name">{displayName}</span>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="w95-mine-dialog__actions">
-              <Win95Button onClick={onReset}>{t('mine.resetScores')}</Win95Button>
-              <Win95Button className="w95-btn--default" onClick={onClose}>
-                {t('common.ok')}
-              </Win95Button>
-            </div>
-          </div>
-        </div>
+          )
+        })}
       </div>
-    </div>
+
+      <div className="w95-mine-dialog__actions">
+        <Win95Button onClick={onReset}>{t('mine.resetScores')}</Win95Button>
+        <Win95Button className="w95-btn--default" onClick={onClose}>
+          {t('common.ok')}
+        </Win95Button>
+      </div>
+    </Win95Dialog>
   )
 }
 
@@ -117,41 +95,32 @@ export function NewRecordDialog({ difficulty, onSubmit }: NewRecordDialogProps) 
   }
 
   return (
-    <div className="w95-mine-modal" role="presentation">
-      <div
-        className="w95-mine-dialog w95-mine-dialog--record w95-window-frame"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="w95-mine-record-title"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="w95-window__inside">
-          <div className="w95-titlebar">
-            <div className="w95-titlebar__label" id="w95-mine-record-title">
-              <span>{t('mine.newRecordTitle')}</span>
-            </div>
-          </div>
-
-          <form className="w95-body w95-mine-dialog__body" onSubmit={handleSubmit}>
-            <p className="w95-mine-record-prompt">
-              {t('mine.newRecordPrompt', { level: levelLabel })}
-            </p>
-            <input
-              ref={inputRef}
-              type="text"
-              className="w95-input w95-bevel-in w95-mine-record-input"
-              maxLength={32}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <div className="w95-mine-dialog__actions w95-mine-dialog__actions--center">
-              <Win95Button type="submit" className="w95-btn--default">
-                {t('common.ok')}
-              </Win95Button>
-            </div>
-          </form>
+    <Win95Dialog
+      title={t('mine.newRecordTitle')}
+      titleId="w95-mine-record-title"
+      dialogClassName="w95-mine-dialog--record"
+      showCloseButton={false}
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+    >
+      <form className="w95-mine-dialog__body" onSubmit={handleSubmit}>
+        <p className="w95-mine-record-prompt">
+          {t('mine.newRecordPrompt', { level: levelLabel })}
+        </p>
+        <input
+          ref={inputRef}
+          type="text"
+          className="w95-input w95-bevel-in w95-mine-record-input"
+          maxLength={32}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <div className="w95-mine-dialog__actions w95-mine-dialog__actions--center">
+          <Win95Button type="submit" className="w95-btn--default">
+            {t('common.ok')}
+          </Win95Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Win95Dialog>
   )
 }

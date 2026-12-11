@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Win95Button } from '../../components/win95-button'
+import { Win95Checkbox } from '../../components/win95-checkbox'
+import { Win95PropertySheet } from '../../components/win95-property-sheet'
 import { Win95Select } from '../../components/win95-select'
-import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
+import { Win95UpDown } from '../../components/win95-updown'
 import { useI18n } from '../../i18n/use-i18n'
 import { DateTime } from '../../lib/clock'
 import type { AppWindowProps } from '../types'
@@ -176,127 +177,124 @@ export function DateTimeApp({ close }: AppWindowProps) {
   })
 
   return (
-    <div className="w95-dt">
-      <div className="w95-dt__sheet w95-prop-sheet">
-        <Win95Tabs value={tab} onChange={setTab}>
-          <Win95Tab value="datetime">{t('dt.tabDateTime')}</Win95Tab>
-          <Win95Tab value="timezone">{t('dt.tabTimeZone')}</Win95Tab>
-        </Win95Tabs>
-
-        <Win95TabBody className="w95-dt__panel">
-          {tab === 'datetime' ? (
-            <div className="w95-dt__grid">
-              <fieldset className="w95-fieldset w95-dt__group">
-                <legend>{t('dt.date')}</legend>
-                <div className="w95-dt__controls">
-                  <Win95Select
-                    aria-label={locale === 'ko' ? '월' : 'Month'}
-                    className="w95-dt__month"
-                    width="100%"
-                    value={String(viewMonth)}
-                    options={months.map((label, idx) => ({
-                      value: String(idx),
-                      label,
-                    }))}
-                    onChange={(next) => setViewMonth(Number(next))}
-                  />
-                  <div className="w95-dt__year-wrap">
-                    <input
-                      type="number"
-                      aria-label="Year"
-                      className="w95-input w95-bevel-in w95-dt__year"
-                      value={viewYear}
-                      min={1980}
-                      max={2099}
-                      onChange={(e) => {
-                        const next = Number(e.target.value)
-                        if (Number.isFinite(next) && next >= 1980 && next <= 2099) {
-                          setViewYear(next)
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="w95-dt__calendar w95-bevel-in">
-                  <div className="w95-dt__cal-head">
-                    {weekdays.map((wd, i) => (
-                      <span key={i}>{wd}</span>
-                    ))}
-                  </div>
-                  <div className="w95-dt__cal-days">
-                    {calendarCells.map((day, idx) =>
-                      day === null ? (
-                        <span key={idx} className="w95-dt__day w95-dt__day--empty" />
-                      ) : (
-                        <button
-                          key={idx}
-                          type="button"
-                          className={`w95-dt__day${day === selectedDay ? ' w95-dt__day--selected' : ''}`}
-                          onClick={() => setSelectedDay(day)}
-                        >
-                          {day}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                </div>
-              </fieldset>
-
-              <fieldset className="w95-fieldset w95-dt__group">
-                <legend>{t('dt.time')}</legend>
-                <div className="w95-dt__clock-wrap">
-                  <AnalogClock date={now} />
-                  <div className="w95-dt__digital w95-bevel-in">{digitalTime}</div>
-                </div>
-              </fieldset>
-            </div>
-          ) : (
-            <div className="w95-dt__tz">
+    <Win95PropertySheet
+      tabs={[
+        { id: 'datetime', label: t('dt.tabDateTime') },
+        { id: 'timezone', label: t('dt.tabTimeZone') },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+      className="w95-dt"
+      sheetClassName="w95-dt__sheet"
+      bodyClassName="w95-dt__panel"
+      actionsClassName="w95-dt__footer"
+      onOk={close}
+      onCancel={close}
+      onApply={() => {
+        setViewYear(now.getFullYear())
+        setViewMonth(now.getMonth())
+        setSelectedDay(now.getDate())
+      }}
+    >
+      {tab === 'datetime' ? (
+        <div className="w95-dt__grid">
+          <fieldset className="w95-fieldset w95-dt__group">
+            <legend>{t('dt.date')}</legend>
+            <div className="w95-dt__controls">
               <Win95Select
-                aria-label={t('dt.tabTimeZone')}
-                className="w95-dt__tz-select"
+                aria-label={locale === 'ko' ? '월' : 'Month'}
+                className="w95-dt__month"
                 width="100%"
-                value={timezone}
-                options={TIMEZONES.map((tz) => ({
-                  value: tz.id,
-                  label: locale === 'ko' ? tz.labelKo : tz.labelEn,
+                value={String(viewMonth)}
+                options={months.map((label, idx) => ({
+                  value: String(idx),
+                  label,
                 }))}
-                onChange={setTimezone}
+                onChange={(next) => setViewMonth(Number(next))}
               />
-
-              <div className="w95-dt__map w95-bevel-in">
-                <TimezoneMap timeZoneId={timezone} />
-              </div>
-
-              <label className="w95-checkbox w95-dt__dst">
-                <input
-                  type="checkbox"
-                  checked={autoDst}
-                  onChange={(e) => setAutoDst(e.target.checked)}
+              <div className="w95-dt__year-wrap">
+                <Win95UpDown
+                  aria-label={locale === 'ko' ? '연도' : 'Year'}
+                  increaseLabel={locale === 'ko' ? '연도 늘리기' : 'Increase year'}
+                  decreaseLabel={locale === 'ko' ? '연도 줄이기' : 'Decrease year'}
+                  className="w95-dt__year-updown"
+                  inputClassName="w95-dt__year"
+                  readOnly={false}
+                  value={viewYear}
+                  canIncrement={viewYear < 2099}
+                  canDecrement={viewYear > 1980}
+                  onIncrement={() => setViewYear((y) => Math.min(2099, y + 1))}
+                  onDecrement={() => setViewYear((y) => Math.max(1980, y - 1))}
+                  onChangeText={(raw) => {
+                    const next = Number.parseInt(raw, 10)
+                    if (Number.isFinite(next) && next >= 1980 && next <= 2099) {
+                      setViewYear(next)
+                    }
+                  }}
                 />
-                <span>{t('dt.autoDst')}</span>
-              </label>
+              </div>
             </div>
-          )}
-        </Win95TabBody>
-      </div>
 
-      <div className="w95-dt__footer w95-props-actions">
-        <Win95Button className="w95-btn--default" onClick={close}>
-          {t('common.ok')}
-        </Win95Button>
-        <Win95Button onClick={close}>{t('common.cancel')}</Win95Button>
-        <Win95Button
-          onClick={() => {
-            setViewYear(now.getFullYear())
-            setViewMonth(now.getMonth())
-            setSelectedDay(now.getDate())
-          }}
-        >
-          {t('common.apply')}
-        </Win95Button>
-      </div>
-    </div>
+            <div className="w95-dt__calendar w95-bevel-in">
+              <div className="w95-dt__cal-head">
+                {weekdays.map((wd, i) => (
+                  <span key={i}>{wd}</span>
+                ))}
+              </div>
+              <div className="w95-dt__cal-days">
+                {calendarCells.map((day, idx) =>
+                  day === null ? (
+                    <span key={idx} className="w95-dt__day w95-dt__day--empty" />
+                  ) : (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`w95-dt__day${day === selectedDay ? ' w95-dt__day--selected' : ''}`}
+                      onClick={() => setSelectedDay(day)}
+                    >
+                      {day}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset className="w95-fieldset w95-dt__group">
+            <legend>{t('dt.time')}</legend>
+            <div className="w95-dt__clock-wrap">
+              <AnalogClock date={now} />
+              <div className="w95-dt__digital w95-bevel-in">{digitalTime}</div>
+            </div>
+          </fieldset>
+        </div>
+      ) : (
+        <div className="w95-dt__tz">
+          <Win95Select
+            aria-label={t('dt.tabTimeZone')}
+            className="w95-dt__tz-select"
+            width="100%"
+            value={timezone}
+            options={TIMEZONES.map((tz) => ({
+              value: tz.id,
+              label: locale === 'ko' ? tz.labelKo : tz.labelEn,
+            }))}
+            onChange={setTimezone}
+          />
+
+          <div className="w95-dt__map w95-bevel-in">
+            <TimezoneMap timeZoneId={timezone} />
+          </div>
+
+          <Win95Checkbox
+            className="w95-dt__dst"
+            checked={autoDst}
+            onChange={setAutoDst}
+          >
+            {t('dt.autoDst')}
+          </Win95Checkbox>
+        </div>
+      )}
+    </Win95PropertySheet>
   )
 }

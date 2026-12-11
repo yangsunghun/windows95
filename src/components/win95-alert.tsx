@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { playSound } from '../lib/sound-engine'
 import { Win95Button } from './win95-button'
-import { CloseGlyph } from './win95-window'
+import { Win95Dialog } from './win95-dialog'
 
 type AlertType = 'error' | 'warning' | 'info'
 
@@ -69,45 +69,24 @@ export function Win95Alert({ title, message, type = 'error', okLabel = 'OK', onC
   }, [type])
 
   return (
-    <div className="w95-alert" role="presentation" onClick={onClose}>
-      <div
-        className="w95-alert__panel w95-window-frame"
-        role="dialog"
-        aria-labelledby="w95-alert-title"
-        aria-describedby="w95-alert-msg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w95-window__inside">
-          <div className="w95-titlebar">
-            <div className="w95-titlebar__label" id="w95-alert-title">
-              <span>{title}</span>
-            </div>
-            <div className="w95-titlebar__controls">
-              <button
-                type="button"
-                className="w95-titlebtn w95-bevel-out"
-                aria-label="close"
-                onClick={onClose}
-              >
-                <CloseGlyph />
-              </button>
-            </div>
-          </div>
-          <div className="w95-body">
-            <div className="w95-alert__content">
-              <AlertIcon type={type} />
-              <p className="w95-alert__message" id="w95-alert-msg">
-                {message}
-              </p>
-            </div>
-            <div className="w95-alert__actions">
-              <Win95Button className="w95-btn--default" onClick={onClose}>
-                {okLabel}
-              </Win95Button>
-            </div>
-          </div>
-        </div>
+    <Win95Dialog
+      title={title}
+      titleId="w95-alert-title"
+      ariaDescribedBy="w95-alert-msg"
+      dialogClassName="w95-alert__panel"
+      onClose={onClose}
+    >
+      <div className="w95-alert__content">
+        <AlertIcon type={type} />
+        <p className="w95-alert__message" id="w95-alert-msg">
+          {message}
+        </p>
       </div>
-    </div>
+      <div className="w95-alert__actions">
+        <Win95Button className="w95-btn--default" onClick={onClose}>
+          {okLabel}
+        </Win95Button>
+      </div>
+    </Win95Dialog>
   )
 }

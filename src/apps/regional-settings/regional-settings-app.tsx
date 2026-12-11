@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Win95Button } from '../../components/win95-button'
-import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
+import { Win95PropertySheet } from '../../components/win95-property-sheet'
+import { Win95Radio } from '../../components/win95-radio'
 import { formatLocalizedDate, formatLocalizedTime } from '../../i18n/format'
 import { TRANSLATIONS } from '../../i18n/translations'
 import type { Locale } from '../../i18n/types'
@@ -27,73 +27,59 @@ export function RegionalSettingsApp({ close }: AppWindowProps) {
   }
 
   return (
-    <div className="w95-props-dialog">
-      <div className="w95-prop-sheet">
-        <Win95Tabs value="general" onChange={() => {}}>
-          <Win95Tab value="general">{t('regional.tabGeneral')}</Win95Tab>
-        </Win95Tabs>
+    <Win95PropertySheet
+      tabs={[{ id: 'general', label: t('regional.tabGeneral') }]}
+      activeTab="general"
+      onTabChange={() => {}}
+      onOk={() => {
+        applyChanges()
+        close()
+      }}
+      onCancel={close}
+      onApply={applyChanges}
+      applyDisabled={!dirty}
+    >
+      <div className="w95-regional-header">
+        <img src="/icons/regional.png" alt="" width={32} height={32} draggable={false} />
+        <p className="w95-regional-intro">{t('regional.intro')}</p>
+      </div>
 
-        <Win95TabBody>
-        <div className="w95-regional-header">
-          <img src="/icons/regional.png" alt="" width={32} height={32} draggable={false} />
-          <p className="w95-regional-intro">{t('regional.intro')}</p>
+      <fieldset className="w95-fieldset">
+        <legend>{t('regional.languageLabel')}</legend>
+        <div className="w95-radio-group" role="radiogroup" aria-label={t('regional.languageLabel')}>
+          {LANGUAGE_OPTIONS.map((option) => (
+            <Win95Radio
+              key={option.value}
+              name="w95-display-language"
+              value={option.value}
+              checked={draftLocale === option.value}
+              onChange={() => setDraftLocale(option.value)}
+            >
+              {t(option.labelKey)}
+            </Win95Radio>
+          ))}
         </div>
+      </fieldset>
 
-        <fieldset className="w95-fieldset">
-          <legend>{t('regional.languageLabel')}</legend>
-          <div className="w95-radio-group" role="radiogroup" aria-label={t('regional.languageLabel')}>
-            {LANGUAGE_OPTIONS.map((option) => (
-              <label key={option.value} className="w95-radio">
-                <input
-                  type="radio"
-                  name="w95-display-language"
-                  value={option.value}
-                  checked={draftLocale === option.value}
-                  onChange={() => setDraftLocale(option.value)}
-                />
-                <span>{t(option.labelKey)}</span>
-              </label>
-            ))}
+      <fieldset className="w95-fieldset">
+        <legend>{t('regional.previewGroup')}</legend>
+        <div className="w95-preview-row">
+          <span className="w95-preview-row__label">{t('regional.previewTime')}</span>
+          <div className="w95-preview-row__value w95-bevel-in">
+            {formatLocalizedTime(sampleDate, draftLocale)}
           </div>
-        </fieldset>
-
-        <fieldset className="w95-fieldset">
-          <legend>{t('regional.previewGroup')}</legend>
-          <div className="w95-preview-row">
-            <span className="w95-preview-row__label">{t('regional.previewTime')}</span>
-            <div className="w95-preview-row__value w95-bevel-in">
-              {formatLocalizedTime(sampleDate, draftLocale)}
-            </div>
+        </div>
+        <div className="w95-preview-row">
+          <span className="w95-preview-row__label">{t('regional.previewDate')}</span>
+          <div className="w95-preview-row__value w95-bevel-in">
+            {formatLocalizedDate(sampleDate, draftLocale)}
           </div>
-          <div className="w95-preview-row">
-            <span className="w95-preview-row__label">{t('regional.previewDate')}</span>
-            <div className="w95-preview-row__value w95-bevel-in">
-              {formatLocalizedDate(sampleDate, draftLocale)}
-            </div>
-          </div>
-          <div className="w95-preview-row">
-            <span className="w95-preview-row__label">{t('regional.previewUi')}</span>
-            <div className="w95-preview-row__value w95-bevel-in">{previewUi}</div>
-          </div>
-        </fieldset>
-        </Win95TabBody>
-      </div>
-
-      <div className="w95-props-actions">
-        <Win95Button
-          className="w95-btn--default"
-          onClick={() => {
-            applyChanges()
-            close()
-          }}
-        >
-          {t('common.ok')}
-        </Win95Button>
-        <Win95Button onClick={close}>{t('common.cancel')}</Win95Button>
-        <Win95Button disabled={!dirty} onClick={applyChanges}>
-          {t('common.apply')}
-        </Win95Button>
-      </div>
-    </div>
+        </div>
+        <div className="w95-preview-row">
+          <span className="w95-preview-row__label">{t('regional.previewUi')}</span>
+          <div className="w95-preview-row__value w95-bevel-in">{previewUi}</div>
+        </div>
+      </fieldset>
+    </Win95PropertySheet>
   )
 }

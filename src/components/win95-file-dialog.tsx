@@ -7,7 +7,7 @@ import type { FsNode } from '../fs/types'
 import { useFs } from '../fs/use-fs'
 import { useI18n } from '../i18n/use-i18n'
 import { Win95Button } from './win95-button'
-import { CloseGlyph } from './win95-window'
+import { Win95Dialog } from './win95-dialog'
 
 export type FileDialogFilter = {
   labelKey: TranslationKey
@@ -97,99 +97,78 @@ function Win95FileDialogBody({
   }
 
   return (
-    <div className="w95-shutdown-backdrop" role="presentation" onMouseDown={onCancel}>
-      <div
-        className="w95-file-dialog w95-window-frame"
-        role="dialog"
-        aria-modal="true"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="w95-window__inside">
-          <div className="w95-titlebar">
-            <div className="w95-titlebar__label">
-              <span>{title}</span>
-            </div>
-            <div className="w95-titlebar__controls">
-              <button
-                type="button"
-                className="w95-titlebtn w95-bevel-out"
-                aria-label="close"
-                onClick={onCancel}
-              >
-                <CloseGlyph />
-              </button>
-            </div>
-          </div>
+    <Win95Dialog
+      title={title}
+      backdrop="dither"
+      dialogClassName="w95-file-dialog"
+      bodyClassName="w95-file-dialog__body"
+      onClose={onCancel}
+    >
+      <div className="w95-file-dialog__path w95-bevel-in">{pathLabel}</div>
 
-          <div className="w95-body w95-file-dialog__body">
-            <div className="w95-file-dialog__path w95-bevel-in">{pathLabel}</div>
-
-            <div className="w95-file-dialog__list w95-bevel-in" role="listbox" aria-label={title}>
-              {showParent ? (
-                <button
-                  type="button"
-                  className="w95-file-dialog__row"
-                  onDoubleClick={goParent}
-                  onClick={() => setSelectedId(null)}
-                >
-                  <img src="/icons/folder-documents.png" alt="" width={16} height={16} draggable={false} />
-                  <span>..</span>
-                </button>
-              ) : null}
-              {entries.map((node) => (
-                <button
-                  key={node.id}
-                  type="button"
-                  role="option"
-                  aria-selected={selectedId === node.id}
-                  className={`w95-file-dialog__row${selectedId === node.id ? ' w95-file-dialog__row--selected' : ''}`}
-                  onDoubleClick={() => {
-                    if (node.kind === 'folder') enterFolder(node)
-                    else if (mode === 'open') onOpen(node.id)
-                  }}
-                  onClick={() => {
-                    setSelectedId(node.id)
-                    if (node.kind !== 'folder') setFileName(node.name)
-                  }}
-                >
-                  <img src={iconSrcForFsNode(node)} alt="" width={16} height={16} draggable={false} />
-                  <span>{node.name}</span>
-                </button>
-              ))}
-            </div>
-
-            <label className="w95-file-dialog__name-row">
-              <span>
-                {mode === 'open' ? t('fileDialog.fileNameOpen') : t('fileDialog.fileNameSave')}
-              </span>
-              <input
-                type="text"
-                className="w95-input w95-bevel-in"
-                value={fileName}
-                onChange={(e) => setFileName(e.target.value)}
-                readOnly={mode === 'open'}
-              />
-            </label>
-
-            {activeFilter ? (
-              <div className="w95-file-dialog__filter-row">
-                <span>{t('fileDialog.filesOfType')}</span>
-                <span className="w95-bevel-in w95-file-dialog__filter-value">
-                  {t(activeFilter.labelKey)}
-                </span>
-              </div>
-            ) : null}
-
-            <div className="w95-file-dialog__actions">
-              <Win95Button className="w95-btn--default" onClick={confirm}>
-                {t('common.ok')}
-              </Win95Button>
-              <Win95Button onClick={onCancel}>{t('common.cancel')}</Win95Button>
-            </div>
-          </div>
-        </div>
+      <div className="w95-listbox w95-file-dialog__list" role="listbox" aria-label={title}>
+        {showParent ? (
+          <button
+            type="button"
+            className="w95-listbox__item w95-file-dialog__row"
+            onDoubleClick={goParent}
+            onClick={() => setSelectedId(null)}
+          >
+            <img src="/icons/folder-documents.png" alt="" width={16} height={16} draggable={false} />
+            <span>..</span>
+          </button>
+        ) : null}
+        {entries.map((node) => (
+          <button
+            key={node.id}
+            type="button"
+            role="option"
+            aria-selected={selectedId === node.id}
+            className={`w95-listbox__item w95-file-dialog__row${selectedId === node.id ? ' w95-listbox__item--active' : ''}`}
+            onDoubleClick={() => {
+              if (node.kind === 'folder') enterFolder(node)
+              else if (mode === 'open') onOpen(node.id)
+            }}
+            onClick={() => {
+              setSelectedId(node.id)
+              if (node.kind !== 'folder') setFileName(node.name)
+            }}
+          >
+            <img src={iconSrcForFsNode(node)} alt="" width={16} height={16} draggable={false} />
+            <span>{node.name}</span>
+          </button>
+        ))}
       </div>
-    </div>
+
+      <label className="w95-file-dialog__name-row">
+        <span>
+          {mode === 'open' ? t('fileDialog.fileNameOpen') : t('fileDialog.fileNameSave')}
+        </span>
+        <input
+          type="text"
+          className="w95-input w95-bevel-in"
+          value={fileName}
+          onChange={(e) => setFileName(e.target.value)}
+          readOnly={mode === 'open'}
+        />
+      </label>
+
+      {activeFilter ? (
+        <div className="w95-file-dialog__filter-row">
+          <span>{t('fileDialog.filesOfType')}</span>
+          <span className="w95-bevel-in w95-file-dialog__filter-value">
+            {t(activeFilter.labelKey)}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="w95-file-dialog__actions">
+        <Win95Button className="w95-btn--default" onClick={confirm}>
+          {t('common.ok')}
+        </Win95Button>
+        <Win95Button onClick={onCancel}>{t('common.cancel')}</Win95Button>
+      </div>
+    </Win95Dialog>
   )
 }
 

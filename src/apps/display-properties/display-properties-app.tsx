@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Checkbox } from '../../components/win95-checkbox'
 import { Win95Listbox } from '../../components/win95-listbox'
+import { Win95PropertySheet } from '../../components/win95-property-sheet'
+import { Win95Radio } from '../../components/win95-radio'
 import { Win95Select } from '../../components/win95-select'
-import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
+import { Win95UpDown } from '../../components/win95-updown'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { PATTERN_OPTIONS, PATTERN_ROW_MASKS } from '../../theme/desktop-patterns'
@@ -213,227 +216,196 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   ]
 
   return (
-    <div ref={rootRef} className="w95-props-dialog w95-display-props">
-      <div className="w95-prop-sheet">
-        <Win95Tabs value={tab} onChange={setTab}>
-          {tabs.map(([id, labelKey]) => (
-            <Win95Tab key={id} value={id}>
-              {t(labelKey)}
-            </Win95Tab>
-          ))}
-        </Win95Tabs>
+    <Win95PropertySheet
+      rootRef={rootRef}
+      className="w95-display-props"
+      bodyClassName="w95-display-props__panel w95-tab-panel"
+      tabs={tabs.map(([id, labelKey]) => ({ id, label: t(labelKey) }))}
+      activeTab={tab}
+      onTabChange={setTab}
+      onOk={() => {
+        applyChanges()
+        close()
+      }}
+      onCancel={revertAndClose}
+      onApply={applyChanges}
+      applyDisabled={!dirty}
+      afterSheet={
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".bmp,image/bmp"
+            className="w95-sr-only"
+            onChange={(e) => {
+              handleWallpaperFile(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          <PatternEditorDialog
+            open={patternEditorOpen}
+            initialRows={patternRowsFor(draft)}
+            foreground={tokens.dark}
+            background={draft.desktopColor}
+            onCancel={() => setPatternEditorOpen(false)}
+            onSave={(rows) => {
+              setDraft((prev) => ({
+                ...prev,
+                customPatternRows: rows,
+                pattern: prev.pattern === 'none' ? 'bricks' : prev.pattern,
+              }))
+              setPatternEditorOpen(false)
+            }}
+          />
+        </>
+      }
+    >
+      <div className="w95-display-bg-tab" style={{ display: tab === 'background' ? undefined : 'none' }}>
+        <CrtPreview settings={draft} />
+        <div className="w95-display-bg-tab__columns">
+          <fieldset className="w95-fieldset">
+            <legend>{t('display.patternList')}</legend>
+            <div className="w95-display-bg-tab__stack">
+              <Win95Listbox
+                id="pattern"
+                className="w95-display-listbox"
+                aria-label={t('display.patternList')}
+                value={draft.pattern}
+                options={PATTERN_OPTIONS.map((id) => ({
+                  value: id,
+                  label: t(PATTERN_LABEL_KEYS[id]),
+                }))}
+                onChange={(pattern) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    pattern,
+                    customPatternRows:
+                      pattern === 'none' ? undefined : prev.customPatternRows,
+                  }))
+                }
+              />
+              <Win95Button
+                className="w95-display-bg-tab__secondary-btn"
+                disabled={draft.pattern === 'none' && !draft.customPatternRows}
+                onClick={() => setPatternEditorOpen(true)}
+              >
+                {t('display.editPattern')}
+              </Win95Button>
+            </div>
+          </fieldset>
 
-        <Win95TabBody className="w95-display-props__panel w95-tab-panel">
-        <div className="w95-display-bg-tab" style={{ display: tab === 'background' ? undefined : 'none' }}>
-            <CrtPreview settings={draft} />
-            <div className="w95-display-bg-tab__columns">
-              <fieldset className="w95-fieldset">
-                <legend>{t('display.patternList')}</legend>
-                <div className="w95-display-bg-tab__stack">
-                  <Win95Listbox
-                    id="pattern"
-                    aria-label={t('display.patternList')}
-                    value={draft.pattern}
-                    options={PATTERN_OPTIONS.map((id) => ({
-                      value: id,
-                      label: t(PATTERN_LABEL_KEYS[id]),
-                    }))}
-                    onChange={(pattern) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        pattern,
-                        customPatternRows:
-                          pattern === 'none' ? undefined : prev.customPatternRows,
-                      }))
-                    }
-                  />
-                  <Win95Button
-                    className="w95-display-bg-tab__secondary-btn"
-                    disabled={draft.pattern === 'none' && !draft.customPatternRows}
-                    onClick={() => setPatternEditorOpen(true)}
+          <fieldset className="w95-fieldset">
+            <legend>{t('display.wallpaperList')}</legend>
+            <div className="w95-display-bg-tab__stack">
+              <Win95Listbox
+                id="wallpaper"
+                className="w95-display-listbox"
+                aria-label={t('display.wallpaperList')}
+                value={wallpaperListValue}
+                options={wallpaperOptions}
+                onChange={handleWallpaperChange}
+              />
+              <Win95Button className="w95-display-bg-tab__secondary-btn" onClick={handleBrowseWallpaper}>
+                {t('display.browse')}
+              </Win95Button>
+              <fieldset className="w95-fieldset w95-display-bg-tab__display-group">
+                <legend>{t('display.displayOptions')}</legend>
+                <div className="w95-radio-group w95-radio-group--row">
+                  <Win95Radio
+                    name="w95-wallpaper-mode"
+                    checked={draft.wallpaperMode === 'tile'}
+                    onChange={() => setDraft((prev) => ({ ...prev, wallpaperMode: 'tile' }))}
                   >
-                    {t('display.editPattern')}
-                  </Win95Button>
-                </div>
-              </fieldset>
-
-              <fieldset className="w95-fieldset">
-                <legend>{t('display.wallpaperList')}</legend>
-                <div className="w95-display-bg-tab__stack">
-                  <Win95Listbox
-                    id="wallpaper"
-                    aria-label={t('display.wallpaperList')}
-                    value={wallpaperListValue}
-                    options={wallpaperOptions}
-                    onChange={handleWallpaperChange}
-                  />
-                  <Win95Button className="w95-display-bg-tab__secondary-btn" onClick={handleBrowseWallpaper}>
-                    {t('display.browse')}
-                  </Win95Button>
-                  <fieldset className="w95-fieldset w95-display-bg-tab__display-group">
-                    <legend>{t('display.displayOptions')}</legend>
-                    <div className="w95-radio-group w95-radio-group--row">
-                      <label className="w95-radio">
-                        <input
-                          type="radio"
-                          name="w95-wallpaper-mode"
-                          checked={draft.wallpaperMode === 'tile'}
-                          onChange={() => setDraft((prev) => ({ ...prev, wallpaperMode: 'tile' }))}
-                        />
-                        <span>{t('display.wallpaperTile')}</span>
-                      </label>
-                      <label className="w95-radio">
-                        <input
-                          type="radio"
-                          name="w95-wallpaper-mode"
-                          checked={draft.wallpaperMode === 'center'}
-                          onChange={() => setDraft((prev) => ({ ...prev, wallpaperMode: 'center' }))}
-                        />
-                        <span>{t('display.wallpaperCenter')}</span>
-                      </label>
-                    </div>
-                  </fieldset>
+                    {t('display.wallpaperTile')}
+                  </Win95Radio>
+                  <Win95Radio
+                    name="w95-wallpaper-mode"
+                    checked={draft.wallpaperMode === 'center'}
+                    onChange={() => setDraft((prev) => ({ ...prev, wallpaperMode: 'center' }))}
+                  >
+                    {t('display.wallpaperCenter')}
+                  </Win95Radio>
                 </div>
               </fieldset>
             </div>
-          </div>
+          </fieldset>
+        </div>
+      </div>
 
-          <div className="w95-display-saver-tab" style={{ display: tab === 'screensaver' ? undefined : 'none' }}>
-            <CrtPreview settings={draft} />
-            <fieldset className="w95-fieldset w95-display-saver-tab__group">
-              <legend>{t('display.screensaverList')}</legend>
-              <div className="w95-display-saver-tab__rows">
-              <div className="w95-display-saver-tab__row">
-                <Win95Select
-                  id="screensaver"
-                  aria-label={t('display.screensaverList')}
-                  className="w95-display-saver-tab__select"
-                  width="100%"
-                  value={draft.screensaver}
-                  options={SCREENSAVER_OPTIONS.map((id) => ({
-                    value: id,
-                    label: t(SAVER_LABEL_KEYS[id]),
-                  }))}
-                  onChange={(screensaver) => setDraft((prev) => ({ ...prev, screensaver }))}
-                />
-                <Win95Button disabled>{t('display.settings')}</Win95Button>
-                <Win95Button
-                  disabled={draft.screensaver === 'none'}
-                  onClick={() => previewScreensaver(draft.screensaver)}
-                >
-                  {t('display.preview')}
-                </Win95Button>
-              </div>
-              <div className="w95-display-saver-tab__row">
-                <label className="w95-checkbox w95-display-saver-tab__password">
-                  <input type="checkbox" disabled />
-                  <span>{t('display.passwordProtected')}</span>
-                </label>
-                <Win95Button disabled>{t('display.changePassword')}</Win95Button>
-                <label className="w95-display-saver-tab__wait">
-                  <span>{t('display.waitLabel')}</span>
-                  <span className="w95-updown">
-                    <input
-                      className="w95-updown__value"
-                      readOnly
-                      value={timeoutParts(draft.screensaverTimeoutSec).value}
-                      aria-label={t('display.waitLabel')}
-                      onKeyDown={(e) => {
-                        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-                        e.preventDefault()
-                        stepScreensaverTimeout(e.key === 'ArrowUp' ? 1 : -1)
-                      }}
-                    />
-                    <span className="w95-updown__spin">
-                      <button
-                        type="button"
-                        aria-label={locale === 'ko' ? '대기 시간 늘리기' : 'Increase wait'}
-                        disabled={timeoutIndex >= SCREENSAVER_TIMEOUT_OPTIONS.length - 1}
-                        onClick={() => stepScreensaverTimeout(1)}
-                      />
-                      <button
-                        type="button"
-                        aria-label={locale === 'ko' ? '대기 시간 줄이기' : 'Decrease wait'}
-                        disabled={timeoutIndex <= 0}
-                        onClick={() => stepScreensaverTimeout(-1)}
-                      />
-                    </span>
-                  </span>
-                  <span>{t(timeoutParts(draft.screensaverTimeoutSec).unitKey)}</span>
-                </label>
-              </div>
-              </div>
-            </fieldset>
-          </div>
-
-          <div className="w95-display-appearance-tab" style={{ display: tab === 'appearance' ? undefined : 'none' }}>
-            <AppearancePreview scheme={draft.scheme} />
-            <fieldset className="w95-fieldset w95-fieldset--grow">
-              <legend>{t('display.schemeList')}</legend>
-              <Win95Listbox
-                id="scheme"
-                aria-label={t('display.schemeList')}
-                value={draft.scheme}
-                options={COLOR_SCHEME_OPTIONS.map((id) => ({
+      <div className="w95-display-saver-tab" style={{ display: tab === 'screensaver' ? undefined : 'none' }}>
+        <CrtPreview settings={draft} />
+        <fieldset className="w95-fieldset w95-display-saver-tab__group">
+          <legend>{t('display.screensaverList')}</legend>
+          <div className="w95-display-saver-tab__rows">
+            <div className="w95-display-saver-tab__row">
+              <Win95Select
+                id="screensaver"
+                aria-label={t('display.screensaverList')}
+                className="w95-display-saver-tab__select"
+                width="100%"
+                value={draft.screensaver}
+                options={SCREENSAVER_OPTIONS.map((id) => ({
                   value: id,
-                  label: t(SCHEME_LABEL_KEYS[id]),
+                  label: t(SAVER_LABEL_KEYS[id]),
                 }))}
-                onChange={setScheme}
+                onChange={(screensaver) => setDraft((prev) => ({ ...prev, screensaver }))}
               />
-            </fieldset>
+              <Win95Button disabled>{t('display.settings')}</Win95Button>
+              <Win95Button
+                disabled={draft.screensaver === 'none'}
+                onClick={() => previewScreensaver(draft.screensaver)}
+              >
+                {t('display.preview')}
+              </Win95Button>
+            </div>
+            <div className="w95-display-saver-tab__row">
+              <Win95Checkbox className="w95-display-saver-tab__password" disabled>
+                {t('display.passwordProtected')}
+              </Win95Checkbox>
+              <Win95Button disabled>{t('display.changePassword')}</Win95Button>
+              <div className="w95-display-saver-tab__wait">
+                <span>{t('display.waitLabel')}</span>
+                <Win95UpDown
+                  aria-label={t('display.waitLabel')}
+                  increaseLabel={locale === 'ko' ? '대기 시간 늘리기' : 'Increase wait'}
+                  decreaseLabel={locale === 'ko' ? '대기 시간 줄이기' : 'Decrease wait'}
+                  value={timeoutParts(draft.screensaverTimeoutSec).value}
+                  canIncrement={timeoutIndex < SCREENSAVER_TIMEOUT_OPTIONS.length - 1}
+                  canDecrement={timeoutIndex > 0}
+                  onIncrement={() => stepScreensaverTimeout(1)}
+                  onDecrement={() => stepScreensaverTimeout(-1)}
+                />
+                <span>{t(timeoutParts(draft.screensaverTimeoutSec).unitKey)}</span>
+              </div>
+            </div>
           </div>
-
-          <div style={{ display: tab === 'settings' ? undefined : 'none' }}>
-            <DisplaySettingsTab
-              draft={draft}
-              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-            />
-          </div>
-        </Win95TabBody>
+        </fieldset>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".bmp,image/bmp"
-        className="w95-sr-only"
-        onChange={(e) => {
-          handleWallpaperFile(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
-
-      <div className="w95-props-actions">
-        <Win95Button
-          className="w95-btn--default"
-          onClick={() => {
-            applyChanges()
-            close()
-          }}
-        >
-          {t('common.ok')}
-        </Win95Button>
-        <Win95Button onClick={revertAndClose}>{t('common.cancel')}</Win95Button>
-        <Win95Button disabled={!dirty} onClick={applyChanges}>
-          {t('common.apply')}
-        </Win95Button>
+      <div className="w95-display-appearance-tab" style={{ display: tab === 'appearance' ? undefined : 'none' }}>
+        <AppearancePreview scheme={draft.scheme} />
+        <fieldset className="w95-fieldset w95-fieldset--grow">
+          <legend>{t('display.schemeList')}</legend>
+          <Win95Listbox
+            id="scheme"
+            className="w95-display-listbox"
+            aria-label={t('display.schemeList')}
+            value={draft.scheme}
+            options={COLOR_SCHEME_OPTIONS.map((id) => ({
+              value: id,
+              label: t(SCHEME_LABEL_KEYS[id]),
+            }))}
+            onChange={setScheme}
+          />
+        </fieldset>
       </div>
 
-      <PatternEditorDialog
-        open={patternEditorOpen}
-        initialRows={patternRowsFor(draft)}
-        foreground={tokens.dark}
-        background={draft.desktopColor}
-        onCancel={() => setPatternEditorOpen(false)}
-        onSave={(rows) => {
-          setDraft((prev) => ({
-            ...prev,
-            customPatternRows: rows,
-            pattern: prev.pattern === 'none' ? 'bricks' : prev.pattern,
-          }))
-          setPatternEditorOpen(false)
-        }}
-      />
-    </div>
+      <div style={{ display: tab === 'settings' ? undefined : 'none' }}>
+        <DisplaySettingsTab
+          draft={draft}
+          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+        />
+      </div>
+    </Win95PropertySheet>
   )
 }

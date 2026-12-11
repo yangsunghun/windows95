@@ -1011,21 +1011,31 @@ img {
 }
 
 /* --------------------------------------------------------------------------
- * Alert Dialog
+ * Modal Dialog & Alert Dialog
  * -------------------------------------------------------------------------- */
 
-.w95-alert {
+.w95-dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 2500;
   display: grid;
   place-items: center;
   background: transparent;
 }
 
+.w95-dialog-backdrop--dither {
+  z-index: 3000;
+  background-image:
+    repeating-conic-gradient(rgba(0, 0, 0, 0.45) 0% 25%, transparent 0% 50%);
+  background-size: 2px 2px;
+}
+
+.w95-dialog {
+  padding: 3px;
+}
+
 .w95-alert__panel {
   width: min(360px, calc(100vw - 24px));
-  padding: 3px;
 }
 
 .w95-alert__content {
@@ -2075,19 +2085,6 @@ img {
   padding: 1px 0 0 1px;
 }
 
-.w95-mine-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 2500;
-  display: grid;
-  place-items: center;
-  background: transparent;
-}
-
-.w95-mine-dialog {
-  padding: 3px;
-}
-
 .w95-mine-dialog--best {
   width: min(300px, calc(100vw - 24px));
 }
@@ -2940,26 +2937,12 @@ img {
  * Shut Down Dialog, Power Screen & Boot Screen
  * -------------------------------------------------------------------------- */
 
-.w95-shutdown-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-image:
-    repeating-conic-gradient(rgba(0, 0, 0, 0.45) 0% 25%, transparent 0% 50%);
-  background-size: 2px 2px;
-}
-
 .w95-shutdown-dialog {
   width: 344px;
-  padding: 3px;
 }
 
 .w95-file-dialog {
   width: 392px;
-  padding: 3px;
 }
 
 .w95-file-dialog__body {
@@ -2977,27 +2960,13 @@ img {
 
 .w95-file-dialog__list {
   height: 150px;
-  overflow: auto;
-  padding: 2px;
+  overflow-y: auto;
 }
 
 .w95-file-dialog__row {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  padding: 1px 4px;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: var(--w95-dark);
-  text-align: left;
-  cursor: default;
-}
-
-.w95-file-dialog__row--selected {
-  background: var(--w95-title);
-  color: var(--w95-title-text);
 }
 
 .w95-file-dialog__name-row {
@@ -3301,13 +3270,11 @@ img {
 }
 
 .w95-dt__year-wrap {
-  width: 64px;
+  flex: 0 0 auto;
 }
 
-.w95-dt__year {
-  width: 100%;
-  height: 21px;
-  padding: 0 4px;
+.w95-dt__year-updown .w95-dt__year {
+  width: 48px;
 }
 
 .w95-dt__calendar {
@@ -3740,21 +3707,11 @@ img {
   border: 0;
 }
 
-.w95-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-}
-
 .w95-pattern-editor-dialog {
   width: min(280px, 92vw);
 }
 
-.w95-listbox {
+.w95-display-listbox {
   height: 96px;
 }
 
