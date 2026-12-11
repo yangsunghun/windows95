@@ -6,6 +6,8 @@ import {
   setAudioVolume,
   useAudioSettings,
 } from '../lib/sound-engine'
+import { Win95Checkbox } from './win95-checkbox'
+import { Win95Slider } from './win95-slider'
 
 type Props = {
   open: boolean
@@ -55,16 +57,15 @@ export function VolumePopover({ open, onClose }: Props) {
           <span />
           <span />
         </div>
-        <input
-          type="range"
+        <Win95Slider
+          orientation="vertical"
           min={0}
           max={100}
           step={5}
           value={muted ? 0 : volume}
           aria-label={t('tray.volume')}
           className="w95-volume-popover__range"
-          onChange={(e) => {
-            const next = Number(e.target.value)
+          onChange={(next) => {
             if (muted && next > 0) setAudioMuted(false)
             setAudioVolume(next)
           }}
@@ -82,18 +83,16 @@ export function VolumePopover({ open, onClose }: Props) {
 
       <div className="w95-volume-popover__pct">{muted ? '0%' : `${volume}%`}</div>
 
-      <label className="w95-volume-popover__mute">
-        <input
-          type="checkbox"
-          checked={muted}
-          onChange={(e) => {
-            const nextMuted = e.target.checked
-            setAudioMuted(nextMuted)
-            if (!nextMuted) playSound('ding')
-          }}
-        />
-        <span>{t('tray.mute')}</span>
-      </label>
+      <Win95Checkbox
+        className="w95-volume-popover__mute"
+        checked={muted}
+        onChange={(nextMuted) => {
+          setAudioMuted(nextMuted)
+          if (!nextMuted) playSound('ding')
+        }}
+      >
+        {t('tray.mute')}
+      </Win95Checkbox>
     </div>
   )
 }

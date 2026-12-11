@@ -40,6 +40,7 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.mouse',
     descKey: 'cp.mouseDesc',
     iconSrc: '/icons/mouse.png',
+    targetAppId: 'mouse-properties',
   },
   {
     id: 'network',
@@ -59,6 +60,14 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.sounds',
     descKey: 'cp.soundsDesc',
     iconSrc: '/icons/computer-sounds.png',
+    targetAppId: 'sounds-properties',
+  },
+  {
+    id: 'system',
+    labelKey: 'cp.system',
+    descKey: 'cp.systemDesc',
+    iconSrc: '/icons/computer.png',
+    targetAppId: 'system-properties',
   },
 ]
 

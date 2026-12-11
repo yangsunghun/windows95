@@ -6,11 +6,14 @@ import { displayPropertiesApp } from './display-properties'
 import { findApp } from './find'
 import { helpApp } from './help'
 import { minesweeperApp } from './minesweeper'
+import { mousePropertiesApp } from './mouse-properties'
 import { notepadApp } from './notepad'
 import { paintApp } from './paint'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
 import { runApp } from './run'
+import { soundsPropertiesApp } from './sounds-properties'
+import { systemPropertiesApp } from './system-properties'
 import type { AppModule, InstalledAppInfo } from './types'
 import { welcomeApp } from './welcome'
 import { wordpadApp } from './wordpad'
@@ -31,6 +34,9 @@ export const APP_MODULES = [
   wordpadApp,
   dateTimeApp,
   displayPropertiesApp,
+  mousePropertiesApp,
+  soundsPropertiesApp,
+  systemPropertiesApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

@@ -2,21 +2,84 @@ import { useEffect, useState } from 'react'
 
 export type SoundEffect = 'startup' | 'shutdown' | 'ding' | 'chord' | 'chimes' | 'click'
 
+export type SoundSchemeId = 'windows-default' | 'no-sounds'
+
+export type SystemSoundEventId =
+  | 'startup'
+  | 'shutdown'
+  | 'defaultBeep'
+  | 'criticalStop'
+  | 'exclamation'
+  | 'asterisk'
+  | 'programNotify'
+  | 'menuCommand'
+
+export type SoundEventMap = Record<SystemSoundEventId, SoundEffect | 'none'>
+
 export type AudioSettings = {
   volume: number // 0..100
   muted: boolean
+  scheme: SoundSchemeId
+  events: SoundEventMap
 }
+
+export const DEFAULT_SOUND_EVENTS: SoundEventMap = {
+  startup: 'startup',
+  shutdown: 'shutdown',
+  defaultBeep: 'ding',
+  criticalStop: 'chord',
+  exclamation: 'chord',
+  asterisk: 'ding',
+  programNotify: 'chimes',
+  menuCommand: 'click',
+}
+
+export const SILENT_SOUND_EVENTS: SoundEventMap = {
+  startup: 'none',
+  shutdown: 'none',
+  defaultBeep: 'none',
+  criticalStop: 'none',
+  exclamation: 'none',
+  asterisk: 'none',
+  programNotify: 'none',
+  menuCommand: 'none',
+}
+
+const VALID_EFFECTS = new Set<SoundEffect | 'none'>([
+  'none',
+  'startup',
+  'shutdown',
+  'ding',
+  'chord',
+  'chimes',
+  'click',
+])
 
 const STORAGE_KEY = 'w95.audio.v1'
 
 const DEFAULT_SETTINGS: AudioSettings = {
   volume: 70,
   muted: false,
+  scheme: 'windows-default',
+  events: { ...DEFAULT_SOUND_EVENTS },
 }
 
 let currentSettings: AudioSettings = loadSettings()
 const listeners = new Set<() => void>()
 let audioCtx: AudioContext | null = null
+
+function sanitizeEvents(raw: unknown, fallback: SoundEventMap): SoundEventMap {
+  const result: SoundEventMap = { ...fallback }
+  if (!raw || typeof raw !== 'object') return result
+  const record = raw as Partial<Record<SystemSoundEventId, unknown>>
+  for (const key of Object.keys(DEFAULT_SOUND_EVENTS) as SystemSoundEventId[]) {
+    const val = record[key]
+    if (typeof val === 'string' && VALID_EFFECTS.has(val as SoundEffect | 'none')) {
+      result[key] = val as SoundEffect | 'none'
+    }
+  }
+  return result
+}
 
 function loadSettings(): AudioSettings {
   try {
@@ -28,7 +91,12 @@ function loadSettings(): AudioSettings {
         ? Math.max(0, Math.min(100, Math.round(parsed.volume)))
         : DEFAULT_SETTINGS.volume
     const muted = typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_SETTINGS.muted
-    return { volume, muted }
+    const scheme: SoundSchemeId =
+      parsed.scheme === 'no-sounds' ? 'no-sounds' : 'windows-default'
+    const fallbackEvents =
+      scheme === 'no-sounds' ? SILENT_SOUND_EVENTS : DEFAULT_SOUND_EVENTS
+    const events = sanitizeEvents(parsed.events, fallbackEvents)
+    return { volume, muted, scheme, events }
   } catch {
     return DEFAULT_SETTINGS
   }
@@ -50,11 +118,26 @@ export function getAudioSettings(): AudioSettings {
 
 export function setAudioVolume(volume: number): void {
   const clamped = Math.max(0, Math.min(100, Math.round(volume)))
-  saveSettings({ ...currentSettings, volume: clamped, muted: clamped === 0 ? true : currentSettings.muted })
+  saveSettings({
+    ...currentSettings,
+    volume: clamped,
+    muted: clamped === 0 ? true : currentSettings.muted,
+  })
 }
 
 export function setAudioMuted(muted: boolean): void {
   saveSettings({ ...currentSettings, muted })
+}
+
+export function setSoundSchemeAndEvents(
+  scheme: SoundSchemeId,
+  events: SoundEventMap,
+): void {
+  saveSettings({
+    ...currentSettings,
+    scheme,
+    events: { ...events },
+  })
 }
 
 export function useAudioSettings(): AudioSettings {
@@ -109,7 +192,7 @@ function playTone(
   osc.stop(now + duration + 0.02)
 }
 
-export function playSound(effect: SoundEffect): void {
+function synthesizeEffect(effect: SoundEffect): void {
   if (currentSettings.muted || currentSettings.volume <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
@@ -120,14 +203,13 @@ export function playSound(effect: SoundEffect): void {
 
   switch (effect) {
     case 'startup': {
-      // Warm nostalgic Eno-inspired ambient chord swell
       const notes: [number, number, number, OscillatorType, number][] = [
-        [311.13, 0.0, 1.3, 'triangle', 0.18], // Eb4
-        [466.16, 0.14, 1.2, 'sine', 0.16], // Bb4
-        [392.0, 0.3, 1.15, 'sine', 0.18], // G4
-        [523.25, 0.52, 1.35, 'triangle', 0.2], // C5
-        [622.25, 0.72, 1.45, 'sine', 0.18], // Eb5
-        [783.99, 0.92, 1.35, 'sine', 0.15], // G5
+        [311.13, 0.0, 1.3, 'triangle', 0.18],
+        [466.16, 0.14, 1.2, 'sine', 0.16],
+        [392.0, 0.3, 1.15, 'sine', 0.18],
+        [523.25, 0.52, 1.35, 'triangle', 0.2],
+        [622.25, 0.72, 1.45, 'sine', 0.18],
+        [783.99, 0.92, 1.35, 'sine', 0.15],
       ]
       for (const [f, offset, dur, type, peak] of notes) {
         playTone(ctx, master, f, offset, dur, type, peak)
@@ -136,10 +218,10 @@ export function playSound(effect: SoundEffect): void {
     }
     case 'shutdown': {
       const notes: [number, number, number][] = [
-        [659.25, 0.0, 0.35], // E5
-        [523.25, 0.2, 0.35], // C5
-        [392.0, 0.4, 0.45], // G4
-        [329.63, 0.62, 0.65], // E4
+        [659.25, 0.0, 0.35],
+        [523.25, 0.2, 0.35],
+        [392.0, 0.4, 0.45],
+        [329.63, 0.62, 0.65],
       ]
       for (const [f, offset, dur] of notes) {
         playTone(ctx, master, f, offset, dur, 'triangle', 0.22)
@@ -167,4 +249,26 @@ export function playSound(effect: SoundEffect): void {
       break
     }
   }
+}
+
+const EFFECT_TO_EVENT: Record<SoundEffect, SystemSoundEventId> = {
+  startup: 'startup',
+  shutdown: 'shutdown',
+  ding: 'defaultBeep',
+  chord: 'criticalStop',
+  chimes: 'programNotify',
+  click: 'menuCommand',
+}
+
+export function playSound(effect: SoundEffect): void {
+  if (currentSettings.scheme === 'no-sounds') return
+  const mappedEvent = EFFECT_TO_EVENT[effect]
+  const resolved = currentSettings.events[mappedEvent]
+  if (resolved === 'none') return
+  synthesizeEffect(resolved)
+}
+
+export function previewSound(effect: SoundEffect | 'none'): void {
+  if (effect === 'none') return
+  synthesizeEffect(effect)
 }

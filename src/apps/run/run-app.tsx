@@ -43,6 +43,16 @@ const COMMAND_ALIASES: Record<string, string> = {
   display: 'display-properties',
   'display-properties': 'display-properties',
   desk: 'display-properties',
+  'desk.cpl': 'display-properties',
+  mouse: 'mouse-properties',
+  'mouse-properties': 'mouse-properties',
+  'main.cpl': 'mouse-properties',
+  sounds: 'sounds-properties',
+  'sounds-properties': 'sounds-properties',
+  'mmsys.cpl': 'sounds-properties',
+  system: 'system-properties',
+  'system-properties': 'system-properties',
+  'sysdm.cpl': 'system-properties',
 }
 
 const FS_NODE_ALIASES: Record<string, string> = {

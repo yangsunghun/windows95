@@ -629,7 +629,13 @@ function App() {
             locale === 'ko' ? '새 폴더' : 'New Folder',
           )
         }}
-        onOpenProperties={() => handleOpenApp('display-properties')}
+        onOpenProperties={() => {
+          if (contextMenu?.kind === 'icon' && contextMenu.appId === 'computer') {
+            handleOpenApp('system-properties')
+          } else {
+            handleOpenApp('display-properties')
+          }
+        }}
         onOpenApp={(id) => handleOpenApp(id)}
         onOpenFsNode={handleOpenFsNode}
         onFsDelete={(nodeId) => moveToTrash(nodeId)}
