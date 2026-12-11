@@ -2063,7 +2063,7 @@ img {
   border-bottom: 2px solid var(--w95-shadow);
 }
 
-.w95-mine-cell--closed:active {
+.w95-mine-cell--pressed {
   border: 0;
   background-color: var(--w95-face);
   background-image:
@@ -2072,6 +2072,112 @@ img {
   background-position: top left, top left;
   background-size: 100% 1px, 1px 100%;
   background-repeat: no-repeat;
+  padding: 1px 0 0 1px;
+}
+
+.w95-mine-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+
+.w95-mine-dialog {
+  padding: 3px;
+}
+
+.w95-mine-dialog--best {
+  width: min(300px, calc(100vw - 24px));
+}
+
+.w95-mine-dialog--record {
+  width: min(280px, calc(100vw - 24px));
+}
+
+.w95-mine-dialog--custom {
+  width: min(244px, calc(100vw - 24px));
+}
+
+.w95-mine-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 12px;
+  color: var(--w95-dark);
+}
+
+.w95-mine-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.w95-mine-dialog__actions--center {
+  justify-content: center;
+}
+
+.w95-mine-best-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w95-mine-best-row {
+  display: grid;
+  grid-template-columns: 76px 76px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.w95-mine-best-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.w95-mine-record-prompt {
+  margin: 0;
+  text-align: center;
+  white-space: pre-line;
+  line-height: 1.4;
+}
+
+.w95-mine-record-input {
+  width: 100%;
+}
+
+.w95-mine-custom-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 12px 12px;
+  color: var(--w95-dark);
+}
+
+.w95-mine-custom-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.w95-mine-custom-row {
+  display: grid;
+  grid-template-columns: 58px 50px;
+  align-items: center;
+  gap: 6px;
+}
+
+.w95-mine-custom-input {
+  width: 50px;
+}
+
+.w95-mine-custom-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .w95-mine-cell--open {

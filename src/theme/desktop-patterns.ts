@@ -82,7 +82,7 @@ export function patternMasksToDataUrl(
   if (!ctx) return ''
 
   for (let y = 0; y < 8; y++) {
-    let row = rows[y] ?? 0
+    const row = rows[y] ?? 0
     for (let x = 0; x < 8; x++) {
       const bit = (row >> (7 - x)) & 1
       ctx.fillStyle = bit ? foreground : background

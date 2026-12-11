@@ -1,4 +1,5 @@
-export type Difficulty = 'beginner' | 'intermediate' | 'expert'
+export type PresetDifficulty = 'beginner' | 'intermediate' | 'expert'
+export type Difficulty = PresetDifficulty | 'custom'
 
 export type DifficultyConfig = {
   rows: number
@@ -8,10 +9,43 @@ export type DifficultyConfig = {
 
 export const CELL_SIZE = 20
 
-export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
+export const CUSTOM_LIMITS = {
+  minRows: 8,
+  maxRows: 24,
+  minCols: 8,
+  maxCols: 30,
+  minMines: 10,
+} as const
+
+export const DIFFICULTIES: Record<PresetDifficulty, DifficultyConfig> = {
   beginner: { rows: 8, cols: 8, mines: 10 },
   intermediate: { rows: 16, cols: 16, mines: 40 },
   expert: { rows: 16, cols: 30, mines: 99 },
+}
+
+export function isPresetDifficulty(difficulty: Difficulty): difficulty is PresetDifficulty {
+  return difficulty === 'beginner' || difficulty === 'intermediate' || difficulty === 'expert'
+}
+
+export function getMaxMinesForSize(rows: number, cols: number): number {
+  return Math.max(CUSTOM_LIMITS.minMines, (rows - 1) * (cols - 1))
+}
+
+export function clampCustomConfig(config: DifficultyConfig): DifficultyConfig {
+  const rows = Math.max(
+    CUSTOM_LIMITS.minRows,
+    Math.min(CUSTOM_LIMITS.maxRows, Math.round(Number.isFinite(config.rows) ? config.rows : CUSTOM_LIMITS.minRows)),
+  )
+  const cols = Math.max(
+    CUSTOM_LIMITS.minCols,
+    Math.min(CUSTOM_LIMITS.maxCols, Math.round(Number.isFinite(config.cols) ? config.cols : CUSTOM_LIMITS.minCols)),
+  )
+  const maxMines = getMaxMinesForSize(rows, cols)
+  const mines = Math.max(
+    CUSTOM_LIMITS.minMines,
+    Math.min(maxMines, Math.round(Number.isFinite(config.mines) ? config.mines : CUSTOM_LIMITS.minMines)),
+  )
+  return { rows, cols, mines }
 }
 
 export type CellMark = 'none' | 'flag' | 'question'
@@ -50,8 +84,15 @@ const NEIGHBOR_DELTAS = [
   [1, 1],
 ] as const
 
-export function createEmptyBoard(difficulty: Difficulty): BoardState {
-  const { rows, cols, mines } = DIFFICULTIES[difficulty]
+export function createEmptyBoard(
+  difficulty: Difficulty,
+  customConfig?: DifficultyConfig,
+): BoardState {
+  const { rows, cols, mines } =
+    difficulty === 'custom'
+      ? clampCustomConfig(customConfig ?? DIFFICULTIES.beginner)
+      : DIFFICULTIES[difficulty]
+
   const cells: Cell[][] = Array.from({ length: rows }, (_, row) =>
     Array.from({ length: cols }, (_, col) => ({
       row,
@@ -296,7 +337,28 @@ export function chordCell(state: BoardState, row: number, col: number): BoardSta
   )
 }
 
-export function cycleMark(state: BoardState, row: number, col: number): BoardState {
+export function getChordPreviewKeys(state: BoardState, row: number, col: number): Set<string> {
+  const keys = new Set<string>()
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const nr = row + dr
+      const nc = col + dc
+      if (nr < 0 || nr >= state.rows || nc < 0 || nc >= state.cols) continue
+      const cell = state.cells[nr][nc]
+      if (!cell.isRevealed && cell.mark !== 'flag') {
+        keys.add(`${nr}-${nc}`)
+      }
+    }
+  }
+  return keys
+}
+
+export function cycleMark(
+  state: BoardState,
+  row: number,
+  col: number,
+  allowQuestionMarks = true,
+): BoardState {
   if (state.status === 'won' || state.status === 'lost') return state
   const target = state.cells[row][col]
   if (target.isRevealed) return state
@@ -309,7 +371,7 @@ export function cycleMark(state: BoardState, row: number, col: number): BoardSta
     cell.mark = 'flag'
     flagsPlaced++
   } else if (cell.mark === 'flag') {
-    cell.mark = 'question'
+    cell.mark = allowQuestionMarks ? 'question' : 'none'
     flagsPlaced--
   } else {
     cell.mark = 'none'
@@ -322,12 +384,25 @@ export function cycleMark(state: BoardState, row: number, col: number): BoardSta
   }
 }
 
-export function getWindowSizeForDifficulty(difficulty: Difficulty): {
+export function getWindowSizeForConfig(config: Pick<DifficultyConfig, 'rows' | 'cols'>): {
   width: number
   height: number
 } {
-  const { rows, cols } = DIFFICULTIES[difficulty]
-  const width = cols * CELL_SIZE + 30
-  const height = rows * CELL_SIZE + 112
+  const width = config.cols * CELL_SIZE + 30
+  const height = config.rows * CELL_SIZE + 112
   return { width, height }
+}
+
+export function getWindowSizeForDifficulty(
+  difficulty: Difficulty,
+  customConfig?: DifficultyConfig,
+): {
+  width: number
+  height: number
+} {
+  const config =
+    difficulty === 'custom'
+      ? clampCustomConfig(customConfig ?? DIFFICULTIES.beginner)
+      : DIFFICULTIES[difficulty]
+  return getWindowSizeForConfig(config)
 }

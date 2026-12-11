@@ -157,7 +157,7 @@ OS의 기본 손맛과 시그니처 연출을 완성하는 단계입니다. 다�
 
 기존 앱들의 빈틈을 메우고 완성도를 극대화하는 단계입니다.
 
-### 4.1 지뢰찾기 프로 디테일
+### 4.1 지뢰찾기 프로 디테일 ✅
 - **수정 파일**: `src/apps/minesweeper/minesweeper-app.tsx`, `src/apps/minesweeper/engine.ts`
 - **신규 파일**:
   - `src/apps/minesweeper/best-times-dialog.tsx` (초급/중급/고급 최고 기록 `localStorage` 키 `w95.minesweeper.records.v1`, 신기록 달성 시 이름 입력 대화상자, `기록 지우기` 버튼)
