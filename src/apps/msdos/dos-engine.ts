@@ -61,6 +61,7 @@ export const DOS_COMMANDS = [
   'paint',
   'calc',
   'winmine',
+  'sol',
   'explorer',
   'control',
 ] as const
@@ -255,7 +256,7 @@ function buildHelpOutput(locale: Locale): string[] {
       '  EXIT               MS-DOS 프롬프트를 끝냅니다.',
       '',
       '프로그램 실행:',
-      '  NOTEPAD [파일], WORDPAD [파일], MSPAINT [파일], CALC, WINMINE, EXPLORER, CONTROL',
+      '  NOTEPAD [파일], WORDPAD [파일], MSPAINT [파일], CALC, WINMINE, SOL, EXPLORER, CONTROL',
       '',
     ]
   }
@@ -279,7 +280,7 @@ function buildHelpOutput(locale: Locale): string[] {
     '  EXIT                Quits the MS-DOS Prompt.',
     '',
     'Launch Windows apps:',
-    '  NOTEPAD [file], WORDPAD [file], MSPAINT [file], CALC, WINMINE, EXPLORER, CONTROL',
+    '  NOTEPAD [file], WORDPAD [file], MSPAINT [file], CALC, WINMINE, SOL, EXPLORER, CONTROL',
     '',
   ]
 }
@@ -652,6 +653,11 @@ export function executeDosCommand(rawLine: string, ctx: DosExecContext): DosExec
 
   if (cmd === 'winmine' || cmd === 'winmine.exe') {
     openApp('minesweeper')
+    return { output: [] }
+  }
+
+  if (cmd === 'sol' || cmd === 'sol.exe' || cmd === 'solitaire') {
+    openApp('solitaire')
     return { output: [] }
   }
 

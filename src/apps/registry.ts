@@ -13,6 +13,7 @@ import { paintApp } from './paint'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
 import { runApp } from './run'
+import { solitaireApp } from './solitaire'
 import { soundsPropertiesApp } from './sounds-properties'
 import { systemPropertiesApp } from './system-properties'
 import type { AppModule, InstalledAppInfo } from './types'
@@ -30,6 +31,7 @@ export const APP_MODULES = [
   findApp,
   runApp,
   minesweeperApp,
+  solitaireApp,
   calculatorApp,
   paintApp,
   wordpadApp,

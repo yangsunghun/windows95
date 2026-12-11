@@ -187,7 +187,7 @@ Windows 95의 추억을 완성하는 킬러 앱들을 추가합니다.
   - 앱 실행 연동: `notepad <file>`, `wordpad`, `mspaint`, `calc`, `winmine`
 - **편의 기능**: 명령어 히스토리(`↑`/`↓`), `Tab` 자동완성, `Ctrl+C` 취소
 
-### 5.2 카드놀이 — Solitaire (`src/apps/solitaire/`)
+### 5.2 카드놀이 — Solitaire (`src/apps/solitaire/`) ✅
 - **메뉴 위치**: `시작 → 프로그램 → 게임 → 카드놀이` (`startMenuGroup: 'games'`)
 - **핵심 구현**:
   - `engine.ts`: 정통 클론다이크 룰(7열 태블로, 4개 파운데이션, 스톡/웨이스트, 1장/3장 뽑기, 점수 계산, 자동 완성)
