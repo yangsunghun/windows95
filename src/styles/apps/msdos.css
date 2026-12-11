@@ -1,0 +1,84 @@
+/* --------------------------------------------------------------------------
+ * MS-DOS Prompt
+ * -------------------------------------------------------------------------- */
+
+.w95-dos-app {
+  background: var(--w95-face);
+}
+
+.w95-dos-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--w95-shadow);
+  background: var(--w95-face);
+  flex-shrink: 0;
+}
+
+.w95-dos-toolbar__sep {
+  width: 2px;
+  height: 18px;
+  margin: 0 2px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+.w95-dos-toolbtn {
+  height: 21px;
+  padding: 0 7px;
+  border: 0;
+  background: var(--w95-face);
+  font: inherit;
+  color: var(--w95-dark);
+  cursor: default;
+}
+
+.w95-dos-toolbtn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight);
+  padding: 1px 6px 0 8px;
+}
+
+.w95-dos-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 6px 8px;
+  font-family: var(--w95-mono-font);
+  line-height: 1.35;
+  cursor: text;
+}
+
+.w95-dos-output {
+  white-space: pre;
+}
+
+.w95-dos-line {
+  min-height: 1.35em;
+}
+
+.w95-dos-prompt-row {
+  display: flex;
+  align-items: baseline;
+  white-space: pre;
+}
+
+.w95-dos-prompt-label {
+  flex: 0 0 auto;
+}
+
+.w95-dos-input {
+  flex: 1;
+  min-width: 80px;
+  border: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  caret-color: currentColor;
+}

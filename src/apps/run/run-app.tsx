@@ -53,6 +53,12 @@ const COMMAND_ALIASES: Record<string, string> = {
   system: 'system-properties',
   'system-properties': 'system-properties',
   'sysdm.cpl': 'system-properties',
+  cmd: 'msdos',
+  'cmd.exe': 'msdos',
+  command: 'msdos',
+  'command.com': 'msdos',
+  msdos: 'msdos',
+  dos: 'msdos',
 }
 
 const FS_NODE_ALIASES: Record<string, string> = {

@@ -7,6 +7,7 @@ import { findApp } from './find'
 import { helpApp } from './help'
 import { minesweeperApp } from './minesweeper'
 import { mousePropertiesApp } from './mouse-properties'
+import { msdosApp } from './msdos'
 import { notepadApp } from './notepad'
 import { paintApp } from './paint'
 import { recycleApp } from './recycle'
@@ -37,6 +38,7 @@ export const APP_MODULES = [
   mousePropertiesApp,
   soundsPropertiesApp,
   systemPropertiesApp,
+  msdosApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

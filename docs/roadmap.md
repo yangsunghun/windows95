@@ -179,7 +179,7 @@ OS의 기본 손맛과 시그니처 연출을 완성하는 단계입니다. 다�
 
 Windows 95의 추억을 완성하는 킬러 앱들을 추가합니다.
 
-### 5.1 MS-DOS 프롬프트 (`src/apps/msdos/`)
+### 5.1 MS-DOS 프롬프트 (`src/apps/msdos/`) ✅
 - **특징**: Phase 3 가상 FS와 100% 연동, 한국어 모드에서는 `LimgulMono12` 비트맵 고정폭 폰트 사용
 - **지원 명령어**:
   - 파일/디렉터리: `dir`, `cd`, `md`/`mkdir`, `rd`, `type`, `del`, `ren`, `tree`

@@ -103,6 +103,12 @@ export const TRANSLATIONS = {
     'app.mouse.title': 'Mouse Properties',
     'app.sounds.title': 'Sounds Properties',
     'app.system.title': 'System Properties',
+    'app.msdos.title': 'MS-DOS Prompt',
+
+    // MS-DOS Prompt
+    'msdos.fontSize': 'Font Size',
+    'msdos.clear': 'Clear Screen (CLS)',
+    'msdos.help': 'Help',
 
     // Display Properties
     'display.tabBackground': 'Background',
@@ -564,6 +570,12 @@ export const TRANSLATIONS = {
     'app.mouse.title': '마우스 등록 정보',
     'app.sounds.title': '사운드 등록 정보',
     'app.system.title': '시스템 등록 정보',
+    'app.msdos.title': 'MS-DOS 프롬프트',
+
+    // MS-DOS Prompt
+    'msdos.fontSize': '글꼴 크기',
+    'msdos.clear': '화면 지우기 (CLS)',
+    'msdos.help': '도움말',
 
     // Display Properties
     'display.tabBackground': '배경',
