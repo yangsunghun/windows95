@@ -1,0 +1,120 @@
+/* --------------------------------------------------------------------------
+ * Calculator
+ * -------------------------------------------------------------------------- */
+
+.w95-calc-app {
+  outline: none;
+}
+
+.w95-calc-body {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--w95-face);
+}
+
+.w95-calc-display {
+  height: 24px;
+  padding: 3px 6px;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+  text-align: right;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-calc-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.w95-calc-mem-indicator {
+  width: 36px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: var(--w95-dark);
+  flex-shrink: 0;
+}
+
+.w95-calc-clear-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  flex: 1;
+}
+
+.w95-calc-keypad {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+}
+
+.w95-calc-mem-col {
+  width: 36px;
+  display: grid;
+  grid-template-rows: repeat(4, 28px);
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.w95-calc-main-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 28px);
+  gap: 4px;
+}
+
+.w95-calc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: default;
+  outline: none;
+  white-space: nowrap;
+}
+
+.w95-calc-btn--wide {
+  height: 26px;
+}
+
+.w95-calc-btn--blue {
+  color: #0000ff;
+}
+
+.w95-calc-btn--func {
+  color: #000080;
+}
+
+.w95-calc-btn--red {
+  color: #a80000;
+}
+
+.w95-calc-btn--op {
+  color: #d80000;
+}
+
+.w95-calc-btn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 0 0 1px;
+}

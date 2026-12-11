@@ -1,0 +1,174 @@
+/* --------------------------------------------------------------------------
+ * WordPad
+ * -------------------------------------------------------------------------- */
+
+.w95-wp-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px 4px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-wp-tool {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+}
+
+.w95-wp-tool--text {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 12px;
+}
+
+.w95-wp-tool--color span {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0 1px;
+}
+
+.w95-wp-tool--active,
+.w95-wp-tool:active {
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight)),
+    linear-gradient(45deg, var(--w95-highlight) 25%, transparent 25%, transparent 75%, var(--w95-highlight) 75%, var(--w95-highlight));
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
+  box-shadow:
+    inset 1px 1px 0 var(--w95-dark),
+    inset -1px -1px 0 var(--w95-highlight),
+    inset 2px 2px 0 var(--w95-shadow),
+    inset -2px -2px 0 var(--w95-light);
+  padding: 1px 0 0 1px;
+}
+
+.w95-wp-sep {
+  display: inline-block;
+  width: 2px;
+  height: 18px;
+  margin: 0 3px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+.w95-wp-select.w95-select {
+  vertical-align: top;
+}
+
+.w95-wp-select--size {
+  margin-left: 2px;
+}
+
+.w95-wp-color-wrap {
+  position: relative;
+}
+
+.w95-wp-color-menu {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 16px);
+  gap: 2px;
+  padding: 4px;
+}
+
+.w95-wp-color-swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--w95-dark);
+  padding: 0;
+  cursor: default;
+}
+
+.w95-wp-ruler {
+  padding: 3px 4px;
+  background: var(--w95-face);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-wp-ruler__track {
+  position: relative;
+  height: 18px;
+  background: var(--w95-highlight);
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  overflow: hidden;
+}
+
+.w95-wp-ruler__marker {
+  position: absolute;
+  left: 8px;
+  top: 2px;
+  width: 8px;
+  height: 14px;
+  background: var(--w95-face);
+  border: 1px solid var(--w95-dark);
+}
+
+.w95-wp-ruler__inch {
+  width: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2px;
+  font-size: 9px;
+  color: var(--w95-dark);
+}
+
+.w95-wp-ruler__tick {
+  display: inline-block;
+  width: 1px;
+  height: 4px;
+  background: var(--w95-dark);
+}
+
+.w95-wp-ruler__tick--mid {
+  height: 7px;
+}
+
+.w95-wp-ruler__num {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+}
+
+.w95-wp-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  margin: 0 2px;
+  padding: 2px;
+  display: flex;
+}
+
+.w95-wp-editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--w95-highlight);
+  color: var(--w95-dark);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-synthesis: none;
+  outline: none;
+  user-select: text;
+}
