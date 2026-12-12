@@ -5,7 +5,7 @@ import { Win95Dialog } from '../../components/win95-dialog'
 import { Win95Radio } from '../../components/win95-radio'
 import { useI18n } from '../../i18n/use-i18n'
 import { CardBackArt } from './card-art'
-import { DECK_BACKS, type DeckBackId, type SolitairePrefs } from './engine'
+import { DECK_BACKS, type DeckBackId, type ScoringMode, type SolitairePrefs } from './engine'
 
 type DeckDialogProps = {
   currentDeck: DeckBackId
@@ -49,11 +49,14 @@ export function DeckBackDialog({ currentDeck, onSelect, onClose }: DeckDialogPro
           ))}
         </div>
 
-        <div className="w95-sol-dialog-actions">
-          <Win95Button type="submit" className="w95-btn--default">
-            {t('common.ok')}
-          </Win95Button>
-          <Win95Button onClick={onClose}>{t('common.cancel')}</Win95Button>
+        <div className="w95-sol-deck-footer">
+          <span className="w95-sol-deck-label">{t(`solitaire.deck.${selected}`)}</span>
+          <div className="w95-sol-dialog-actions">
+            <Win95Button type="submit" className="w95-btn--default">
+              {t('common.ok')}
+            </Win95Button>
+            <Win95Button onClick={onClose}>{t('common.cancel')}</Win95Button>
+          </div>
         </div>
       </form>
     </Win95Dialog>
@@ -69,9 +72,11 @@ type OptionsDialogProps = {
 export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialogProps) {
   const { t } = useI18n()
   const [drawCount, setDrawCount] = useState<1 | 3>(prefs.drawCount)
-  const [scoring, setScoring] = useState(prefs.scoring)
+  const [scoring, setScoring] = useState<ScoringMode>(prefs.scoring)
   const [timed, setTimed] = useState(prefs.timed)
   const [statusBar, setStatusBar] = useState(prefs.statusBar)
+  const [outlineDragging, setOutlineDragging] = useState(prefs.outlineDragging)
+  const [cumulativeVegas, setCumulativeVegas] = useState(prefs.cumulativeVegas)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -83,6 +88,8 @@ export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialo
         scoring,
         timed,
         statusBar,
+        outlineDragging,
+        cumulativeVegas,
       },
       dealRequired,
     )
@@ -129,6 +136,13 @@ export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialo
               </Win95Radio>
               <Win95Radio
                 name="sol-scoring"
+                checked={scoring === 'vegas'}
+                onChange={() => setScoring('vegas')}
+              >
+                {t('solitaire.options.vegas')}
+              </Win95Radio>
+              <Win95Radio
+                name="sol-scoring"
                 checked={scoring === 'none'}
                 onChange={() => setScoring('none')}
               >
@@ -144,6 +158,16 @@ export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialo
           </Win95Checkbox>
           <Win95Checkbox checked={statusBar} onChange={setStatusBar}>
             {t('solitaire.options.statusBar')}
+          </Win95Checkbox>
+          <Win95Checkbox checked={outlineDragging} onChange={setOutlineDragging}>
+            {t('solitaire.options.outlineDragging')}
+          </Win95Checkbox>
+          <Win95Checkbox
+            checked={cumulativeVegas}
+            disabled={scoring !== 'vegas'}
+            onChange={setCumulativeVegas}
+          >
+            {t('solitaire.options.keepScore')}
           </Win95Checkbox>
         </div>
 

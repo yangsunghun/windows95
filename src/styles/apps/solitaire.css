@@ -1,5 +1,5 @@
 /* =========================================================================
-   Solitaire (Win95 Classic Klondike)
+   Solitaire (Authentic Windows 95 Classic Klondike — sol.exe / cards.dll)
    ========================================================================= */
 
 .w95-sol-app {
@@ -15,123 +15,103 @@
   flex: 1 1 auto;
   min-height: 0;
   background: #008000;
-  padding: 12px 14px 16px;
+  padding: 10px 14px 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* Top row: Stock + Waste + 4 Foundations */
-.w95-sol-top-row {
-  display: flex;
+.w95-sol-board.is-dragging {
+  cursor: grabbing;
+}
+
+/* Exact 7-column Win95 grid shared by Top Row and Tableau so columns stay pixel-aligned at every window width */
+.w95-sol-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 71px);
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: start;
   width: 100%;
-  max-width: 574px;
-  margin: 0 auto;
 }
 
-.w95-sol-top-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+.w95-sol-top-row {
+  flex: 0 0 96px;
 }
 
-.w95-sol-foundations {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+.w95-sol-tableau {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .w95-sol-slot {
   position: relative;
   width: 71px;
   height: 96px;
-  flex: 0 0 71px;
+}
+
+.w95-sol-spacer {
+  width: 71px;
+  height: 96px;
+  pointer-events: none;
 }
 
 .w95-sol-stock {
   cursor: pointer;
 }
 
-.w95-sol-stock__stack {
+.w95-sol-stock.is-exhausted {
+  cursor: default;
+}
+
+/* Authentic 3D stacked card deck edges underneath Stock & Waste */
+.w95-sol-pile-stack {
   position: relative;
   width: 71px;
   height: 96px;
 }
 
-.w95-sol-stock__depth {
+.w95-sol-stack-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 71px;
+  height: 96px;
   background: #ffffff;
   border: 1px solid #000000;
-  border-radius: 3px;
+  border-radius: 2px;
+  box-sizing: border-box;
   pointer-events: none;
 }
 
-.w95-sol-stock__depth--1 {
-  transform: translate(2px, 2px);
+.w95-sol-stack-layer--1 {
+  transform: translate(0, 0);
+  z-index: 0;
 }
 
-.w95-sol-stock__depth--2 {
-  transform: translate(4px, 4px);
+.w95-sol-stack-layer--2 {
+  transform: translate(2px, 1px);
+  z-index: 1;
 }
 
-.w95-sol-waste {
+.w95-sol-stack-top {
   position: relative;
-  width: 105px;
+  z-index: 2;
+  width: 71px;
   height: 96px;
 }
 
-/* Empty card outlines */
-.w95-sol-empty {
-  position: absolute;
-  inset: 0;
-  border-radius: 3px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  background: rgba(0, 80, 0, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.2), inset -1px -1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.w95-sol-recycle-ring {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 5px solid #00c000;
-  box-shadow: 0 0 0 1px #004000;
-}
-
-.w95-sol-empty__ace {
-  font-family: "Times New Roman", Georgia, serif;
-  font-size: 28px;
-  font-weight: 700;
-  color: rgba(0, 224, 0, 0.36);
-  pointer-events: none;
-}
-
-/* 7-column Tableau */
-.w95-sol-tableau {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  width: 100%;
-  max-width: 574px;
-  margin: 0 auto;
-  flex: 1 1 auto;
+.w95-sol-waste {
+  overflow: visible;
 }
 
 .w95-sol-column {
   position: relative;
   width: 71px;
   height: 96px;
-  flex: 0 0 71px;
 }
 
-/* Cards */
+/* Authentic Windows 95 cards.dll 1:1 Pixel-Art Sprites (/solitaire/cards.png) */
 .w95-sol-card-wrap {
   position: absolute;
   top: 0;
@@ -144,108 +124,83 @@
   cursor: pointer;
 }
 
-.w95-sol-card {
-  position: relative;
+.w95-sol-board.is-dragging .w95-sol-card-wrap.is-interactive {
+  cursor: grabbing;
+}
+
+.w95-sol-sprite {
+  display: block;
   width: 71px;
   height: 96px;
-  border-radius: 3px;
-  border: 1px solid #000000;
-  background: #ffffff;
-  overflow: hidden;
+  background-image: url('/solitaire/cards.png');
+  background-repeat: no-repeat;
+  background-size: 923px 576px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+  user-select: none;
+}
+
+.w95-sol-sprite.is-selected {
+  filter: invert(1);
+}
+
+.w95-sol-slot-sprite {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Authentic Win95 dark-green etched empty foundation & tableau outlines */
+.w95-sol-empty-slot {
+  position: absolute;
+  inset: 0;
+  width: 71px;
+  height: 96px;
   box-sizing: border-box;
+  border-radius: 2px;
+  pointer-events: none;
 }
 
-.w95-sol-card--back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.w95-sol-empty-slot--foundation {
+  background: #006800;
+  border-top: 1px solid #004000;
+  border-left: 1px solid #004000;
+  border-right: 1px solid #00a000;
+  border-bottom: 1px solid #00a000;
 }
 
-.w95-sol-card--back svg {
-  display: block;
+.w95-sol-empty-slot--tableau {
+  background: transparent;
+  border: 1px solid #006000;
 }
 
-.w95-sol-card--face.is-red {
-  color: #ff0000;
-}
-
-.w95-sol-card--face.is-black {
-  color: #000000;
-}
-
-.w95-sol-card--face.is-selected {
-  box-shadow: 0 0 0 2px #ffff00, inset 0 0 0 1px #000080;
-  background: #ffffe8;
-}
-
-.w95-sol-card__corner {
+/* Subtle retro dotted highlight when dragging over a valid drop target */
+.w95-sol-foundation.is-drop-target::after,
+.w95-sol-column.is-drop-target::after,
+.w95-sol-card-wrap.is-drop-target::after {
+  content: '';
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1;
-  width: 13px;
-  gap: 1px;
+  inset: -2px;
+  border: 1px dotted #ffff00;
+  pointer-events: none;
+  z-index: 50;
 }
 
-.w95-sol-card__corner--tl {
-  top: 3px;
-  left: 2px;
-}
-
-.w95-sol-card__corner--br {
-  bottom: 3px;
-  right: 2px;
-  transform: rotate(180deg);
-}
-
-.w95-sol-card__rank {
-  font-family: "MS Sans Serif", Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-}
-
-.w95-sol-card__pips {
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 13px;
-  right: 13px;
-}
-
-.w95-sol-card__pip {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.w95-sol-court {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 43px;
-  height: 68px;
-}
-
-.w95-sol-court svg {
-  display: block;
-}
-
-/* Drag layer */
+/* Active Drag Layer */
 .w95-sol-drag-layer {
   position: absolute;
   pointer-events: none;
   z-index: 200;
   width: 71px;
-  height: 96px;
 }
 
-.w95-sol-drag-layer .w95-sol-card {
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35);
+/* Authentic Win95 "Outline dragging" inverted dotted rectangle */
+.w95-sol-drag-outline {
+  border: 2px dotted #ffffff;
+  box-sizing: border-box;
+  mix-blend-mode: difference;
+  background: transparent;
 }
 
 /* Victory Bouncing Cards overlay */
@@ -260,34 +215,15 @@
   display: block;
   width: 100%;
   height: 100%;
+  image-rendering: pixelated;
 }
 
-.w95-sol-victory__banner {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  background: var(--w95-face);
-  color: var(--w95-text);
-  padding: 5px 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.w95-sol-victory__hint {
-  font-weight: 400;
-  color: var(--w95-shadow);
-}
-
-/* Status bar */
+/* Authentic Win95 Status Bar */
 .w95-sol-statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 22px;
+  min-height: 21px;
   padding: 2px 8px;
   background: var(--w95-face);
   border-top: 1px solid var(--w95-highlight);
@@ -301,6 +237,11 @@
   gap: 6px;
 }
 
+.w95-sol-status-hint {
+  color: var(--w95-text);
+  font-weight: 700;
+}
+
 .w95-sol-autocomplete-btn {
   min-width: 0;
   height: 18px;
@@ -311,41 +252,64 @@
 .w95-sol-status-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* Dialogs */
+.w95-sol-score--neg {
+  color: #c00000;
+}
+
+/* Authentic 6×2 Deck Selection Dialog & Options Dialog */
 .w95-sol-dialog-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .w95-sol-deck-dialog {
-  width: 310px;
+  width: 492px;
 }
 
 .w95-sol-deck-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  justify-items: center;
+  grid-template-columns: repeat(6, 71px);
+  gap: 6px;
+  justify-content: center;
+  padding: 2px 0;
 }
 
 .w95-sol-deck-choice {
-  padding: 3px;
+  padding: 2px;
   border: 2px solid transparent;
   background: transparent;
   cursor: pointer;
+  line-height: 0;
+}
+
+.w95-sol-deck-choice:focus-visible {
+  outline: 1px dotted #000000;
 }
 
 .w95-sol-deck-choice.is-selected {
-  border-color: #000080;
-  background: #ffffff;
+  border-color: #000000;
+  outline: 1px dotted #000000;
+  background: var(--w95-title);
+}
+
+.w95-sol-deck-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.w95-sol-deck-label {
+  color: var(--w95-text);
 }
 
 .w95-sol-options-dialog {
-  width: 320px;
+  width: 344px;
 }
 
 .w95-sol-options-groups {
@@ -362,9 +326,9 @@
 }
 
 .w95-sol-options-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
   padding-left: 2px;
 }
 
@@ -372,17 +336,17 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .w95-sol-deal-dialog {
-  width: 280px;
+  width: 288px;
 }
 
 .w95-sol-deal-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .w95-sol-deal-body p {

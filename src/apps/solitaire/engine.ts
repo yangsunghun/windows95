@@ -12,18 +12,26 @@ export type Card = {
 export type DeckBackId =
   | 'crosshatch'
   | 'red-weave'
+  | 'vine'
+  | 'robot'
+  | 'roses'
+  | 'acorn'
+  | 'fish1'
+  | 'fish2'
+  | 'shell'
   | 'castle'
   | 'beach'
-  | 'robot'
-  | 'acorn'
+  | 'hand'
 
-export type ScoringMode = 'standard' | 'none'
+export type ScoringMode = 'standard' | 'vegas' | 'none'
 
 export type SolitairePrefs = {
   drawCount: 1 | 3
   scoring: ScoringMode
   timed: boolean
   statusBar: boolean
+  outlineDragging: boolean
+  cumulativeVegas: boolean
   deckBack: DeckBackId
 }
 
@@ -37,6 +45,7 @@ export type SolitaireState = {
   moves: number
   recycleCount: number
   won: boolean
+  timeBonus: number
 }
 
 export type PileLocation =
@@ -51,13 +60,20 @@ export type DropTarget =
 export const SUITS: readonly Suit[] = ['spades', 'hearts', 'clubs', 'diamonds']
 export const RANKS: readonly Rank[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
+/** 12 authentic Windows 95 cards.dll deck backs (IDs 54..65 in exact 6×2 order). */
 export const DECK_BACKS: readonly DeckBackId[] = [
   'crosshatch',
   'red-weave',
+  'robot',
+  'roses',
+  'acorn',
+  'vine',
+  'fish1',
+  'fish2',
+  'shell',
   'castle',
   'beach',
-  'robot',
-  'acorn',
+  'hand',
 ]
 
 export const DEFAULT_SOLITAIRE_PREFS: SolitairePrefs = {
@@ -65,6 +81,8 @@ export const DEFAULT_SOLITAIRE_PREFS: SolitairePrefs = {
   scoring: 'standard',
   timed: true,
   statusBar: true,
+  outlineDragging: false,
+  cumulativeVegas: false,
   deckBack: 'crosshatch',
 }
 
@@ -78,11 +96,17 @@ export function loadSolitairePrefs(): SolitairePrefs {
     const deckBack = DECK_BACKS.includes(parsed.deckBack as DeckBackId)
       ? (parsed.deckBack as DeckBackId)
       : DEFAULT_SOLITAIRE_PREFS.deckBack
+    const scoring: ScoringMode =
+      parsed.scoring === 'none' || parsed.scoring === 'vegas' ? parsed.scoring : 'standard'
     return {
       drawCount: parsed.drawCount === 3 ? 3 : 1,
-      scoring: parsed.scoring === 'none' ? 'none' : 'standard',
+      scoring,
       timed: typeof parsed.timed === 'boolean' ? parsed.timed : true,
       statusBar: typeof parsed.statusBar === 'boolean' ? parsed.statusBar : true,
+      outlineDragging:
+        typeof parsed.outlineDragging === 'boolean' ? parsed.outlineDragging : false,
+      cumulativeVegas:
+        typeof parsed.cumulativeVegas === 'boolean' ? parsed.cumulativeVegas : false,
       deckBack,
     }
   } catch {
@@ -138,7 +162,10 @@ function createShuffledDeck(): Card[] {
   return deck
 }
 
-export function createNewGame(): SolitaireState {
+export function createNewGame(
+  scoring: ScoringMode = 'standard',
+  vegasCarryover = 0,
+): SolitaireState {
   const deck = createShuffledDeck()
   const tableau: SolitaireState['tableau'] = [[], [], [], [], [], [], []]
 
@@ -151,6 +178,7 @@ export function createNewGame(): SolitaireState {
   }
 
   const stock = deck.slice(cursor).map((c) => ({ ...c, faceUp: false }))
+  const initialScore = scoring === 'vegas' ? vegasCarryover - 52 : 0
 
   return {
     stock,
@@ -158,11 +186,39 @@ export function createNewGame(): SolitaireState {
     wasteVisibleCount: 0,
     foundations: [[], [], [], []],
     tableau,
-    score: 0,
+    score: initialScore,
     moves: 0,
     recycleCount: 0,
     won: false,
+    timeBonus: 0,
   }
+}
+
+/** Max stock recycles allowed. Vegas: 0 recycles (1 pass) in Draw-1, 2 recycles (3 passes) in Draw-3. */
+export function getMaxRecycles(scoring: ScoringMode, drawCount: 1 | 3): number {
+  if (scoring !== 'vegas') return Infinity
+  return drawCount === 1 ? 0 : 2
+}
+
+export function canRecycleStock(
+  state: SolitaireState,
+  scoring: ScoringMode,
+  drawCount: 1 | 3,
+): boolean {
+  if (state.stock.length > 0) return true
+  if (state.waste.length === 0) return false
+  return state.recycleCount < getMaxRecycles(scoring, drawCount)
+}
+
+/** Authentic Win95 timed victory bonus: floor(700000 / elapsedSeconds) when elapsed >= 30s. */
+export function computeTimeBonus(
+  elapsedSeconds: number,
+  scoring: ScoringMode,
+  timed: boolean,
+): number {
+  if (!timed || scoring !== 'standard') return 0
+  if (elapsedSeconds < 30) return 0
+  return Math.floor(700000 / elapsedSeconds)
 }
 
 export function canPlaceOnFoundation(card: Card, pile: readonly Card[]): boolean {
@@ -182,9 +238,10 @@ export function canPlaceOnTableau(card: Card, pile: readonly Card[]): boolean {
   return getSuitColor(top.suit) !== getSuitColor(card.suit) && card.rank === top.rank - 1
 }
 
-function clampScore(score: number, scoring: ScoringMode): number {
+function applyScore(score: number, delta: number, scoring: ScoringMode): number {
   if (scoring === 'none') return 0
-  return Math.max(0, score)
+  if (scoring === 'vegas') return score + delta
+  return Math.max(0, score + delta)
 }
 
 function checkWon(foundations: SolitaireState['foundations']): boolean {
@@ -201,10 +258,13 @@ export function drawFromStock(
   // Draw cards from stock to waste
   if (state.stock.length > 0) {
     const count = Math.min(drawCount, state.stock.length)
-    const drawn = state.stock.slice(state.stock.length - count).reverse().map((c) => ({
-      ...c,
-      faceUp: true,
-    }))
+    const drawn = state.stock
+      .slice(state.stock.length - count)
+      .reverse()
+      .map((c) => ({
+        ...c,
+        faceUp: true,
+      }))
     const nextStock = state.stock.slice(0, state.stock.length - count)
     return {
       ...state,
@@ -216,7 +276,7 @@ export function drawFromStock(
   }
 
   // Recycle waste back into stock
-  if (state.waste.length === 0) return state
+  if (!canRecycleStock(state, scoring, drawCount)) return state
 
   const nextRecycle = state.recycleCount + 1
   let penalty = 0
@@ -235,7 +295,7 @@ export function drawFromStock(
     waste: [],
     wasteVisibleCount: 0,
     recycleCount: nextRecycle,
-    score: clampScore(state.score - penalty, scoring),
+    score: applyScore(state.score, -penalty, scoring),
     moves: state.moves + 1,
   }
 }
@@ -317,7 +377,9 @@ export function moveCards(
         ...remaining[remaining.length - 1],
         faceUp: true,
       }
-      deltaScore += 5
+      if (scoring === 'standard') {
+        deltaScore += 5
+      }
     }
     nextTableau[source.index] = remaining
   }
@@ -326,14 +388,14 @@ export function moveCards(
   if (target.zone === 'foundation') {
     nextFoundations[target.index] = [...nextFoundations[target.index], cards[0]]
     if (source.zone === 'waste' || source.zone === 'tableau') {
-      deltaScore += 10
+      deltaScore += scoring === 'vegas' ? 5 : 10
     }
   } else {
     nextTableau[target.index] = [...nextTableau[target.index], ...cards]
-    if (source.zone === 'waste') {
+    if (source.zone === 'waste' && scoring === 'standard') {
       deltaScore += 5
     } else if (source.zone === 'foundation') {
-      deltaScore -= 15
+      deltaScore -= scoring === 'vegas' ? 5 : 15
     }
   }
 
@@ -345,7 +407,7 @@ export function moveCards(
     wasteVisibleCount: nextWasteVisible,
     foundations: nextFoundations,
     tableau: nextTableau,
-    score: clampScore(state.score + deltaScore, scoring),
+    score: applyScore(state.score, deltaScore, scoring),
     moves: state.moves + 1,
     won,
   }
@@ -369,30 +431,43 @@ export function tryAutoMoveToFoundation(
   return null
 }
 
-/** True when all remaining cards are revealed and stock/waste are empty, allowing one-click auto-complete. */
-export function canAutoComplete(state: SolitaireState): boolean {
-  if (state.won) return false
-  if (state.stock.length > 0 || state.waste.length > 0) return false
-  return state.tableau.every((col) => col.every((card) => card.faceUp))
-}
-
-/** Moves the lowest-rank available tableau top card onto its foundation. */
-export function stepAutoComplete(
+/**
+ * Finds the next available card (waste top or tableau top) that can move onto a foundation.
+ * Used by right-click board sweep and auto-complete.
+ */
+export function stepAnyFoundationMove(
   state: SolitaireState,
   scoring: ScoringMode,
 ): SolitaireState | null {
   if (state.won) return null
 
-  let bestMove: { colIndex: number; foundationIndex: number; rank: Rank } | null = null
+  let bestMove: { source: PileLocation; foundationIndex: number; rank: Rank } | null = null
 
+  // Check waste top
+  if (state.waste.length > 0) {
+    const topWaste = state.waste[state.waste.length - 1]
+    for (let fIdx = 0; fIdx < 4; fIdx++) {
+      if (canPlaceOnFoundation(topWaste, state.foundations[fIdx])) {
+        bestMove = { source: { zone: 'waste' }, foundationIndex: fIdx, rank: topWaste.rank }
+        break
+      }
+    }
+  }
+
+  // Check 7 tableau tops
   for (let colIndex = 0; colIndex < 7; colIndex++) {
     const col = state.tableau[colIndex]
     if (col.length === 0) continue
     const topCard = col[col.length - 1]
+    if (!topCard.faceUp) continue
     for (let fIdx = 0; fIdx < 4; fIdx++) {
       if (canPlaceOnFoundation(topCard, state.foundations[fIdx])) {
         if (!bestMove || topCard.rank < bestMove.rank) {
-          bestMove = { colIndex, foundationIndex: fIdx, rank: topCard.rank }
+          bestMove = {
+            source: { zone: 'tableau', index: colIndex, cardIndex: col.length - 1 },
+            foundationIndex: fIdx,
+            rank: topCard.rank,
+          }
         }
         break
       }
@@ -400,11 +475,33 @@ export function stepAutoComplete(
   }
 
   if (!bestMove) return null
-  const col = state.tableau[bestMove.colIndex]
   return moveCards(
     state,
-    { zone: 'tableau', index: bestMove.colIndex, cardIndex: col.length - 1 },
+    bestMove.source,
     { zone: 'foundation', index: bestMove.foundationIndex },
     scoring,
   )
+}
+
+/** True when all tableau cards are face up and stock is empty (waste <= 1 or empty), allowing one-click auto-complete. */
+export function canAutoComplete(state: SolitaireState): boolean {
+  if (state.won) return false
+  if (state.stock.length > 0 || state.waste.length > 1) return false
+  return state.tableau.every((col) => col.every((card) => card.faceUp))
+}
+
+/** Moves the lowest-rank available card onto its foundation. */
+export function stepAutoComplete(
+  state: SolitaireState,
+  scoring: ScoringMode,
+): SolitaireState | null {
+  return stepAnyFoundationMove(state, scoring)
+}
+
+/** Format score according to authentic Win95 display (Vegas uses $ currency). */
+export function formatSolitaireScore(score: number, scoring: ScoringMode): string {
+  if (scoring === 'vegas') {
+    return score < 0 ? `-$${Math.abs(score)}` : `$${score}`
+  }
+  return String(score)
 }
