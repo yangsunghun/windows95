@@ -83,7 +83,7 @@ export function Win95Alert({ title, message, type = 'error', okLabel = 'OK', onC
         </p>
       </div>
       <div className="w95-alert__actions">
-        <Win95Button className="w95-btn--default" onClick={onClose}>
+        <Win95Button className="w95-btn--default" autoFocus onClick={onClose}>
           {okLabel}
         </Win95Button>
       </div>

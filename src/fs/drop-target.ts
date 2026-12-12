@@ -1,6 +1,7 @@
 export type FsPointerDrop =
   | { kind: 'recycle' }
   | { kind: 'folder'; id: string }
+  | { kind: 'self' }
   | { kind: 'blocked' }
   | { kind: 'none' }
 
@@ -25,7 +26,8 @@ export function readFsPointerDrop(clientX: number, clientY: number, dragId: stri
 
   const openFolder = hit.closest<HTMLElement>('[data-drop-folder]')
   const folderId = openFolder?.getAttribute('data-drop-folder')
-  if (folderId && folderId !== dragId) return { kind: 'folder', id: folderId }
+  if (folderId === dragId) return { kind: 'self' }
+  if (folderId) return { kind: 'folder', id: folderId }
 
   if (hit.closest('.w95-window')) return { kind: 'blocked' }
   return { kind: 'none' }

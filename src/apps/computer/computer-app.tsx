@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
@@ -83,6 +84,7 @@ export function ComputerApp({
     x: number
     y: number
   } | null>(null)
+  const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
 
   const clearDesktopDropHover = () => {
     clearFsDropHighlight()
@@ -155,12 +157,25 @@ export function ComputerApp({
     if (!drag?.moved) return
 
     const drop = readFsPointerDrop(clientX, clientY, drag.nodeId)
+    const showSameFolderError = () => {
+      const name = readNode(drag.nodeId)?.name
+      if (name) setMoveErrorName(name)
+    }
+    if (drop.kind === 'self') {
+      showSameFolderError()
+      return
+    }
     if (drop.kind === 'recycle') {
       moveToTrash(drag.nodeId)
       setSelectedKey(null)
       return
     }
     if (drop.kind === 'folder' && drop.id !== folderId) {
+      const node = readNode(drag.nodeId)
+      if (node && (drop.id === node.id || drop.id === node.parentId)) {
+        showSameFolderError()
+        return
+      }
       if (moveNode(drag.nodeId, drop.id)) setSelectedKey(null)
       return
     }
@@ -168,7 +183,11 @@ export function ComputerApp({
     const placed = placeInsideFolder(clientX, clientY, drag)
     if (placed) return
 
-    if (drop.kind === 'folder' || drop.kind === 'blocked') return
+    if (drop.kind === 'folder' && drop.id === folderId) {
+      showSameFolderError()
+      return
+    }
+    if (drop.kind === 'blocked') return
 
     const hit = document.elementFromPoint(clientX, clientY)
     if (hit?.closest('.w95-workspace') && !hit.closest('.w95-window')) {
@@ -611,6 +630,12 @@ export function ComputerApp({
               <img src={dragGhost.iconSrc} alt="" draggable={false} />
               <span>{dragGhost.name}</span>
             </div>,
+            document.body,
+          )
+        : null}
+      {moveErrorName
+        ? createPortal(
+            <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />,
             document.body,
           )
         : null}

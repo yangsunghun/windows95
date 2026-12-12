@@ -18,6 +18,7 @@ import {
   type DesktopContextMenuState,
 } from './components/desktop-context-menu'
 import { DesktopIcon } from './components/desktop-icon'
+import { FsMoveErrorAlert } from './components/fs-move-error-alert'
 import { PowerScreen } from './components/power-screen'
 import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialog'
 import { StartMenu } from './components/start-menu'
@@ -117,6 +118,7 @@ function App() {
   const [dragGhosts, setDragGhosts] = useState<
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
   >([])
+  const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
   const [switcher, setSwitcher] = useState<{
     items: SwitcherItem[]
     index: number
@@ -395,6 +397,7 @@ function App() {
     (clientX: number, clientY: number, dragId: string): string | null => {
       const visible = readFsPointerDrop(clientX, clientY, dragId)
       if (visible.kind === 'recycle') return 'recycle'
+      if (visible.kind === 'self') return 'self'
       if (visible.kind === 'folder') return `folder:${visible.id}`
       if (visible.kind === 'blocked') return null
 
@@ -477,8 +480,18 @@ function App() {
         moveToTrash(drag.nodeId)
         return
       }
+      if (hover === 'self') {
+        const name = readNode(drag.nodeId)?.name
+        if (name) setMoveErrorName(name)
+        return
+      }
       if (hover?.startsWith('folder:')) {
         const parentId = hover.slice('folder:'.length)
+        const node = readNode(drag.nodeId)
+        if (node && (node.id === parentId || node.parentId === parentId)) {
+          setMoveErrorName(node.name)
+          return
+        }
         if (moveFsNode(drag.nodeId, parentId)) return
       }
       const { width, height } = getWorkspaceSize()
@@ -495,7 +508,7 @@ function App() {
         true,
       )
     },
-    [findFsDropTarget, getWorkspaceSize, moveFsNode, moveToTrash, placeFsNode],
+    [findFsDropTarget, getWorkspaceSize, moveFsNode, moveToTrash, placeFsNode, readNode],
   )
 
   const handleFsIconContextMenu = useCallback(
@@ -894,6 +907,10 @@ function App() {
           <VolumePopover open={volumeOpen} onClose={() => setVolumeOpen(false)} />
         </div>
       </footer>
+
+      {moveErrorName ? (
+        <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />
+      ) : null}
 
       <ShutdownDialog
         open={shutdownDialogOpen}

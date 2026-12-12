@@ -393,6 +393,9 @@ export const TRANSLATIONS = {
     'fileDialog.filterImage': 'Images (*.bmp, *.png)',
 
     'explorer.renamePrompt': 'Enter a new name:',
+    'fs.moveErrorTitle': 'Error Moving File',
+    'fs.moveSameFolder':
+      'Cannot move {name}: The destination folder is the same as the source folder.',
 
     'recycle.restore': 'Restore',
 
@@ -896,6 +899,9 @@ export const TRANSLATIONS = {
     'fileDialog.filterImage': '그림(*.bmp, *.png)',
 
     'explorer.renamePrompt': '새 이름을 입력하세요:',
+    'fs.moveErrorTitle': '파일 이동 오류',
+    'fs.moveSameFolder':
+      '{name}을(를) 이동할 수 없습니다: 대상 폴더가 원본 폴더와 같습니다.',
 
     'recycle.restore': '복원',
 
