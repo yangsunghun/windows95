@@ -11,6 +11,7 @@ export type FsContextValue = {
   createFile: (input: CreateFileInput) => FsNode | null
   updateContent: (id: string, content: string) => void
   renameNode: (id: string, name: string) => boolean
+  moveNode: (id: string, newParentId: string) => boolean
   moveToTrash: (id: string) => void
   restoreFromTrash: (id: string) => boolean
   emptyTrash: () => void

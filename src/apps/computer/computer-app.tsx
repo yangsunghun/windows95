@@ -1,13 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
+import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
 import { useFs } from '../../fs/use-fs'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import type { FsNode } from '../../fs/types'
 import type { AppWindowProps } from '../types'
+import {
+  canvasSize,
+  gridPoint,
+  gridPositions,
+  lineUpPositions,
+  loadIconLayout,
+  nextFreePoint,
+  orderByPosition,
+  reorderToCell,
+  sameIconPositions,
+  saveIconLayout,
+  type IconPoint,
+} from './icon-layout'
 
 type ViewMode = 'large' | 'small' | 'details'
 
@@ -44,11 +59,169 @@ export function ComputerApp({
   setTitle,
 }: AppWindowProps) {
   const { t } = useI18n()
-  const { listChildren, nodes, readNode, moveToTrash, renameNode } = useFs()
+  const { listChildren, nodes, readNode, moveNode, moveToTrash, renameNode } = useFs()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
+  const [iconLayout, setIconLayout] = useState(loadIconLayout)
+  const [viewWidth, setViewWidth] = useState(0)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const explorerDragRef = useRef<{
+    nodeId: string
+    startX: number
+    startY: number
+    offsetX: number
+    offsetY: number
+    moved: boolean
+  } | null>(null)
+  const [dragGhost, setDragGhost] = useState<{
+    iconSrc: string
+    name: string
+    x: number
+    y: number
+  } | null>(null)
+
+  const clearDesktopDropHover = () => {
+    clearFsDropHighlight()
+    document.querySelectorAll('.w95-desktop-icon--drop-target').forEach((el) => {
+      el.classList.remove('w95-desktop-icon--drop-target')
+    })
+  }
+
+  const paintDesktopDropHover = (clientX: number, clientY: number, dragId: string) => {
+    const drop = readFsPointerDrop(clientX, clientY, dragId)
+    paintFsDropHighlight(clientX, clientY, drop)
+    document.querySelectorAll('.w95-desktop-icon--drop-target').forEach((el) => {
+      el.classList.remove('w95-desktop-icon--drop-target')
+    })
+    if (drop.kind !== 'folder' && drop.kind !== 'recycle') return
+    const hit = document.elementFromPoint(clientX, clientY)
+    const icon = hit?.closest<HTMLElement>('.w95-desktop-icon[data-desktop-drop]')
+    if (!icon) return
+    if (drop.kind === 'recycle' && icon.dataset.desktopDrop === 'recycle') {
+      icon.classList.add('w95-desktop-icon--drop-target')
+    }
+    if (drop.kind === 'folder' && icon.dataset.fsId === drop.id) {
+      icon.classList.add('w95-desktop-icon--drop-target')
+    }
+  }
+
+  const placeInsideFolder = (
+    clientX: number,
+    clientY: number,
+    drag: { nodeId: string; offsetX: number; offsetY: number },
+  ): boolean => {
+    if (!folderId || viewMode !== 'large') return false
+    const view = viewRef.current
+    const canvas = canvasRef.current
+    if (!view || !canvas) return false
+    const hit = document.elementFromPoint(clientX, clientY)
+    if (!hit || !view.contains(hit)) return false
+    const rect = canvas.getBoundingClientRect()
+    const point: IconPoint = {
+      x: Math.min(2000, Math.max(0, Math.round(clientX - drag.offsetX - rect.left))),
+      y: Math.min(2000, Math.max(0, Math.round(clientY - drag.offsetY - rect.top))),
+    }
+    const width = viewWidth || view.clientWidth
+    setIconLayout((prev) => {
+      const current = prev[folderId] ?? { autoArrange: false, positions: {} }
+      const positions = current.autoArrange
+        ? gridPositions(
+            reorderToCell(
+              fsEntries.map((entry) => entry.id),
+              current.positions,
+              drag.nodeId,
+              point,
+              width,
+            ),
+            width,
+          )
+        : { ...current.positions, [drag.nodeId]: point }
+      const next = { ...prev, [folderId]: { ...current, positions } }
+      saveIconLayout(next)
+      return next
+    })
+    return true
+  }
+
+  const finishExplorerDrag = (clientX: number, clientY: number) => {
+    const drag = explorerDragRef.current
+    explorerDragRef.current = null
+    clearDesktopDropHover()
+    setDragGhost(null)
+    if (!drag?.moved) return
+
+    const drop = readFsPointerDrop(clientX, clientY, drag.nodeId)
+    if (drop.kind === 'recycle') {
+      moveToTrash(drag.nodeId)
+      setSelectedKey(null)
+      return
+    }
+    if (drop.kind === 'folder' && drop.id !== folderId) {
+      if (moveNode(drag.nodeId, drop.id)) setSelectedKey(null)
+      return
+    }
+
+    const placed = placeInsideFolder(clientX, clientY, drag)
+    if (placed) return
+
+    if (drop.kind === 'folder' || drop.kind === 'blocked') return
+
+    const hit = document.elementFromPoint(clientX, clientY)
+    if (hit?.closest('.w95-workspace') && !hit.closest('.w95-window')) {
+      if (moveNode(drag.nodeId, FS_FOLDER_ID.DESKTOP)) setSelectedKey(null)
+    }
+  }
+
+  const handleFsPointerDown = (node: FsNode, event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    setSelectedKey(node.id)
+    const rect = event.currentTarget.getBoundingClientRect()
+    explorerDragRef.current = {
+      nodeId: node.id,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleFsPointerMove = (node: FsNode, event: PointerEvent<HTMLButtonElement>) => {
+    const drag = explorerDragRef.current
+    if (!drag || drag.nodeId !== node.id) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return
+    drag.moved = true
+    setDragGhost({
+      iconSrc: iconSrcForFsNode(node),
+      name: node.name,
+      x: event.clientX - drag.offsetX,
+      y: event.clientY - drag.offsetY,
+    })
+    paintDesktopDropHover(event.clientX, event.clientY, drag.nodeId)
+    if (folderId) {
+      const drop = readFsPointerDrop(event.clientX, event.clientY, drag.nodeId)
+      if (drop.kind === 'folder' && drop.id === folderId) {
+        shellRef.current?.classList.remove('w95-shell-app--drop-target')
+        shellRef.current?.closest('.w95-window')?.classList.remove('w95-shell-app--drop-target')
+      }
+    }
+  }
+
+  const handleFsPointerUp = (node: FsNode, event: PointerEvent<HTMLButtonElement>) => {
+    if (explorerDragRef.current?.nodeId !== node.id) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    finishExplorerDrag(event.clientX, event.clientY)
+  }
 
   useEffect(() => {
     if (folderId) {
@@ -58,7 +231,99 @@ export function ComputerApp({
     }
   }, [folderId, nodes, setTitle, t])
 
+  useEffect(() => {
+    const win = shellRef.current?.closest<HTMLElement>('.w95-window')
+    if (!win) return
+    if (folderId) win.setAttribute('data-drop-folder', folderId)
+    else win.removeAttribute('data-drop-folder')
+    return () => win.removeAttribute('data-drop-folder')
+  }, [folderId])
+
   const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
+  const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
+
+  useLayoutEffect(() => {
+    const el = viewRef.current
+    if (!el) return
+    const measure = () => setViewWidth(el.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [folderId, viewMode])
+
+  useEffect(() => {
+    if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
+    const ids = fsEntries.map((entry) => entry.id)
+    setIconLayout((prev) => {
+      const slot = prev[folderId] ?? { autoArrange: false, positions: {} }
+      const idSet = new Set(ids)
+      const kept: Record<string, IconPoint> = {}
+      for (const [id, point] of Object.entries(slot.positions)) {
+        if (idSet.has(id)) kept[id] = point
+      }
+      const positions = slot.autoArrange
+        ? gridPositions(orderByPosition(ids, kept), viewWidth)
+        : { ...kept }
+      if (!slot.autoArrange) {
+        const used = Object.values(positions)
+        for (const id of ids) {
+          if (!positions[id]) {
+            const point = nextFreePoint(used, viewWidth)
+            positions[id] = point
+            used.push(point)
+          }
+        }
+      }
+      if (prev[folderId] && sameIconPositions(slot.positions, positions)) return prev
+      const next = { ...prev, [folderId]: { autoArrange: slot.autoArrange, positions } }
+      saveIconLayout(next)
+      return next
+    })
+  }, [folderId, fsEntries, viewMode, viewWidth, autoArrange])
+
+  const arrangeByName = useCallback(() => {
+    if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
+    const ids = fsEntries.map((entry) => entry.id)
+    setIconLayout((prev) => {
+      const slot = prev[folderId] ?? { autoArrange: false, positions: {} }
+      const next = { ...prev, [folderId]: { ...slot, positions: gridPositions(ids, viewWidth) } }
+      saveIconLayout(next)
+      return next
+    })
+  }, [folderId, fsEntries, viewMode, viewWidth])
+
+  const toggleAutoArrange = useCallback(() => {
+    if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
+    const ids = fsEntries.map((entry) => entry.id)
+    setIconLayout((prev) => {
+      const slot = prev[folderId] ?? { autoArrange: false, positions: {} }
+      const enabled = !slot.autoArrange
+      const next = {
+        ...prev,
+        [folderId]: {
+          autoArrange: enabled,
+          positions: enabled ? gridPositions(orderByPosition(ids, slot.positions), viewWidth) : slot.positions,
+        },
+      }
+      saveIconLayout(next)
+      return next
+    })
+  }, [folderId, fsEntries, viewMode, viewWidth])
+
+  const lineUpIcons = useCallback(() => {
+    if (!folderId || viewMode !== 'large' || viewWidth <= 0 || autoArrange) return
+    const ids = fsEntries.map((entry) => entry.id)
+    setIconLayout((prev) => {
+      const slot = prev[folderId] ?? { autoArrange: false, positions: {} }
+      const next = {
+        ...prev,
+        [folderId]: { autoArrange: false, positions: lineUpPositions(ids, slot.positions, viewWidth) },
+      }
+      saveIconLayout(next)
+      return next
+    })
+  }, [autoArrange, folderId, fsEntries, viewMode, viewWidth])
 
   const objectCount = folderId ? fsEntries.length : ROOT_ITEMS.length
 
@@ -200,6 +465,23 @@ export function ComputerApp({
           },
           { type: 'divider' },
           {
+            label: t('ctx.arrangeIcons'),
+            disabled: !folderId || viewMode !== 'large',
+            onSelect: arrangeByName,
+          },
+          {
+            label: t('ctx.autoArrange'),
+            checked: autoArrange,
+            disabled: !folderId || viewMode !== 'large',
+            onSelect: toggleAutoArrange,
+          },
+          {
+            label: t('ctx.lineUpIcons'),
+            disabled: !folderId || viewMode !== 'large' || autoArrange,
+            onSelect: lineUpIcons,
+          },
+          { type: 'divider' },
+          {
             label: t('menu.refresh'),
             shortcut: 'F5',
             onSelect: () => setSelectedKey(null),
@@ -217,9 +499,12 @@ export function ComputerApp({
       },
     ],
     [
+      arrangeByName,
+      autoArrange,
       close,
       folderId,
       fsEntries,
+      lineUpIcons,
       openApp,
       deleteSelected,
       goUp,
@@ -230,6 +515,7 @@ export function ComputerApp({
       selectedRoot,
       showStatusBar,
       t,
+      toggleAutoArrange,
       viewMode,
     ],
   )
@@ -254,31 +540,51 @@ export function ComputerApp({
     </div>
   )
 
-  const renderFsLarge = () => (
-    <div className="w95-icon-grid">
-      {fsEntries.map((node) => (
-        <button
-          key={node.id}
-          type="button"
-          className={`w95-grid-icon${selectedKey === node.id ? ' w95-grid-icon--selected' : ''}`}
-          onMouseDown={(e) => {
-            e.stopPropagation()
-            setSelectedKey(node.id)
-          }}
-          onDoubleClick={() => openFsEntry(node)}
-        >
-          <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
-          <span>{node.name}</span>
-        </button>
-      ))}
-    </div>
+  const renderFsIcon = (node: FsNode, style?: { left: number; top: number }) => (
+    <button
+      key={node.id}
+      type="button"
+      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKey === node.id ? ' w95-grid-icon--selected' : ''}`}
+      style={style}
+      data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
+      data-fs-id={node.kind === 'folder' ? node.id : undefined}
+      onMouseDown={(e) => {
+        e.stopPropagation()
+        setSelectedKey(node.id)
+      }}
+      onPointerDown={(e) => handleFsPointerDown(node, e)}
+      onPointerMove={(e) => handleFsPointerMove(node, e)}
+      onPointerUp={(e) => handleFsPointerUp(node, e)}
+      onPointerCancel={(e) => handleFsPointerUp(node, e)}
+      onDoubleClick={() => openFsEntry(node)}
+    >
+      <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
+      <span>{node.name}</span>
+    </button>
   )
 
+  const renderFsLarge = () => {
+    if (viewMode !== 'large' || !folderId) {
+      return <div className="w95-icon-grid">{fsEntries.map((node) => renderFsIcon(node))}</div>
+    }
+    const stored = iconLayout[folderId]?.positions
+    const size = canvasSize(stored ?? {})
+    return (
+      <div ref={canvasRef} className="w95-folder-canvas" style={{ width: size.width, height: size.height }}>
+        {fsEntries.map((node, index) => {
+          const point = stored?.[node.id] ?? gridPoint(index, viewWidth || 280)
+          return renderFsIcon(node, { left: point.x, top: point.y })
+        })}
+      </div>
+    )
+  }
+
   return (
-    <div className="w95-shell-app">
+    <div ref={shellRef} className="w95-shell-app">
       <Win95Menubar menus={menus} />
 
       <div
+        ref={viewRef}
         className={`w95-explorer-view w95-bevel-in${viewMode === 'details' ? ' w95-explorer-view--details' : ''}`}
         onMouseDown={() => setSelectedKey(null)}
         role="presentation"
@@ -299,6 +605,15 @@ export function ComputerApp({
           </div>
         </div>
       ) : null}
+      {dragGhost
+        ? createPortal(
+            <div className="w95-drag-ghost" style={{ left: dragGhost.x, top: dragGhost.y }}>
+              <img src={dragGhost.iconSrc} alt="" draggable={false} />
+              <span>{dragGhost.name}</span>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

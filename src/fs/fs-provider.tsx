@@ -59,6 +59,15 @@ export function FsProvider({ children }: Props) {
     return ok
   }, [])
 
+  const moveNode = useCallback((id: string, newParentId: string): boolean => {
+    const result = ops.moveNode(nodes, id, newParentId)
+    if (typeof result === 'object' && result !== null && 'error' in result && Object.keys(result).length === 1) {
+      return false
+    }
+    setNodes(result as Record<string, FsNode>)
+    return true
+  }, [nodes])
+
   const moveToTrash = useCallback((id: string) => {
     setNodes((prev) => {
       const result = ops.moveToTrash(prev, id)
@@ -101,6 +110,7 @@ export function FsProvider({ children }: Props) {
       createFile,
       updateContent,
       renameNode,
+      moveNode,
       moveToTrash,
       restoreFromTrash,
       emptyTrash,
@@ -117,6 +127,7 @@ export function FsProvider({ children }: Props) {
       createFile,
       updateContent,
       renameNode,
+      moveNode,
       moveToTrash,
       restoreFromTrash,
       emptyTrash,

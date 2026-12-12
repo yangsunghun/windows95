@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, type AppId } from './apps/registry'
 import type { AppLaunchParams } from './apps/types'
 import { appIdForFsNode } from './fs/fs-launch'
@@ -23,8 +24,9 @@ import { StartMenu } from './components/start-menu'
 import { VolumePopover } from './components/volume-popover'
 import { Win95Window } from './components/win95-window'
 import { WindowSwitcher, type SwitcherItem } from './components/window-switcher'
-import { useDesktopFsIcons } from './hooks/use-desktop-fs-icons'
-import { useDesktopIcons, type Point, type Rect } from './hooks/use-desktop-icons'
+import { clampDesktopPoint, useDesktopFsIcons } from './hooks/use-desktop-fs-icons'
+import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from './fs/drop-target'
+import { useDesktopIcons, DESKTOP_ICON_HEIGHT, DESKTOP_ICON_WIDTH, type Point, type Rect } from './hooks/use-desktop-icons'
 import { FS_FOLDER_ID } from './fs'
 import { iconSrcForFsNode } from './fs/fs-launch'
 import { useWindowManager } from './hooks/use-window-manager'
@@ -40,14 +42,35 @@ type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
-  const { readNode, createFile, createFolder, moveToTrash, renameNode, trashCount } = useFs()
+  const { readNode, createFile, createFolder, moveNode: moveFsNode, moveToTrash, renameNode, trashCount } = useFs()
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const {
+    positions,
+    selectedIds,
+    autoArrange,
+    selectSingle,
+    clearSelection,
+    selectByRect,
+    moveIcons,
+    finishDrag,
+    lineUpIcons,
+    arrangeByName,
+    arrangeByType,
+    toggleAutoArrange,
+  } = useDesktopIcons()
+  const workspaceEl = workspaceRef.current
   const {
     desktopNodes,
     positions: fsIconPositions,
     selectedNodeId,
     selectNode: selectFsNode,
     clearSelection: clearFsSelection,
-  } = useDesktopFsIcons()
+    placeNode: placeFsNode,
+  } = useDesktopFsIcons({
+    occupied: Object.values(positions),
+    workspaceWidth: workspaceEl?.clientWidth || window.innerWidth,
+    workspaceHeight: workspaceEl?.clientHeight || Math.max(200, window.innerHeight - 28),
+  })
   const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
   const workspaceBackgroundStyle = useMemo(
     () => getWorkspaceBackgroundStyle(displaySettings),
@@ -70,27 +93,18 @@ function App() {
     toggleStart,
   } = useWindowManager()
 
-  const {
-    positions,
-    selectedIds,
-    autoArrange,
-    selectSingle,
-    clearSelection,
-    selectByRect,
-    moveIcons,
-    finishDrag,
-    lineUpIcons,
-    arrangeByName,
-    arrangeByType,
-    toggleAutoArrange,
-  } = useDesktopIcons()
-
-  const workspaceRef = useRef<HTMLDivElement>(null)
   const marqueeOriginRef = useRef<Point | null>(null)
   const iconDragRef = useRef<{
     startX: number
     startY: number
     origins: Record<string, Point>
+    moved: boolean
+  } | null>(null)
+  const fsDragRef = useRef<{
+    nodeId: string
+    startX: number
+    startY: number
+    origin: Point
     moved: boolean
   } | null>(null)
 
@@ -99,6 +113,10 @@ function App() {
   const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
   const [powerState, setPowerState] = useState<PowerState>('running')
   const [volumeOpen, setVolumeOpen] = useState(false)
+  const [dropHover, setDropHover] = useState<string | null>(null)
+  const [dragGhosts, setDragGhosts] = useState<
+    { key: string; iconSrc: string; name: string; x: number; y: number }[]
+  >([])
   const [switcher, setSwitcher] = useState<{
     items: SwitcherItem[]
     index: number
@@ -360,8 +378,124 @@ function App() {
       if (event.button !== 0) return
       clearSelection()
       selectFsNode(nodeId, event.ctrlKey || event.metaKey)
+      const origin = fsIconPositions[nodeId] ?? { x: 10, y: 10 }
+      fsDragRef.current = {
+        nodeId,
+        startX: event.clientX,
+        startY: event.clientY,
+        origin,
+        moved: false,
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [clearSelection, closeStartMenu, selectFsNode],
+    [clearSelection, closeStartMenu, fsIconPositions, selectFsNode],
+  )
+
+  const findFsDropTarget = useCallback(
+    (clientX: number, clientY: number, dragId: string): string | null => {
+      const visible = readFsPointerDrop(clientX, clientY, dragId)
+      if (visible.kind === 'recycle') return 'recycle'
+      if (visible.kind === 'folder') return `folder:${visible.id}`
+      if (visible.kind === 'blocked') return null
+
+      const el = workspaceRef.current
+      if (!el) return null
+      const rect = el.getBoundingClientRect()
+      const x = clientX - rect.left
+      const y = clientY - rect.top
+      const hit = (pos: Point) =>
+        x >= pos.x &&
+        x < pos.x + DESKTOP_ICON_WIDTH &&
+        y >= pos.y &&
+        y < pos.y + DESKTOP_ICON_HEIGHT
+
+      const recycle = positions.recycle
+      if (recycle && hit(recycle)) return 'recycle'
+
+      for (const node of desktopNodes) {
+        if (node.id === dragId || node.kind !== 'folder') continue
+        const pos = fsIconPositions[node.id]
+        if (pos && hit(pos)) return `folder:${node.id}`
+      }
+      return null
+    },
+    [desktopNodes, fsIconPositions, positions],
+  )
+
+  const handleFsIconPointerMove = useCallback(
+    (event: PointerEvent<HTMLButtonElement>) => {
+      const drag = fsDragRef.current
+      if (!drag) return
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return
+      drag.moved = true
+      const board = workspaceRef.current?.getBoundingClientRect()
+      const node = desktopNodes.find((item) => item.id === drag.nodeId)
+      if (board && node) {
+        setDragGhosts([
+          {
+            key: drag.nodeId,
+            iconSrc: iconSrcForFsNode(node),
+            name: node.name,
+            x: board.left + drag.origin.x + dx,
+            y: board.top + drag.origin.y + dy,
+          },
+        ])
+      }
+      const nextHover = findFsDropTarget(event.clientX, event.clientY, drag.nodeId)
+      setDropHover((prev) => (prev === nextHover ? prev : nextHover))
+      const visible = readFsPointerDrop(event.clientX, event.clientY, drag.nodeId)
+      paintFsDropHighlight(
+        event.clientX,
+        event.clientY,
+        visible.kind === 'folder'
+          ? visible
+          : nextHover?.startsWith('folder:')
+            ? { kind: 'folder', id: nextHover.slice('folder:'.length) }
+            : { kind: 'none' },
+      )
+    },
+    [desktopNodes, findFsDropTarget],
+  )
+
+  const handleFsIconPointerUp = useCallback(
+    (event: PointerEvent<HTMLButtonElement>) => {
+      const drag = fsDragRef.current
+      fsDragRef.current = null
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+      const hover = drag?.moved
+        ? findFsDropTarget(event.clientX, event.clientY, drag.nodeId)
+        : null
+      setDropHover(null)
+      clearFsDropHighlight()
+      setDragGhosts([])
+      if (!drag?.moved) return
+      if (hover === 'recycle') {
+        moveToTrash(drag.nodeId)
+        return
+      }
+      if (hover?.startsWith('folder:')) {
+        const parentId = hover.slice('folder:'.length)
+        if (moveFsNode(drag.nodeId, parentId)) return
+      }
+      const { width, height } = getWorkspaceSize()
+      placeFsNode(
+        drag.nodeId,
+        clampDesktopPoint(
+          {
+            x: drag.origin.x + (event.clientX - drag.startX),
+            y: drag.origin.y + (event.clientY - drag.startY),
+          },
+          width,
+          height,
+        ),
+        true,
+      )
+    },
+    [findFsDropTarget, getWorkspaceSize, moveFsNode, moveToTrash, placeFsNode],
   )
 
   const handleFsIconContextMenu = useCallback(
@@ -424,10 +558,26 @@ function App() {
       if (!drag.moved && Math.hypot(dx, dy) < 4) return
 
       drag.moved = true
-      const { width, height } = getWorkspaceSize()
-      moveIcons(drag.origins, dx, dy, width, height)
+      const board = workspaceRef.current?.getBoundingClientRect()
+      if (board) {
+        setDragGhosts(
+          Object.entries(drag.origins).flatMap(([id, origin]) => {
+            const app = APPS_BY_ID[id as AppId]
+            if (!app) return []
+            return [
+              {
+                key: id,
+                iconSrc: app.iconSrc,
+                name: t(app.desktopLabelKey ?? app.titleKey),
+                x: board.left + origin.x + dx,
+                y: board.top + origin.y + dy,
+              },
+            ]
+          }),
+        )
+      }
     },
-    [getWorkspaceSize, moveIcons],
+    [t],
   )
 
   const handleIconPointerUp = useCallback(
@@ -438,14 +588,16 @@ function App() {
         event.currentTarget.releasePointerCapture(event.pointerId)
       }
       if (!drag) return
+      setDragGhosts([])
       if (drag.moved) {
-        const { height } = getWorkspaceSize()
+        const { width, height } = getWorkspaceSize()
+        moveIcons(drag.origins, event.clientX - drag.startX, event.clientY - drag.startY, width, height)
         finishDrag(height)
       } else if (!(event.ctrlKey || event.metaKey)) {
         selectSingle(appId, false)
       }
     },
-    [finishDrag, getWorkspaceSize, selectSingle],
+    [finishDrag, getWorkspaceSize, moveIcons, selectSingle],
   )
 
   const handleIconContextMenu = useCallback(
@@ -500,6 +652,8 @@ function App() {
                 x={pos.x}
                 y={pos.y}
                 selected={selectedIds.has(app.id)}
+                dropTarget={app.id === 'recycle' && dropHover === 'recycle'}
+                dropKind={app.id === 'recycle' ? 'recycle' : undefined}
                 onPointerDown={(e) => handleIconPointerDown(app.id, e)}
                 onPointerMove={handleIconPointerMove}
                 onPointerUp={(e) => handleIconPointerUp(app.id, e)}
@@ -518,9 +672,12 @@ function App() {
                 x={pos.x}
                 y={pos.y}
                 selected={selectedNodeId === node.id}
+                dropTarget={dropHover === `folder:${node.id}`}
+                dropKind={node.kind === 'folder' ? 'folder' : undefined}
+                fsId={node.kind === 'folder' ? node.id : undefined}
                 onPointerDown={(e) => handleFsIconPointerDown(node.id, e)}
-                onPointerMove={() => {}}
-                onPointerUp={() => {}}
+                onPointerMove={handleFsIconPointerMove}
+                onPointerUp={handleFsIconPointerUp}
                 onOpen={() => handleOpenFsNode(node.id)}
                 onContextMenu={(e) => handleFsIconContextMenu(node.id, e)}
               />
@@ -758,6 +915,21 @@ function App() {
           }}
         />
       ) : null}
+      {dragGhosts.length > 0
+        ? createPortal(
+            dragGhosts.map((ghost) => (
+              <div
+                key={ghost.key}
+                className="w95-drag-ghost"
+                style={{ left: ghost.x, top: ghost.y }}
+              >
+                <img src={ghost.iconSrc} alt="" draggable={false} />
+                <span>{ghost.name}</span>
+              </div>
+            )),
+            document.body,
+          )
+        : null}
     </div>
   )
 }

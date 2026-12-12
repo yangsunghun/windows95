@@ -13,6 +13,17 @@
   align-items: start;
 }
 
+.w95-folder-canvas {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.w95-grid-icon--free {
+  position: absolute;
+  width: 72px;
+}
+
 .w95-grid-icon {
   display: flex;
   flex-direction: column;
@@ -44,10 +55,36 @@
   filter: sepia(100%) hue-rotate(195deg) saturate(450%) brightness(65%);
 }
 
-.w95-grid-icon--selected span {
+.w95-grid-icon--selected span,
+.w95-grid-icon--drop-target span {
   background: var(--w95-title);
   color: var(--w95-title-text);
   border: 1px dotted #ffff00;
+}
+
+.w95-shell-app--drop-target .w95-explorer-view {
+  outline: 1px dotted #000080;
+  outline-offset: -2px;
+}
+
+.w95-drag-ghost {
+  position: fixed;
+  z-index: 100000;
+  width: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  opacity: 0.45;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #000000;
+  text-align: center;
+}
+
+.w95-drag-ghost img {
+  width: 32px;
+  height: 32px;
 }
 
 .w95-notepad-wrap {

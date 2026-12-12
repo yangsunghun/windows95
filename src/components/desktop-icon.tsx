@@ -7,6 +7,9 @@ type Props = {
   x: number
   y: number
   selected?: boolean
+  dropTarget?: boolean
+  dropKind?: 'folder' | 'recycle'
+  fsId?: string
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void
   onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void
   onPointerUp: (event: PointerEvent<HTMLButtonElement>) => void
@@ -21,6 +24,9 @@ export function DesktopIcon({
   x,
   y,
   selected,
+  dropTarget,
+  dropKind,
+  fsId,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -30,7 +36,9 @@ export function DesktopIcon({
   return (
     <button
       type="button"
-      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}`}
+      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}${dropTarget ? ' w95-desktop-icon--drop-target' : ''}`}
+      data-desktop-drop={dropKind}
+      data-fs-id={fsId}
       style={{ left: x, top: y }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

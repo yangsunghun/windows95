@@ -67,6 +67,7 @@
 }
 
 .w95-desktop-icon--selected span,
+.w95-desktop-icon--drop-target span,
 .w95-desktop-icon:focus-visible span {
   background: var(--w95-title);
   color: #ffffff;

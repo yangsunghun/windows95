@@ -6,8 +6,23 @@ import {
   DESKTOP_GRID_ORIGIN_Y,
   DESKTOP_GRID_STEP_X,
   DESKTOP_GRID_STEP_Y,
+  DESKTOP_ICON_HEIGHT,
+  DESKTOP_ICON_WIDTH,
   type Point,
 } from './use-desktop-icons'
+
+export function clampDesktopPoint(
+  point: Point,
+  workspaceWidth: number,
+  workspaceHeight: number,
+): Point {
+  const maxX = Math.max(0, workspaceWidth - DESKTOP_ICON_WIDTH)
+  const maxY = Math.max(0, workspaceHeight - DESKTOP_ICON_HEIGHT)
+  return {
+    x: Math.max(0, Math.min(maxX, Math.round(point.x))),
+    y: Math.max(0, Math.min(maxY, Math.round(point.y))),
+  }
+}
 
 const STORAGE_KEY = 'w95.desktop.fs-pos.v1'
 
@@ -29,43 +44,72 @@ function savePositions(positions: Record<string, Point>) {
   }
 }
 
+function iconsOverlap(a: Point, b: Point): boolean {
+  return (
+    a.x < b.x + DESKTOP_ICON_WIDTH &&
+    a.x + DESKTOP_ICON_WIDTH > b.x &&
+    a.y < b.y + DESKTOP_ICON_HEIGHT &&
+    a.y + DESKTOP_ICON_HEIGHT > b.y
+  )
+}
+
 function nextFreePoint(
-  used: Point[],
+  used: readonly Point[],
   workspaceWidth: number,
   workspaceHeight: number,
 ): Point {
   const maxCols = Math.max(
     1,
-    Math.floor((workspaceWidth - DESKTOP_GRID_ORIGIN_X) / DESKTOP_GRID_STEP_X),
+    Math.floor((Math.max(workspaceWidth, DESKTOP_ICON_WIDTH) - DESKTOP_GRID_ORIGIN_X) / DESKTOP_GRID_STEP_X),
   )
   const maxRows = Math.max(
     1,
-    Math.floor((workspaceHeight - DESKTOP_GRID_ORIGIN_Y) / DESKTOP_GRID_STEP_Y),
+    Math.floor((Math.max(workspaceHeight, DESKTOP_ICON_HEIGHT) - DESKTOP_GRID_ORIGIN_Y) / DESKTOP_GRID_STEP_Y),
   )
+  const scanCols = maxCols + used.length + 1
 
-  for (let col = 0; col < maxCols; col += 1) {
+  for (let col = 0; col < scanCols; col += 1) {
     for (let row = 0; row < maxRows; row += 1) {
       const candidate = {
         x: DESKTOP_GRID_ORIGIN_X + col * DESKTOP_GRID_STEP_X,
         y: DESKTOP_GRID_ORIGIN_Y + row * DESKTOP_GRID_STEP_Y,
       }
-      const taken = used.some((p) => p.x === candidate.x && p.y === candidate.y)
+      if (candidate.x + DESKTOP_ICON_WIDTH > workspaceWidth && col > 0) continue
+      const taken = used.some((point) => iconsOverlap(point, candidate))
       if (!taken) return candidate
     }
   }
-  return { x: DESKTOP_GRID_ORIGIN_X, y: DESKTOP_GRID_ORIGIN_Y }
+
+  return {
+    x: DESKTOP_GRID_ORIGIN_X + scanCols * DESKTOP_GRID_STEP_X,
+    y: DESKTOP_GRID_ORIGIN_Y,
+  }
 }
 
 function mergePositionsForDesktop(
   prev: Record<string, Point>,
   desktopNodes: { id: string }[],
+  occupied: readonly Point[],
+  workspaceWidth: number,
+  workspaceHeight: number,
+  relocateOverlaps: boolean,
 ): { next: Record<string, Point>; changed: boolean } {
   let changed = false
   const next = { ...prev }
-  const used = Object.values(next)
+  if (relocateOverlaps) {
+    for (const node of desktopNodes) {
+      const point = next[node.id]
+      if (!point) continue
+      if (occupied.some((other) => iconsOverlap(point, other))) {
+        delete next[node.id]
+        changed = true
+      }
+    }
+  }
+  const used = [...Object.values(next), ...occupied]
   for (const node of desktopNodes) {
     if (next[node.id]) continue
-    const point = nextFreePoint(used, 1200, 800)
+    const point = nextFreePoint(used, workspaceWidth, workspaceHeight)
     next[node.id] = point
     used.push(point)
     changed = true
@@ -79,7 +123,17 @@ function mergePositionsForDesktop(
   return { next, changed }
 }
 
-export function useDesktopFsIcons() {
+type DesktopFsIconOptions = {
+  occupied?: readonly Point[]
+  workspaceWidth?: number
+  workspaceHeight?: number
+}
+
+export function useDesktopFsIcons({
+  occupied = [],
+  workspaceWidth = 1200,
+  workspaceHeight = 800,
+}: DesktopFsIconOptions = {}) {
   const { listChildren } = useFs()
   const desktopNodes = useMemo(
     () => listChildren(FS_FOLDER_ID.DESKTOP),
@@ -92,29 +146,33 @@ export function useDesktopFsIcons() {
   )
 
   const [positions, setPositions] = useState(loadPositions)
-  const [syncedKey, setSyncedKey] = useState(desktopKey)
+  const [syncedKey, setSyncedKey] = useState('')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
   if (desktopKey !== syncedKey) {
+    const relocateOverlaps = syncedKey === ''
     setSyncedKey(desktopKey)
     setPositions((prev) => {
-      const { next, changed } = mergePositionsForDesktop(prev, desktopNodes)
+      const { next, changed } = mergePositionsForDesktop(
+        prev,
+        desktopNodes,
+        occupied,
+        workspaceWidth,
+        workspaceHeight,
+        relocateOverlaps,
+      )
       if (changed) savePositions(next)
       return changed ? next : prev
     })
   }
 
-  const persist = useCallback((next: Record<string, Point>) => {
-    setPositions(next)
-    savePositions(next)
+  const placeNode = useCallback((nodeId: string, point: Point, commit: boolean) => {
+    setPositions((prev) => {
+      const next = { ...prev, [nodeId]: point }
+      if (commit) savePositions(next)
+      return next
+    })
   }, [])
-
-  const moveNode = useCallback(
-    (nodeId: string, point: Point) => {
-      persist({ ...positions, [nodeId]: point })
-    },
-    [persist, positions],
-  )
 
   const clearSelection = useCallback(() => setSelectedNodeId(null), [])
 
@@ -131,7 +189,7 @@ export function useDesktopFsIcons() {
     selectedNodeId,
     selectNode,
     clearSelection,
-    moveNode,
+    placeNode,
     setSelectedNodeId,
   }
 }

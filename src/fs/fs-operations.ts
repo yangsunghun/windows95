@@ -149,6 +149,48 @@ export function renameNode(
   }
 }
 
+export function moveNode(
+  nodes: Record<string, FsNode>,
+  id: string,
+  newParentId: string,
+  now = Date.now(),
+): Record<string, FsNode> | { error: string } {
+  const node = nodes[id]
+  const parent = nodes[newParentId]
+  if (!node) return { error: 'missing' }
+  if (!parent || parent.kind !== 'folder') return { error: 'not-folder' }
+  if (id === newParentId) return { error: 'into-self' }
+  if (node.parentId === newParentId) return { error: 'same-parent' }
+  if (
+    id === FS_FOLDER_ID.TRASH ||
+    id === FS_FOLDER_ID.C_DRIVE ||
+    id === FS_FOLDER_ID.WINDOWS ||
+    id === FS_FOLDER_ID.MY_DOCUMENTS ||
+    id === FS_FOLDER_ID.DESKTOP ||
+    newParentId === FS_FOLDER_ID.TRASH
+  ) {
+    return { error: 'system' }
+  }
+
+  let cursor: FsNode | undefined = parent
+  while (cursor) {
+    if (cursor.id === id) return { error: 'into-descendant' }
+    cursor = cursor.parentId ? nodes[cursor.parentId] : undefined
+  }
+
+  const finalName = uniqueNameInFolder(nodes, newParentId, node.name)
+  return {
+    ...nodes,
+    [id]: {
+      ...node,
+      parentId: newParentId,
+      name: finalName,
+      originalParentId: undefined,
+      updatedAt: now,
+    },
+  }
+}
+
 export function moveToTrash(
   nodes: Record<string, FsNode>,
   id: string,
