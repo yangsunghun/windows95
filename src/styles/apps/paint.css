@@ -42,6 +42,17 @@
   outline: none;
 }
 
+.w95-paint-tool-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-image: url('/paint/toolbox.png');
+  background-repeat: no-repeat;
+  background-size: 256px 16px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .w95-paint-tool--active {
   background-color: var(--w95-face);
   background-image:

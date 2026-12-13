@@ -275,7 +275,7 @@ export function InternetExplorerApp({
       name,
       email,
       message,
-      date: '1996-12-13',
+      date: '1997-12-13',
     }
     setGuestbook((prev) => {
       const next = [entry, ...prev]

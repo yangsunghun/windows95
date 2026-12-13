@@ -10,14 +10,19 @@ import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import {
   AlignGlyph,
+  BoldGlyph,
   BulletListGlyph,
+  ColorGlyph,
   CopyGlyph,
   CutGlyph,
   DateTimeGlyph,
+  ItalicGlyph,
   NewDocGlyph,
+  OpenDocGlyph,
   PasteGlyph,
   PrintGlyph,
   SaveGlyph,
+  UnderlineGlyph,
   UndoGlyph,
 } from './toolbar-icons'
 
@@ -501,6 +506,14 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
           <button
             type="button"
             className="w95-wp-tool w95-bevel-out"
+            title={t('menu.open')}
+            onClick={handleOpenDialog}
+          >
+            <OpenDocGlyph />
+          </button>
+          <button
+            type="button"
+            className="w95-wp-tool w95-bevel-out"
             title={t('menu.saveAs')}
             onClick={handleSave}
           >
@@ -594,30 +607,30 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
 
           <button
             type="button"
-            className={`w95-wp-tool w95-wp-tool--text${fmtState.bold ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
+            className={`w95-wp-tool${fmtState.bold ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
             title={t('wordpad.bold')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCmd('bold')}
           >
-            <strong>B</strong>
+            <BoldGlyph />
           </button>
           <button
             type="button"
-            className={`w95-wp-tool w95-wp-tool--text${fmtState.italic ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
+            className={`w95-wp-tool${fmtState.italic ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
             title={t('wordpad.italic')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCmd('italic')}
           >
-            <em>I</em>
+            <ItalicGlyph />
           </button>
           <button
             type="button"
-            className={`w95-wp-tool w95-wp-tool--text${fmtState.underline ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
+            className={`w95-wp-tool${fmtState.underline ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
             title={t('wordpad.underline')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => execCmd('underline')}
           >
-            <u>U</u>
+            <UnderlineGlyph />
           </button>
 
           <div
@@ -627,11 +640,11 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
           >
             <button
               type="button"
-              className="w95-wp-tool w95-wp-tool--color w95-bevel-out"
+              className={`w95-wp-tool${colorMenuOpen ? ' w95-wp-tool--active' : ' w95-bevel-out'}`}
               title={t('wordpad.color')}
               onClick={() => setColorMenuOpen((o) => !o)}
             >
-              <span style={{ borderBottom: `3px solid ${textColor}` }}>A</span>
+              <ColorGlyph />
             </button>
             {colorMenuOpen ? (
               <div className="w95-wp-color-menu w95-window-frame">
@@ -639,7 +652,7 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
                   <button
                     key={hex}
                     type="button"
-                    className="w95-wp-color-swatch"
+                    className={`w95-wp-color-swatch${textColor === hex ? ' w95-wp-color-swatch--active' : ''}`}
                     style={{ background: hex }}
                     aria-label={hex}
                     onMouseDown={(e) => e.preventDefault()}

@@ -28,17 +28,23 @@
   outline: none;
 }
 
-.w95-wp-tool--text {
-  font-family: "Times New Roman", Georgia, serif;
-  font-size: 12px;
+.w95-wp-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-.w95-wp-tool--color span {
-  font-family: Arial, Helvetica, sans-serif;
-  font-weight: bold;
-  font-size: 11px;
-  line-height: 1;
-  padding: 0 1px;
+.w95-wp-icon--std {
+  background-image: url('/wordpad/standard.png');
+  background-size: 272px 16px;
+}
+
+.w95-wp-icon--fmt {
+  background-image: url('/wordpad/format.png');
+  background-size: 128px 16px;
 }
 
 .w95-wp-tool--active,
@@ -95,6 +101,11 @@
   border: 1px solid var(--w95-dark);
   padding: 0;
   cursor: default;
+}
+
+.w95-wp-color-swatch--active {
+  outline: 1px solid var(--w95-highlight);
+  outline-offset: -2px;
 }
 
 .w95-wp-ruler {

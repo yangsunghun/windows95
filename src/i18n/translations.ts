@@ -106,9 +106,9 @@ export const TRANSLATIONS = {
     'app.msdos.title': 'MS-DOS Prompt',
     'app.solitaire.title': 'Solitaire',
     'app.ie.title': 'Internet Explorer',
-    'app.ie.desktop': 'The Internet',
+    'app.ie.desktop': 'Internet Explorer',
 
-    // Internet Explorer 3.0
+    // Internet Explorer 4.0
     'ie.menu.open': 'Open Location...',
     'ie.menu.saveAs': 'Save Source to My Documents',
     'ie.menu.copyUrl': 'Copy Address',
@@ -139,8 +139,8 @@ export const TRANSLATIONS = {
     'ie.links': 'Links',
     'ie.go': 'Go',
     'ie.link.start': 'Start Page',
-    'ie.link.yahoo': 'Yahoo! 96',
-    'ie.link.kornet': 'KORNET 96',
+    'ie.link.yahoo': 'Yahoo! 97',
+    'ie.link.kornet': 'KORNET 97',
     'ie.link.geocities': 'GeoCities',
     'ie.link.guestbook': 'Guestbook',
     'ie.link.downloads': 'Downloads',
@@ -166,7 +166,7 @@ export const TRANSLATIONS = {
     'ie.savedToFs': 'Saved "{name}" to C:\\My Documents.',
     'ie.about.title': 'About Internet Explorer',
     'ie.about.message':
-      'Microsoft Internet Explorer 3.0 (Retro Offline Edition)\nBrowse classic 1996 websites, sign the Guestbook, or explore C:\\ files.',
+      'Microsoft Internet Explorer 4.0 (Retro Offline Edition)\nBrowse classic 1997 websites, sign the Guestbook, or explore C:\\ files.',
 
     // MS-DOS Prompt
     'msdos.fontSize': 'Font Size',
@@ -686,9 +686,9 @@ export const TRANSLATIONS = {
     'app.msdos.title': 'MS-DOS 프롬프트',
     'app.solitaire.title': '카드놀이',
     'app.ie.title': 'Internet Explorer',
-    'app.ie.desktop': '인터넷',
+    'app.ie.desktop': 'Internet Explorer',
 
-    // Internet Explorer 3.0
+    // Internet Explorer 4.0
     'ie.menu.open': '열기(O)...',
     'ie.menu.saveAs': '내 문서에 소스 저장(S)',
     'ie.menu.copyUrl': '주소 복사(C)',
@@ -719,8 +719,8 @@ export const TRANSLATIONS = {
     'ie.links': '연결',
     'ie.go': '이동',
     'ie.link.start': '시작 페이지',
-    'ie.link.yahoo': 'Yahoo! 96',
-    'ie.link.kornet': '코넷 96',
+    'ie.link.yahoo': 'Yahoo! 97',
+    'ie.link.kornet': '코넷 97',
     'ie.link.geocities': '지오시티즈',
     'ie.link.guestbook': '방명록',
     'ie.link.downloads': '자료실',
@@ -746,7 +746,7 @@ export const TRANSLATIONS = {
     'ie.savedToFs': '"{name}" 파일이 C:\\My Documents에 저장되었습니다.',
     'ie.about.title': 'Internet Explorer 정보',
     'ie.about.message':
-      'Microsoft Internet Explorer 3.0 (레트로 오프라인 에디션)\n1996년 클래식 웹사이트, 방명록, 자료실 및 C:\\ 로컬 파일 탐색을 지원합니다.',
+      'Microsoft Internet Explorer 4.0 (레트로 오프라인 에디션)\n1997년 클래식 웹사이트, 방명록, 자료실 및 C:\\ 로컬 파일 탐색을 지원합니다.',
 
     // MS-DOS Prompt
     'msdos.fontSize': '글꼴 크기',

@@ -229,7 +229,7 @@ export function ViewSourceDialog({
   )
 }
 
-/** Authentic Windows 95 / IE 4.0 About Dialog (matching classic 4.72.3110.8 layout). */
+/** Authentic Windows 95 / IE 4.01 About Dialog (November 1997 4.72.2106.8 layout). */
 export function AboutIeDialog({ onClose }: { onClose: () => void }) {
   const { locale, t } = useI18n()
   const isKo = locale === 'ko'
@@ -267,9 +267,9 @@ export function AboutIeDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="w95-ie-about-meta">
-          <div>{isKo ? '버전 4.72.3110.8' : 'Version: 4.72.3110.8'}</div>
+          <div>{isKo ? '버전 4.72.2106.8' : 'Version: 4.72.2106.8'}</div>
           <div>{isKo ? '암호화 수준: 40-bit' : 'Cipher Strength: 40-bit'}</div>
-          <div>{isKo ? '업데이트 버전: ;SP1a;' : 'Update Versions: ;SP1a;'}</div>
+          <div>{isKo ? '업데이트 버전: 4.01' : 'Update Versions: 4.01'}</div>
           <div className="w95-ie-about-pid">
             {isKo ? '제품 ID: 71929-932-2000023-12347' : 'Product ID: 71929-932-2000023-12347'}
           </div>

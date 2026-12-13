@@ -77,24 +77,24 @@ const SEARCH_INDEX: readonly SearchablePage[] = [
   },
   {
     url: SEARCH_URL,
-    titleEn: 'Yahoo! - 1996 Web Directory & Search',
-    titleKo: 'Yahoo! - 1996 웹 디렉토리 및 검색',
-    descEn: 'Browse the World Wide Web by category or search curated 1996 sites.',
-    descKo: '카테고리별 웹 디렉토리 및 1996년 웹사이트 검색 엔진.',
+    titleEn: 'Yahoo! - 1997 Web Directory & Search',
+    titleKo: 'Yahoo! - 1997 웹 디렉토리 및 검색',
+    descEn: 'Browse the World Wide Web by category or search curated 1997 sites.',
+    descKo: '카테고리별 웹 디렉토리 및 1997년 웹사이트 검색 엔진.',
     keywords: 'yahoo search directory web portal 야후 검색 디렉토리',
   },
   {
     url: KOREA_URL,
-    titleEn: 'KORNET 96 - Korea Internet Guide',
-    titleKo: '코넷(KORNET) 96 - 대한민국 인터넷 안내',
+    titleEn: 'KORNET 97 - Korea Internet Guide',
+    titleKo: '코넷(KORNET) 97 - 대한민국 인터넷 안내',
     descEn: 'Korean internet portal, PC communications (Hitel, Chollian, Nownuri), and web guide.',
-    descKo: '1996년 대한민국 인터넷 안내, 하이텔·천리안·나우누리 소식 및 인기 홈페이지.',
+    descKo: '1997년 대한민국 인터넷 안내, 하이텔·천리안·나우누리 소식 및 인기 홈페이지.',
     keywords: 'korea kornet hitel chollian nownuri 한국 코넷 하이텔 천리안 나우누리 pc통신',
   },
   {
     url: GEOCITIES_URL,
-    titleEn: "GeoCities SiliconValley 9595 - Cyber Home '96",
-    titleKo: "지오시티즈(GeoCities) 9595 - 사이버 홈 '96",
+    titleEn: "GeoCities SiliconValley 9595 - Cyber Home '97",
+    titleKo: "지오시티즈(GeoCities) 9595 - 사이버 홈 '97",
     descEn: 'Classic 90s personal homepage with starry background, Win95 games, and WebRing.',
     descKo: '별빛 배경, 90년대 감성 개인 홈페이지, Win95 게임 바로가기 및 웹링.',
     keywords: 'geocities personal homepage cyber midi games minesweeper solitaire 지오시티즈 홈페이지 게임 지뢰찾기 카드놀이',
@@ -103,8 +103,8 @@ const SEARCH_INDEX: readonly SearchablePage[] = [
     url: GUESTBOOK_URL,
     titleEn: 'Retro Guestbook - Sign My Guestbook!',
     titleKo: '추억의 방명록 - 발자국을 남겨주세요!',
-    descEn: 'Leave a message in the 1996 guestbook (saved to localStorage).',
-    descKo: '1996년 감성 방명록에 글을 남기고 다른 방문객의 인사를 확인하세요.',
+    descEn: 'Leave a message in the 1997 guestbook (saved to localStorage).',
+    descKo: '1997년 감성 방명록에 글을 남기고 다른 방문객의 인사를 확인하세요.',
     keywords: 'guestbook sign message visitors 방명록 글쓰기 인사',
   },
   {
@@ -117,11 +117,11 @@ const SEARCH_INDEX: readonly SearchablePage[] = [
   },
   {
     url: NEWS_URL,
-    titleEn: 'CNN Interactive - 1996 Technology & World Headlines',
-    titleKo: 'CNN 1996 - 테크놀로지 & 세계 주요 뉴스',
-    descEn: 'Breaking news from 1996: IE 3.0 release, Pentium 133MHz, Deep Blue, and 56K modems.',
-    descKo: '1996년 주요 IT 뉴스: IE 3.0 출시, 펜티엄 133MHz, 딥블루, 56K 모뎀 소식.',
-    keywords: 'cnn news 1996 tech pentium modem olympics deep blue 뉴스 기술 펜티엄 모뎀',
+    titleEn: 'CNN Interactive - 1997 Technology & World Headlines',
+    titleKo: 'CNN 1997 - 테크놀로지 & 세계 주요 뉴스',
+    descEn: 'Breaking news from 1997: IE 4.0 release, Pentium MMX, Deep Blue, and 56K modems.',
+    descKo: '1997년 주요 IT 뉴스: IE 4.0 출시, 펜티엄 MMX, 딥블루 승리, 56K 모뎀 소식.',
+    keywords: 'cnn news 1997 tech pentium mmx modem deep blue 뉴스 기술 펜티엄 모뎀',
   },
   {
     url: LOCAL_ROOT_URL,
@@ -153,7 +153,7 @@ const SHAREWARE_FILES: readonly DownloadItem[] = [
     descEn: 'Essential keyboard tricks for the brand-new Start Menu and Taskbar.',
     descKo: '시작 메뉴, 창 전환, 작업 표시줄을 200% 활용하는 핵심 단축키 정리.',
     contentEn: `==================================================
-  WINDOWS 95 POWER USER TIPS (1996 Edition)
+  WINDOWS 95 POWER USER TIPS (1997 Edition)
 ==================================================
 * Ctrl+Esc      : Open the Start Menu anywhere
 * Alt+Tab       : Switch between open windows
@@ -161,10 +161,10 @@ const SHAREWARE_FILES: readonly DownloadItem[] = [
 * F2            : Rename selected file or new Solitaire deal
 * Right-Click   : Context menus work everywhere in Win95!
 
-Downloaded via Microsoft Internet Explorer 3.0
+Downloaded via Microsoft Internet Explorer 4.0
 `,
     contentKo: `==================================================
-  Windows 95 파워유저 핵심 팁 (1996년판)
+  Windows 95 파워유저 핵심 팁 (1997년판)
 ==================================================
 * Ctrl+Esc      : 언제 어디서나 시작 메뉴 열기
 * Alt+Tab       : 열려 있는 창 빠르게 전환하기
@@ -172,7 +172,7 @@ Downloaded via Microsoft Internet Explorer 3.0
 * F2            : 파일 이름 바꾸기 / 카드놀이 새 게임
 * 바탕화면 우클릭: 디스플레이 등록 정보 및 새 폴더 만들기
 
-Microsoft Internet Explorer 3.0 자료실에서 다운로드됨
+Microsoft Internet Explorer 4.0 자료실에서 다운로드됨
 `,
   },
   {
@@ -181,13 +181,13 @@ Microsoft Internet Explorer 3.0 자료실에서 다운로드됨
     titleEn: 'HTML 3.2 Homepage Starter Guide',
     titleKo: '나만의 HTML 3.2 홈페이지 만들기 입문',
     descEn: 'Learn <TABLE>, <BLINK>, <MARQUEE>, and <HR> tags to build your GeoCities page!',
-    descKo: '<TABLE>, <MARQUEE>, <HR> 태그로 1996년 감성 홈페이지를 만드는 기초 가이드.',
+    descKo: '<TABLE>, <MARQUEE>, <HR> 태그로 1997년 감성 홈페이지를 만드는 기초 가이드.',
     contentEn: `<html>
-<head><title>My First 1996 Homepage</title></head>
+<head><title>My First 1997 Homepage</title></head>
 <body bgcolor="#C0C0C0" text="#000000" link="#0000FF" vlink="#800080">
   <center>
     <h1>Welcome to My Cyber Home!</h1>
-    <marquee>Best viewed with Internet Explorer 3.0 at 800x600!</marquee>
+    <marquee>Best viewed with Internet Explorer 4.0 at 800x600!</marquee>
     <hr>
     <p>Sign my <a href="guestbook.htm">Guestbook</a>!</p>
   </center>
@@ -195,11 +195,11 @@ Microsoft Internet Explorer 3.0 자료실에서 다운로드됨
 </html>
 `,
     contentKo: `<html>
-<head><title>나의 첫 1996 홈페이지</title></head>
+<head><title>나의 첫 1997 홈페이지</title></head>
 <body bgcolor="#C0C0C0" text="#000000" link="#0000FF" vlink="#800080">
   <center>
     <h1>사이버 홈에 오신 것을 환영합니다!</h1>
-    <marquee>본 홈페이지는 IE 3.0 (800x600)에 최적화되어 있습니다.</marquee>
+    <marquee>본 홈페이지는 IE 4.0 (800x600)에 최적화되어 있습니다.</marquee>
     <hr>
     <p>가시기 전에 <a href="guestbook.htm">방명록</a>에 인사 남겨주세요!</p>
   </center>
@@ -243,7 +243,6 @@ const FUTURE_SITES = [
   'google.',
   'youtube.',
   'naver.',
-  'daum.',
   'facebook.',
   'instagram.',
   'twitter.',
@@ -312,7 +311,7 @@ function GuestbookView({ ctx }: { ctx: RetroPageContext }) {
     <div className="w95-ie-page w95-ie-page--classic">
       <div className="w95-ie-center">
         <h1 className="w95-ie-h1-serif">
-          {isKo ? '★ 사이버 홈 방명록 (1996) ★' : '★ Sign My 1996 Guestbook! ★'}
+          {isKo ? '★ 사이버 홈 방명록 (1997) ★' : '★ Sign My 1997 Guestbook! ★'}
         </h1>
         <p className="w95-ie-small">
           <RetroLink href={GEOCITIES_URL} ctx={ctx}>
@@ -426,7 +425,7 @@ function DownloadsView({ ctx }: { ctx: RetroPageContext }) {
       <p>
         {isKo
           ? '아래 파일을 클릭하면 가상 하드디스크(C:\\My Documents)에 즉시 저장되며 메모장으로 열어볼 수 있습니다.'
-          : 'Click Download below to save classic 1996 text guides straight to C:\\My Documents in your Virtual File System.'}
+          : 'Click Download below to save classic 1997 text guides straight to C:\\My Documents in your Virtual File System.'}
       </p>
 
       <table className="w95-ie-table w95-ie-table--bordered">
@@ -606,7 +605,7 @@ function LocalFsView({ ctx }: { ctx: RetroPageContext }) {
   )
 }
 
-/** Renders the resolved 1996 retro web page or local Virtual FS index inside IE 3.0. */
+/** Renders the resolved 1997 retro web page or local Virtual FS index inside IE 4.0. */
 export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
   const isKo = ctx.locale === 'ko'
   const rawUrl = ctx.url
@@ -640,34 +639,34 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
             </div>
             <div className="w95-ie-ms-sub">
               {isKo
-                ? '월드 와이드 웹(WWW)에 오신 것을 환영합니다! (IE 3.0 한글판)'
-                : 'Where do you want to go today? (Internet Explorer 3.0)'}
+                ? '월드 와이드 웹(WWW)에 오신 것을 환영합니다! (IE 4.0 한글판)'
+                : 'Where do you want to go today? (Internet Explorer 4.0)'}
             </div>
           </div>
         </div>
 
         <div className="w95-ie-ms-searchbox">
-          <strong>{isKo ? '웹 검색 (Yahoo! 96):' : 'Search the Web (Yahoo! 96):'}</strong>
+          <strong>{isKo ? '웹 검색 (Yahoo! 97):' : 'Search the Web (Yahoo! 97):'}</strong>
           <QuickSearchForm ctx={ctx} buttonLabel={isKo ? '검색' : 'Search'} />
         </div>
 
         <div className="w95-ie-two-col">
           <div className="w95-ie-box">
             <h2 className="w95-ie-box__title">
-              {isKo ? '추천 레트로 사이트 (1996)' : "Best of the Web '96"}
+              {isKo ? '추천 레트로 사이트 (1997)' : "Best of the Web '97"}
             </h2>
             <ul className="w95-ie-list">
               <li>
                 <RetroLink href={SEARCH_URL} ctx={ctx}>
                   <strong>Yahoo!</strong>
                 </RetroLink>{' '}
-                — {isKo ? '전 세계 웹 디렉토리 및 검색 엔진' : 'The original 1996 Web directory & search'}
+                — {isKo ? '전 세계 웹 디렉토리 및 검색 엔진' : 'The original 1997 Web directory & search'}
               </li>
               <li>
                 <RetroLink href={KOREA_URL} ctx={ctx}>
-                  <strong>{isKo ? '코넷(KORNET) 96' : 'KORNET 96 (Korea Portal)'}</strong>
+                  <strong>{isKo ? '코넷(KORNET) 97' : 'KORNET 97 (Korea Portal)'}</strong>
                 </RetroLink>{' '}
-                — {isKo ? '대한민국 인터넷 안내 및 PC통신 소식' : '1996 Korean web guide & dial-up bulletin'}
+                — {isKo ? '대한민국 인터넷 안내 및 PC통신 소식' : '1997 Korean web guide & dial-up bulletin'}
               </li>
               <li>
                 <RetroLink href={GEOCITIES_URL} ctx={ctx}>
@@ -685,13 +684,13 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 <RetroLink href={DOWNLOADS_URL} ctx={ctx}>
                   <strong>DOWNLOAD.COM (Win95)</strong>
                 </RetroLink>{' '}
-                — {isKo ? 'C:\\My Documents로 자료 직접 다운로드' : 'Download 1996 guides to C:\\My Documents'}
+                — {isKo ? 'C:\\My Documents로 자료 직접 다운로드' : 'Download 1997 guides to C:\\My Documents'}
               </li>
               <li>
                 <RetroLink href={NEWS_URL} ctx={ctx}>
-                  <strong>CNN Interactive 1996</strong>
+                  <strong>CNN Interactive 1997</strong>
                 </RetroLink>{' '}
-                — {isKo ? '펜티엄 133MHz·56K 모뎀·딥블루 특집' : '1996 Tech & World headlines'}
+                — {isKo ? '펜티엄 MMX·56K 모뎀·딥블루 특집' : '1997 Tech & World headlines'}
               </li>
             </ul>
           </div>
@@ -723,7 +722,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
 
         <hr className="w95-ie-hr" />
         <div className="w95-ie-footer-badges">
-          <span className="w95-ie-badge">Best viewed with IE 3.0</span>
+          <span className="w95-ie-badge">Best viewed with IE 4.0</span>
           <span className="w95-ie-badge">800×600 Enhanced</span>
           <span className="w95-ie-badge">28.8 kbps Ready</span>
         </div>
@@ -788,8 +787,8 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
             {matches.length === 0 ? (
               <p>
                 {isKo
-                  ? '일치하는 1996년 웹사이트를 찾지 못했습니다. "게임", "자료실", "코넷", "방명록", "뉴스" 등으로 검색해 보세요.'
-                  : 'No matching 1996 sites found. Try searching for "games", "download", "korea", "guestbook", or "news".'}
+                  ? '일치하는 1997년 웹사이트를 찾지 못했습니다. "게임", "자료실", "코넷", "방명록", "뉴스" 등으로 검색해 보세요.'
+                  : 'No matching 1997 sites found. Try searching for "games", "download", "korea", "guestbook", or "news".'}
               </p>
             ) : (
               <ul className="w95-ie-list">
@@ -817,7 +816,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 <RetroLink href={NEWS_URL} ctx={ctx}>
                   <strong>{isKo ? '뉴스와 미디어 (News)' : 'News and Media'}</strong>
                 </RetroLink>
-                <div className="w95-ie-small">CNN 1996, Tech Headlines, Olympics</div>
+                <div className="w95-ie-small">CNN 1997, Tech Headlines, Deep Blue</div>
               </li>
               <li>
                 <RetroLink href={DOWNLOADS_URL} ctx={ctx}>
@@ -843,7 +842,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 <RetroLink href={KOREA_URL} ctx={ctx}>
                   <strong>{isKo ? '지역별 - 대한민국 (Regional: Korea)' : 'Regional — Korea'}</strong>
                 </RetroLink>
-                <div className="w95-ie-small">KORNET 96, Hitel, Chollian, Nownuri</div>
+                <div className="w95-ie-small">KORNET 97, Hitel, Chollian, Nownuri</div>
               </li>
               <li>
                 <RetroLink href={GUESTBOOK_URL} ctx={ctx}>
@@ -868,13 +867,13 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
     return (
       <div className="w95-ie-page w95-ie-page--kornet">
         <div className="w95-ie-kornet-head">
-          <div className="w95-ie-kornet-logo">KORNET 96</div>
+          <div className="w95-ie-kornet-logo">KORNET 97</div>
           <div>
-            <strong>{isKo ? '대한민국 인터넷 종합 안내소' : 'Korea Internet Information Portal (1996)'}</strong>
+            <strong>{isKo ? '대한민국 인터넷 종합 안내소' : 'Korea Internet Information Portal (1997)'}</strong>
             <div className="w95-ie-small">
               {isKo
-                ? '한국통신 코넷 · 01410 / 28.8K PPP 접속 지원'
-                : 'Korea Telecom KORNET · 28.8K PPP Dial-up Ready'}
+                ? '한국통신 코넷 · 01410 / 33.6K PPP 접속 지원'
+                : 'Korea Telecom KORNET · 33.6K PPP Dial-up Ready'}
             </div>
           </div>
         </div>
@@ -887,7 +886,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
               <th style={{ width: '28%' }}>{isKo ? '웹 디렉토리' : 'Web Guide'}</th>
               <td>
                 <RetroLink href={SEARCH_URL} ctx={ctx}>
-                  Yahoo! 96
+                  Yahoo! 97
                 </RetroLink>
                 {' · '}
                 <RetroLink href={HOME_URL} ctx={ctx}>
@@ -895,7 +894,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 </RetroLink>
                 {' · '}
                 <RetroLink href={NEWS_URL} ctx={ctx}>
-                  CNN 1996
+                  CNN 1997
                 </RetroLink>
               </td>
             </tr>
@@ -903,7 +902,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
               <th>{isKo ? '개인 홈페이지 / 방명록' : 'Homepages'}</th>
               <td>
                 <RetroLink href={GEOCITIES_URL} ctx={ctx}>
-                  {isKo ? '사이버 홈 9595 (인기!)' : "Cyber Home '96 (Hot!)"}
+                  {isKo ? '사이버 홈 9595 (인기!)' : "Cyber Home '97 (Hot!)"}
                 </RetroLink>
                 {' · '}
                 <RetroLink href={GUESTBOOK_URL} ctx={ctx}>
@@ -933,8 +932,8 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
         <div className="w95-ie-notice-box">
           <strong>{isKo ? '[공지] ' : '[Notice] '}</strong>
           {isKo
-            ? '본 사이트는 640×480 이상 해상도와 Internet Explorer 3.0 한글판에 최적화되어 있습니다. 모뎀 전화요금에 유의하세요!'
-            : 'Optimized for 640×480+ resolution and Internet Explorer 3.0. Watch your dial-up phone bill!'}
+            ? '본 사이트는 640×480 이상 해상도와 Internet Explorer 4.0 한글판에 최적화되어 있습니다. 모뎀 전화요금에 유의하세요!'
+            : 'Optimized for 640×480+ resolution and Internet Explorer 4.0. Watch your dial-up phone bill!'}
         </div>
       </div>
     )
@@ -945,13 +944,13 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
       <div className="w95-ie-page w95-ie-page--geocities">
         <div className="w95-ie-center">
           <div className="w95-ie-geo-title">
-            {isKo ? '★~ 사이버 홈 1996에 오신 걸 환영합니다! ~★' : "~*~ Welcome to Alex's Cyber Home '96 ~*~"}
+            {isKo ? '★~ 사이버 홈 1997에 오신 걸 환영합니다! ~★' : "~*~ Welcome to Alex's Cyber Home '97 ~*~"}
           </div>
           <div className="w95-ie-marquee-track">
             <div className="w95-ie-marquee-text">
               {isKo
                 ? '★★★ 안녕하세요! 여기는 GeoCities SiliconValley 9595번지입니다! 가시기 전에 방명록에 꼭 인사 남겨주세요~ ★★★'
-                : '★★★ Welcome to GeoCities SiliconValley #9595! Best viewed in Internet Explorer 3.0 at 800x600! Don’t forget to sign my Guestbook! ★★★'}
+                : '★★★ Welcome to GeoCities SiliconValley #9595! Best viewed in Internet Explorer 4.0 at 800x600! Don’t forget to sign my Guestbook! ★★★'}
             </div>
           </div>
           <div className="w95-ie-rainbow-hr" />
@@ -1025,12 +1024,12 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
               </li>
               <li>
                 <RetroLink href={KOREA_URL} ctx={ctx} className="w95-ie-link--neon">
-                  {isKo ? '▶ 코넷 96 포털로 이동' : '▶ KORNET 96 Portal'}
+                  {isKo ? '▶ 코넷 97 포털로 이동' : '▶ KORNET 97 Portal'}
                 </RetroLink>
               </li>
               <li>
                 <RetroLink href={SEARCH_URL} ctx={ctx} className="w95-ie-link--neon">
-                  {isKo ? '▶ Yahoo! 96에서 검색' : '▶ Search on Yahoo! 96'}
+                  {isKo ? '▶ Yahoo! 97에서 검색' : '▶ Search on Yahoo! 97'}
                 </RetroLink>
               </li>
             </ul>
@@ -1074,46 +1073,46 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
       <div className="w95-ie-page w95-ie-page--white">
         <div className="w95-ie-cnn-bar">
           <span className="w95-ie-cnn-logo">CNN</span>
-          <span>INTERACTIVE — {isKo ? '1996년 11월호' : 'November 1996 Edition'}</span>
+          <span>INTERACTIVE — {isKo ? '1997년 11월호' : 'November 1997 Edition'}</span>
         </div>
         <div className="w95-ie-two-col">
           <div>
             <h1 className="w95-ie-h1-serif">
               {isKo
-                ? 'Internet Explorer 3.0 출시, 웹 브라우저 전쟁 본격화'
-                : 'Internet Explorer 3.0 Debuts as Browser Wars Heat Up'}
+                ? 'Internet Explorer 4.0 출시, 웹 브라우저 전쟁 본격화'
+                : 'Internet Explorer 4.0 Debuts as Browser Wars Heat Up'}
             </h1>
             <p>
               {isKo
-                ? '마이크로소프트가 Windows 95용 Internet Explorer 3.0을 무료 배포하며 Netscape Navigator 3.0과 정면 승부에 나섰습니다. 새로운 스타일시트(CSS)와 향상된 테이블 렌더링이 주목받고 있습니다.'
-                : 'Microsoft has released Internet Explorer 3.0 free for Windows 95 users, introducing Cascading Style Sheets (CSS), sharper toolbar buttons, and faster table rendering over 28.8 kbps dial-up lines.'}
+                ? '마이크로소프트가 Windows 95용 Internet Explorer 4.0을 무료 배포하며 Netscape Communicator 4.0과 정면 승부에 나섰습니다. 새로운 툴바 디자인, Active Desktop과 향상된 DHTML 렌더링이 주목받고 있습니다.'
+                : 'Microsoft has released Internet Explorer 4.0 free for Windows 95 users, introducing a redesigned toolbar, Active Desktop, and DHTML support to rival Netscape Communicator 4.0.'}
             </p>
             <hr className="w95-ie-hr" />
             <h2 className="w95-ie-h2">
               {isKo
-                ? '차세대 56K 모뎀 규격 곧 등장할까?'
-                : '56K Modems Promising Twice the Speed of 28.8K'}
+                ? '56K 모뎀 본격 보급, 인터넷 속도 두 배로'
+                : '56K Modems Bringing Twice the Speed of 28.8K'}
             </h2>
             <p className="w95-ie-small">
               {isKo
-                ? '현재 표준인 28.8kbps·33.6kbps 전화선 모뎀의 한계를 넘어 최대 56kbps 다운로드 속도를 구현하는 신기술이 발표되어 PC통신·인터넷 이용자들의 기대를 모으고 있습니다.'
-                : 'Hardware makers are racing to bring 56 kbps analog modems to home PCs, promising faster image downloads without requiring pricey ISDN lines.'}
+                ? '기존 28.8kbps·33.6kbps 전화선 모뎀의 한계를 넘어 최대 56kbps 다운로드 속도를 구현하는 신형 모뎀이 본격 출시되며 PC통신·인터넷 이용자들의 기대를 모으고 있습니다.'
+                : 'Hardware makers are shipping 56 kbps analog modems to home PCs, delivering faster image downloads without requiring pricey ISDN lines.'}
             </p>
           </div>
           <div className="w95-ie-box">
-            <h2 className="w95-ie-box__title">{isKo ? '1996 주요 단신' : 'In Brief — 1996'}</h2>
+            <h2 className="w95-ie-box__title">{isKo ? '1997 주요 단신' : 'In Brief — 1997'}</h2>
             <ul className="w95-ie-list w95-ie-small">
               <li>
-                <strong>Pentium 133MHz & 16MB EDO RAM</strong>:{' '}
-                {isKo ? 'Windows 95 멀티태스킹에 최적의 사양으로 평가' : 'The dream setup for smooth Windows 95 multitasking.'}
+                <strong>Pentium MMX 200MHz & 32MB RAM</strong>:{' '}
+                {isKo ? 'Windows 95 멀티미디어와 IE 4.0에 최적의 사양으로 평가' : 'The dream setup for smooth Windows 95 multimedia and IE 4.0.'}
               </li>
               <li>
-                <strong>Deep Blue vs. Kasparov</strong>:{' '}
-                {isKo ? 'IBM 체스 슈퍼컴퓨터, 세계 챔피언 상대로 역사적 1승 기록' : 'IBM chess supercomputer claims its first game against the world champion.'}
+                <strong>Deep Blue Defeats Kasparov</strong>:{' '}
+                {isKo ? 'IBM 체스 슈퍼컴퓨터, 1997년 5월 세계 챔피언 상대로 역사적 승리 기록' : 'IBM chess supercomputer defeats the world champion in May 1997.'}
               </li>
               <li>
-                <strong>CD-ROM 8배속 시대</strong>:{' '}
-                {isKo ? '멀티미디어 백과사전과 게임이 플로피에서 CD로 완전 전환' : '8x CD-ROM drives replace stacks of 3.5-inch floppy disks.'}
+                <strong>CD-ROM 16배속 시대</strong>:{' '}
+                {isKo ? '멀티미디어 백과사전과 게임이 플로피에서 CD로 완전 전환' : '16x CD-ROM drives replace stacks of 3.5-inch floppy disks.'}
               </li>
             </ul>
             <hr className="w95-ie-hr" />
@@ -1138,17 +1137,17 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
       </div>
       <p>
         {isKo
-          ? `현재 요청하신 주소(${rawUrl})에 연결할 수 없습니다. 오프라인 레트로 웹 모드에서는 내장된 1996년 사이트와 로컬 파일(file:///C:/)을 탐색할 수 있습니다.`
-          : `The page you are looking for (${rawUrl}) is currently unavailable. In Offline Retro Web mode, you can browse the built-in 1996 sites and local Virtual FS files.`}
+          ? `현재 요청하신 주소(${rawUrl})에 연결할 수 없습니다. 오프라인 레트로 웹 모드에서는 내장된 1997년 사이트와 로컬 파일(file:///C:/)을 탐색할 수 있습니다.`
+          : `The page you are looking for (${rawUrl}) is currently unavailable. In Offline Retro Web mode, you can browse the built-in 1997 sites and local Virtual FS files.`}
       </p>
 
       {isFutureSite && (
         <div className="w95-ie-notice-box">
-          <strong>{isKo ? '⏰ 지금은 1996년입니다!' : '⏰ Hey, it is still 1996!'}</strong>
+          <strong>{isKo ? '⏰ 지금은 1997년입니다!' : '⏰ Hey, it is still 1997!'}</strong>
           <br />
           {isKo
-            ? '입력하신 웹사이트는 아직 이 세상에 발명되지 않았습니다. 대신 Yahoo! 96 디렉토리를 이용해 보세요!'
-            : "That website hasn't even been invented yet in 1996! Try browsing Yahoo! 96 instead."}
+            ? '입력하신 웹사이트는 아직 이 세상에 발명되지 않았습니다. 대신 Yahoo! 97 디렉토리를 이용해 보세요!'
+            : "That website hasn't even been invented yet in 1997! Try browsing Yahoo! 97 instead."}
         </div>
       )}
 
@@ -1164,12 +1163,12 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
         </li>
         <li>
           <RetroLink href={SEARCH_URL} ctx={ctx}>
-            {SEARCH_URL} (Yahoo! 96)
+            {SEARCH_URL} (Yahoo! 97)
           </RetroLink>
         </li>
         <li>
           <RetroLink href={KOREA_URL} ctx={ctx}>
-            {KOREA_URL} ({isKo ? '코넷 96' : 'KORNET 96'})
+            {KOREA_URL} ({isKo ? '코넷 97' : 'KORNET 97'})
           </RetroLink>
         </li>
         <li>
