@@ -10,6 +10,7 @@ import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { pulseBusy } from '../../lib/busy-cursor'
 import { loadFlowerBoxSettings, saveFlowerBoxSettings } from '../../lib/flower-box-webgl'
+import { loadMazeSettings, saveMazeSettings } from '../../lib/maze-3d-webgl'
 import { PATTERN_OPTIONS, PATTERN_ROW_MASKS } from '../../theme/desktop-patterns'
 import {
   applyDisplaySettingsToDocument,
@@ -30,6 +31,7 @@ import { CrtPreview } from './crt-preview'
 import { PATTERN_LABEL_KEYS, WALLPAPER_LABEL_KEYS } from './display-labels'
 import { DisplaySettingsTab } from './display-settings-tab'
 import { FlowerBoxSettingsDialog } from './flower-box-settings-dialog'
+import { MazeSettingsDialog } from './maze-settings-dialog'
 import { PatternEditorDialog } from './pattern-editor-dialog'
 
 type TabId = 'background' | 'screensaver' | 'appearance' | 'settings'
@@ -52,6 +54,7 @@ const SAVER_LABEL_KEYS: Record<ScreensaverId, TranslationKey> = {
   marquee: 'display.saver.marquee',
   'pipes-3d': 'display.saver.pipes3d',
   'flower-box': 'display.saver.flowerBox',
+  'maze-3d': 'display.saver.maze3d',
 }
 
 function timeoutParts(
@@ -104,6 +107,7 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   }
   const [patternEditorOpen, setPatternEditorOpen] = useState(false)
   const [flowerBoxSetupOpen, setFlowerBoxSetupOpen] = useState(false)
+  const [mazeSetupOpen, setMazeSetupOpen] = useState(false)
   const [saverRevision, setSaverRevision] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -280,6 +284,18 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
               }}
             />
           )}
+          {mazeSetupOpen && (
+            <MazeSettingsDialog
+              open={mazeSetupOpen}
+              initial={loadMazeSettings()}
+              onCancel={() => setMazeSetupOpen(false)}
+              onSave={(next) => {
+                saveMazeSettings(next)
+                setMazeSetupOpen(false)
+                setSaverRevision((n) => n + 1)
+              }}
+            />
+          )}
         </>
       }
     >
@@ -379,8 +395,11 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
                 onChange={(screensaver) => setDraft((prev) => ({ ...prev, screensaver }))}
               />
               <Win95Button
-                disabled={draft.screensaver !== 'flower-box'}
-                onClick={() => setFlowerBoxSetupOpen(true)}
+                disabled={draft.screensaver !== 'flower-box' && draft.screensaver !== 'maze-3d'}
+                onClick={() => {
+                  if (draft.screensaver === 'flower-box') setFlowerBoxSetupOpen(true)
+                  else if (draft.screensaver === 'maze-3d') setMazeSetupOpen(true)
+                }}
               >
                 {t('display.settings')}
               </Win95Button>

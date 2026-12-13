@@ -1,5 +1,6 @@
 import type { ScreensaverId } from '../theme/display-settings'
 import { runFlowerBoxWebGL } from './flower-box-webgl'
+import { runMaze3DWebGL } from './maze-3d-webgl'
 import { runPipes3DWebGL } from './pipes-3d-webgl'
 
 type ActiveSaverId = Exclude<ScreensaverId, 'none'>
@@ -417,6 +418,10 @@ export function runScreensaverCanvas(
 
   if (saverId === 'flower-box') {
     return runFlowerBoxWebGL(canvas, isMini)
+  }
+
+  if (saverId === 'maze-3d') {
+    return runMaze3DWebGL(canvas, isMini)
   }
 
   const ctx = canvas.getContext('2d')

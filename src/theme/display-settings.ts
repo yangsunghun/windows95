@@ -33,6 +33,7 @@ export type ScreensaverId =
   | 'marquee'
   | 'pipes-3d'
   | 'flower-box'
+  | 'maze-3d'
 
 export type FontSizeSetting = 'small' | 'large'
 
@@ -157,6 +158,7 @@ const VALID_SCREENSAVERS = new Set<ScreensaverId>([
   'marquee',
   'pipes-3d',
   'flower-box',
+  'maze-3d',
 ])
 
 export function loadDisplaySettings(): DisplaySettings {
@@ -304,6 +306,7 @@ export const SCREENSAVER_OPTIONS: readonly ScreensaverId[] = [
   'marquee',
   'pipes-3d',
   'flower-box',
+  'maze-3d',
 ]
 
 export const SCREENSAVER_TIMEOUT_OPTIONS = [10, 30, 60, 120, 300] as const

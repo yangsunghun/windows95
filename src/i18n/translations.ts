@@ -322,6 +322,16 @@ export const TRANSLATIONS = {
     'display.flowerBox.options': 'Animation',
     'display.flowerBox.spin': 'Spin',
     'display.flowerBox.bloom': 'Bloom',
+    'display.saver.maze3d': '3D Maze',
+    'display.maze.title': '3D Maze Setup',
+    'display.maze.textures': 'Maze Textures',
+    'display.maze.wallStyleLabel': 'Wall Surface:',
+    'display.maze.wall.brick': 'Red Brick (Default)',
+    'display.maze.wall.wood': 'Wood Panels',
+    'display.maze.wall.tile': 'Ceiling Tile',
+    'display.maze.options': 'Options',
+    'display.maze.showMap': 'Enable Maze Overlay Map',
+    'display.maze.lighting': 'Corridor Depth Shading',
 
     // Welcome App
     'welcome.heading': 'Welcome to',
@@ -1037,6 +1047,16 @@ export const TRANSLATIONS = {
     'display.flowerBox.options': '애니메이션',
     'display.flowerBox.spin': '회전',
     'display.flowerBox.bloom': '꽃 모양 변형',
+    'display.saver.maze3d': '3차원 미로',
+    'display.maze.title': '3차원 미로 설정',
+    'display.maze.textures': '미로 질감',
+    'display.maze.wallStyleLabel': '벽 표면(W):',
+    'display.maze.wall.brick': '붉은 벽돌 (기본값)',
+    'display.maze.wall.wood': '나무 무늬',
+    'display.maze.wall.tile': '천장 타일',
+    'display.maze.options': '옵션',
+    'display.maze.showMap': '미로 지도 오버레이 표시(O)',
+    'display.maze.lighting': '복도 원근 음영 사용(L)',
 
     // Welcome App
     'welcome.heading': '를 시작합니다.',
