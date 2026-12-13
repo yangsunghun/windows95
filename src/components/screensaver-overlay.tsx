@@ -167,13 +167,18 @@ export function ScreensaverOverlay({ saverId, onDismiss }: Props) {
     }
   }, [saverId])
 
+  useEffect(() => {
+    const handleKeyDown = () => onDismiss()
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => window.removeEventListener('keydown', handleKeyDown, true)
+  }, [onDismiss])
+
   return (
     <div
       className="w95-screensaver"
       role="presentation"
       onMouseMove={onDismiss}
       onMouseDown={onDismiss}
-      onKeyDown={onDismiss}
       onClick={onDismiss}
       tabIndex={-1}
     >

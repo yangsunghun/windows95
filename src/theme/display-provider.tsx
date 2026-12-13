@@ -19,10 +19,21 @@ export function DisplayProvider({ children }: Props) {
   const [screensaverActive, setScreensaverActive] = useState(false)
   const [screensaverPreview, setScreensaverPreview] = useState<ScreensaverId | null>(null)
   const lastActivityRef = useRef(0)
+  const saverShownAtRef = useRef(0)
+  const screensaverActiveRef = useRef(false)
+  const screensaverPreviewRef = useRef<ScreensaverId | null>(null)
 
   useEffect(() => {
     lastActivityRef.current = Date.now()
   }, [])
+
+  useEffect(() => {
+    screensaverActiveRef.current = screensaverActive
+  }, [screensaverActive])
+
+  useEffect(() => {
+    screensaverPreviewRef.current = screensaverPreview
+  }, [screensaverPreview])
 
   useEffect(() => {
     applyDisplaySettingsToDocument(settings)
@@ -30,23 +41,34 @@ export function DisplayProvider({ children }: Props) {
   }, [settings])
 
   const commitSettings = useCallback((next: DisplaySettings) => {
+    lastActivityRef.current = Date.now()
     setSettings(next)
   }, [])
 
   const notifyUserActivity = useCallback(() => {
-    lastActivityRef.current = Date.now()
-    if (screensaverActive) setScreensaverActive(false)
-    if (screensaverPreview) setScreensaverPreview(null)
-  }, [screensaverActive, screensaverPreview])
+    const now = Date.now()
+    lastActivityRef.current = now
+    if (screensaverPreviewRef.current && now - saverShownAtRef.current < 400) {
+      return
+    }
+    if (screensaverActiveRef.current) setScreensaverActive(false)
+    if (screensaverPreviewRef.current) setScreensaverPreview(null)
+  }, [])
 
   const dismissScreensaver = useCallback(() => {
+    const now = Date.now()
+    if (screensaverPreviewRef.current && now - saverShownAtRef.current < 400) {
+      return
+    }
     setScreensaverActive(false)
     setScreensaverPreview(null)
-    lastActivityRef.current = Date.now()
+    lastActivityRef.current = now
   }, [])
 
   const previewScreensaver = useCallback((id: ScreensaverId) => {
     if (id === 'none') return
+    saverShownAtRef.current = Date.now()
+    lastActivityRef.current = Date.now()
     setScreensaverPreview(id)
   }, [])
 
@@ -54,20 +76,19 @@ export function DisplayProvider({ children }: Props) {
     if (!sessionActive) return
     if (settings.screensaver === 'none') return
 
+    lastActivityRef.current = Date.now()
+
     const tick = window.setInterval(() => {
-      if (screensaverPreview) return
-      if (lastActivityRef.current === 0) {
-        lastActivityRef.current = Date.now()
-        return
-      }
+      if (screensaverPreviewRef.current || screensaverActiveRef.current) return
       const idleMs = Date.now() - lastActivityRef.current
       if (idleMs >= settings.screensaverTimeoutSec * 1000) {
+        saverShownAtRef.current = Date.now()
         setScreensaverActive(true)
       }
     }, 1000)
 
     return () => window.clearInterval(tick)
-  }, [sessionActive, settings.screensaver, settings.screensaverTimeoutSec, screensaverPreview])
+  }, [sessionActive, settings.screensaver, settings.screensaverTimeoutSec])
 
   const activeSaver = screensaverPreview ?? (screensaverActive ? settings.screensaver : null)
 

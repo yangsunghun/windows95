@@ -139,13 +139,18 @@ function App() {
   useEffect(() => {
     if (powerState !== 'running') return
     const mark = () => notifyUserActivity()
-    window.addEventListener('pointerdown', mark)
-    window.addEventListener('keydown', mark)
-    window.addEventListener('wheel', mark)
+    const opts: AddEventListenerOptions = { capture: true, passive: true }
+    window.addEventListener('pointerdown', mark, opts)
+    window.addEventListener('pointermove', mark, opts)
+    window.addEventListener('keydown', mark, opts)
+    window.addEventListener('wheel', mark, opts)
+    window.addEventListener('touchstart', mark, opts)
     return () => {
-      window.removeEventListener('pointerdown', mark)
-      window.removeEventListener('keydown', mark)
-      window.removeEventListener('wheel', mark)
+      window.removeEventListener('pointerdown', mark, true)
+      window.removeEventListener('pointermove', mark, true)
+      window.removeEventListener('keydown', mark, true)
+      window.removeEventListener('wheel', mark, true)
+      window.removeEventListener('touchstart', mark, true)
     }
   }, [notifyUserActivity, powerState])
 
