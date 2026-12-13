@@ -10,6 +10,7 @@ import {
   KOREA_URL,
   LOCAL_ROOT_URL,
   NEWS_URL,
+  OFFLINE_URL,
   SEARCH_URL,
   type GuestbookEntry,
 } from './ie-storage'
@@ -613,6 +614,146 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
 
   if (lower === 'about:blank') {
     return <div className="w95-ie-page w95-ie-page--white" />
+  }
+
+  if (lower === OFFLINE_URL) {
+    return (
+      <div
+        className="w95-ie-page w95-ie-page--white"
+        style={{ maxWidth: 460, padding: '24px 20px', fontSize: 12, lineHeight: 1.5 }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            marginBottom: 16,
+          }}
+        >
+          <svg
+            width="26"
+            height="32"
+            viewBox="0 0 26 32"
+            aria-hidden="true"
+            style={{ flexShrink: 0 }}
+          >
+            <polygon points="1,1 18,1 25,8 25,31 1,31" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+            <polygon points="18,1 18,8 25,8" fill="#c0c0c0" stroke="#000000" strokeWidth="1" />
+            <rect x="11" y="9" width="4" height="4" fill="#0000ff" />
+            <rect x="9" y="15" width="6" height="2" fill="#0000ff" />
+            <rect x="11" y="17" width="4" height="8" fill="#0000ff" />
+            <rect x="9" y="25" width="8" height="2" fill="#0000ff" />
+          </svg>
+          <h1
+            className="w95-ie-h1"
+            style={{
+              fontSize: 17,
+              fontWeight: 400,
+              margin: 0,
+              color: '#000000',
+              fontFamily: 'Verdana, Arial, Gulim, sans-serif',
+            }}
+          >
+            {isKo ? '페이지를 표시할 수 없습니다.' : 'The page cannot be displayed'}
+          </h1>
+        </div>
+
+        <p style={{ margin: '0 0 12px' }}>
+          {isKo
+            ? '찾고 있는 페이지가 현재 사용할 수 없습니다. 웹 사이트에 기술적인 문제가 발생했거나 브라우저 설정을 조정해야 합니다.'
+            : 'The page you are looking for is currently unavailable. The Web site might be experiencing technical difficulties, or you may need to adjust your browser settings.'}
+        </p>
+
+        <hr className="w95-ie-hr" />
+
+        <p style={{ margin: '12px 0 6px' }}>
+          {isKo ? '다음을 시도하십시오:' : 'Please try the following:'}
+        </p>
+        <ul className="w95-ie-list" style={{ margin: '0 0 14px', paddingLeft: 22 }}>
+          <li>
+            <a
+              href="#refresh"
+              className="w95-ie-link"
+              style={{ color: '#ff0000' }}
+              onClick={(e) => {
+                e.preventDefault()
+                ctx.navigate(OFFLINE_URL)
+              }}
+            >
+              {isKo ? '새로 고침' : 'Refresh'}
+            </a>
+            {isKo
+              ? ' 단추를 클릭하거나 나중에 다시 시도하십시오.'
+              : ' button, or try again later.'}
+          </li>
+          <li>
+            {isKo
+              ? '주소 표시줄에 입력한 페이지 주소가 올바른지 확인하십시오.'
+              : 'If you typed the page address in the Address bar, make sure that it is spelled correctly.'}
+          </li>
+          <li>
+            {isKo ? (
+              <>
+                연결 설정을 확인하려면 <strong>도구</strong> 메뉴에서{' '}
+                <strong>인터넷 옵션</strong>을 클릭하십시오. <strong>연결</strong> 탭에서{' '}
+                <strong>설정</strong>을 클릭하십시오. 설정이 LAN(로컬 영역 네트워크) 관리자 또는
+                ISP(인터넷 서비스 공급자)에서 제공한 설정과 일치해야 합니다.
+              </>
+            ) : (
+              <>
+                To check your connection settings, click the <strong>Tools</strong> menu, and then
+                click <strong>Internet Options</strong>. On the <strong>Connections</strong> tab,
+                click <strong>Settings</strong>. The settings should match those provided by your
+                local area network (LAN) administrator or Internet service provider (ISP).
+              </>
+            )}
+          </li>
+          <li>
+            {isKo ? (
+              <>
+                오프라인 레트로 웹 페이지(
+                <RetroLink href={HOME_URL} ctx={ctx}>
+                  Windows 95 시작 페이지
+                </RetroLink>
+                ,{' '}
+                <RetroLink href={SEARCH_URL} ctx={ctx}>
+                  Yahoo! 97
+                </RetroLink>
+                ,{' '}
+                <RetroLink href={KOREA_URL} ctx={ctx}>
+                  코넷 97
+                </RetroLink>
+                )로 이동하려면 링크를 클릭하십시오.
+              </>
+            ) : (
+              <>
+                To browse built-in offline retro pages, click{' '}
+                <RetroLink href={HOME_URL} ctx={ctx}>
+                  Windows 95 Start Page
+                </RetroLink>
+                ,{' '}
+                <RetroLink href={SEARCH_URL} ctx={ctx}>
+                  Yahoo! 97
+                </RetroLink>
+                , or{' '}
+                <RetroLink href={KOREA_URL} ctx={ctx}>
+                  KORNET 97
+                </RetroLink>
+                .
+              </>
+            )}
+          </li>
+        </ul>
+
+        <p style={{ margin: '18px 0 0', color: '#000000' }}>
+          {isKo
+            ? '서버를 찾을 수 없거나 DNS 오류입니다'
+            : 'Cannot find server or DNS Error'}
+          <br />
+          Internet Explorer
+        </p>
+      </div>
+    )
   }
 
   if (lower.startsWith('file:///')) {

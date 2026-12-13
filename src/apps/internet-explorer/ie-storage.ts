@@ -12,6 +12,7 @@ export type GuestbookEntry = {
   date: string
 }
 
+export const OFFLINE_URL = 'about:offline'
 export const HOME_URL = 'http://home.microsoft.com/welcome.htm'
 export const SEARCH_URL = 'http://www.yahoo.com/'
 export const KOREA_URL = 'http://www.kornet.nm.kr/'
@@ -179,6 +180,13 @@ export function getRetroPageMeta(rawUrl: string, locale: 'en' | 'ko'): RetroPage
     return {
       title: 'about:blank',
       sourceHtml: '<html><head><title>about:blank</title></head><body></body></html>',
+    }
+  }
+  if (lower === OFFLINE_URL) {
+    const title = isKo ? '페이지를 표시할 수 없습니다' : 'Cannot find server'
+    return {
+      title,
+      sourceHtml: `<html><head><title>${title}</title></head><body><h1>${title}</h1><p>${isKo ? '인터넷 연결이 되지 않았습니다.' : 'You are not connected to the Internet.'}</p></body></html>`,
     }
   }
   if (lower.startsWith('file:///')) {

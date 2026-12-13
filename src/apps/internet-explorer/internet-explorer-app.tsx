@@ -35,6 +35,7 @@ import {
   LOCAL_ROOT_URL,
   NEWS_URL,
   normalizeIeUrl,
+  OFFLINE_URL,
   saveFavorites,
   saveGuestbook,
   SEARCH_URL,
@@ -67,15 +68,15 @@ export function InternetExplorerApp({
   const { locale, t } = useI18n()
   const { nodes: fsNodes, createFile } = useFs()
 
-  const [history, setHistory] = useState<string[]>([HOME_URL])
+  const [history, setHistory] = useState<string[]>([OFFLINE_URL])
   const [historyIdx, setHistoryIdx] = useState(0)
-  const currentUrl = history[historyIdx] ?? HOME_URL
+  const currentUrl = history[historyIdx] ?? OFFLINE_URL
 
-  const [addressInput, setAddressInput] = useState(HOME_URL)
+  const [addressInput, setAddressInput] = useState(OFFLINE_URL)
   const [addressMenuOpen, setAddressMenuOpen] = useState(false)
   const [navDropOpen, setNavDropOpen] = useState<'back' | 'forward' | null>(null)
   const [visitedUrls, setVisitedUrls] = useState<Set<string>>(
-    () => new Set([HOME_URL.toLowerCase()]),
+    () => new Set([OFFLINE_URL.toLowerCase()]),
   )
 
   const [loading, setLoading] = useState(false)
