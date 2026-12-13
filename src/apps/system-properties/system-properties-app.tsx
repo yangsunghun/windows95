@@ -68,7 +68,7 @@ export function SystemPropertiesApp({ close }: AppWindowProps) {
             <div className="w95-sys-block">
               <div className="w95-sys-heading">{t('system.systemHeading')}</div>
               <div className="w95-sys-line">Microsoft Windows 95</div>
-              <div className="w95-sys-line">4.00.950 B (React Edition)</div>
+              <div className="w95-sys-line">4.00.950 B</div>
             </div>
 
             <div className="w95-sys-block">

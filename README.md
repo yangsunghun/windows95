@@ -7,16 +7,14 @@ Vite + React로 **Windows 95** 바탕화면을 웹에 올린 프로젝트입니�
 
 ## 구조
 
-- `public/fonts`, `public/icons` — 형제 폴더 `../windows95`에서 복사한 MS Sans Serif·아이콘
-- `public/wallpapers/*.bmp` — Windows 95 설치 미디어 배경 비트맵 전체 세트(Clouds·Forest·Bubbles 등; © Microsoft)
-- `src/styles/win95.css` — Win95 비주얼
-- `src/components/` — `win95-window`, `win95-button`, `win95-alert`, `start-menu`, `desktop-icon`
-- `src/hooks/use-window-manager.ts` — 다중 창(`windowId`), Z-order, 최소화·최대화, 동적 타이틀 관리
-- `src/fs/` — 가상 파일 시스템 코어 (`w95.fs.v1`, `useFs()` · Phase 3.2+ 앱 연동 예정)
-- `src/apps/` — 모듈형 앱 구조
-  - `types.ts` — `AppModule`, `AppWindowProps`, `defineApp`
-  - `registry.ts` — `APP_MODULES`에 모듈을 등록하면 `AppId`, `DESKTOP_APPS`, `START_MENU_APPS` 자동 파생
-  - `<app-id>/` — 각 앱의 UI 컴포넌트와 모듈 정의 (`welcome`, `computer`, `recycle`, `notepad`, `help`, `control-panel`)
+- `public/fonts` — MS Sans Serif, Limgul12, `HBIOS-SYS` 도스 한글 비트맵 폰트
+- `public/icons`, `public/cursors`, `public/sounds`, `public/wallpapers` — Windows 95 정품 리소스 추출 아이콘·커서·WAV 사운드 구성표(`Windows Default`, `Utopia`, `Musica`, `Robotz`, `Jungle`)·배경 비트맵
+- `public/solitaire`, `public/minesweeper`, `public/paint`, `public/wordpad`, `public/ie`, `public/mouse`, `public/system` — 정품 바이너리에서 추출한 앱 스프라이트 및 비트맵
+- `src/styles/` — 순수 CSS Win95 셸·컨트롤·앱별 스타일
+- `src/components/` — `win95-window`, `win95-button`, `win95-alert`, `win95-file-dialog`, `start-menu`, `desktop-icon`, `boot-screen`, `power-screen`, `screensaver-overlay` 등
+- `src/hooks/use-window-manager.ts` — 다중 창(`windowId`), Z-order 컴팩션, 최소화·최대화, 동적 타이틀 및 종료 시 세션 초기화
+- `src/fs/` — 가상 파일 시스템 코어 (`w95.fs.v1`, `useFs()`) — 탐색기·휴지통·메모장·워드패드·그림판·찾기·MS-DOS·IE·PC통신 PDS 전면 연동
+- `src/apps/` — 모듈형 앱 구조 (`types.ts`, `registry.ts` + 20개 내장 앱 + DOS 내장 `pc-comm` 이야기 7.3 터미널)
 
 ## 새 앱 모듈 추가하기
 

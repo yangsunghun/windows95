@@ -7,7 +7,7 @@ export const TRANSLATIONS = {
     'shell.shutDownMenu': 'Shut Down...',
     'shell.shutDownTitle': 'Shut Down Windows',
     'shell.shutDownMessage': "It's now safe to turn off your computer.",
-    'shell.pageTitle': 'Windows 95 React',
+    'shell.pageTitle': 'Windows 95',
 
     // Start Menu
     'start.programs': 'Programs',
@@ -72,8 +72,8 @@ export const TRANSLATIONS = {
     'notepad.findPlaceholder': 'Find what:',
     'notepad.findButton': 'Find Next',
     'notepad.notFound': "Cannot find '{text}'.",
-    'notepad.aboutMessage': 'Notepad for Windows 95 React.\nA classic plain-text editor.',
-    'minesweeper.aboutMessage': 'Minesweeper for Windows 95 React.\nLeft-click to reveal, right-click to flag.',
+    'notepad.aboutMessage': 'Notepad for Windows 95.\nA classic plain-text editor.',
+    'minesweeper.aboutMessage': 'Minesweeper for Windows 95.\nLeft-click to reveal, right-click to flag.',
 
     // Statusbar
     'status.objects': '{count} object(s)',
@@ -508,7 +508,7 @@ export const TRANSLATIONS = {
     'calc.standard': 'Standard',
     'calc.scientific': 'Scientific',
     'calc.about': 'About Calculator',
-    'calc.aboutMessage': 'Calculator for Windows 95 React.\nSupports standard arithmetic, memory keys, and keyboard input.',
+    'calc.aboutMessage': 'Calculator for Windows 95.\nSupports standard arithmetic, memory keys, and keyboard input.',
     'calc.errDivZero': 'Cannot divide by zero.',
     'calc.errInvalid': 'Invalid input for function.',
 
@@ -523,7 +523,7 @@ export const TRANSLATIONS = {
     'paint.invertColors': 'Invert Colors',
     'paint.clearImage': 'Clear Image',
     'paint.about': 'About Paint',
-    'paint.aboutMessage': 'Paint for Windows 95 React.\nLeft-click uses foreground color, right-click uses background color.',
+    'paint.aboutMessage': 'Paint for Windows 95.\nLeft-click uses foreground color, right-click uses background color.',
     'paint.swapColors': 'Swap foreground / background colors',
     'paint.statusHelp': 'For Help, click Help Topics on the Help Menu.',
 
@@ -544,7 +544,7 @@ export const TRANSLATIONS = {
     'wordpad.alignRight': 'Align Right',
     'wordpad.bulletStyle': 'Bullet Style',
     'wordpad.about': 'About WordPad',
-    'wordpad.aboutMessage': 'WordPad for Windows 95 React.\nRich text word processor with fonts, alignment, and bullets.',
+    'wordpad.aboutMessage': 'WordPad for Windows 95.\nRich text word processor with fonts, alignment, and bullets.',
     'wordpad.statusHelp': 'For Help, press F1',
 
     // Desktop Context Menu
@@ -591,7 +591,7 @@ export const TRANSLATIONS = {
     'shell.shutDownMenu': '시스템 종료(U)...',
     'shell.shutDownTitle': 'Windows 종료',
     'shell.shutDownMessage': '이제 컴퓨터 전원을 끄셔도 됩니다.',
-    'shell.pageTitle': 'Windows 95 React (한국어)',
+    'shell.pageTitle': 'Windows 95',
 
     // Start Menu
     'start.programs': '프로그램(P)',
@@ -656,8 +656,8 @@ export const TRANSLATIONS = {
     'notepad.findPlaceholder': '찾을 내용:',
     'notepad.findButton': '다음 찾기',
     'notepad.notFound': "'{text}'을(를) 찾을 수 없습니다.",
-    'notepad.aboutMessage': 'Windows 95 React 메모장\n클래식 텍스트 편집기입니다.',
-    'minesweeper.aboutMessage': 'Windows 95 React 지뢰 찾기\n좌클릭으로 열기, 우클릭으로 깃발을 표시합니다.',
+    'notepad.aboutMessage': 'Windows 95 메모장\n클래식 텍스트 편집기입니다.',
+    'minesweeper.aboutMessage': 'Windows 95 지뢰 찾기\n좌클릭으로 열기, 우클릭으로 깃발을 표시합니다.',
 
     // Statusbar
     'status.objects': '{count}개 개체',
@@ -1092,7 +1092,7 @@ export const TRANSLATIONS = {
     'calc.standard': '일반용(T)',
     'calc.scientific': '공학용(S)',
     'calc.about': '계산기 정보(A)',
-    'calc.aboutMessage': 'Windows 95 React 계산기\n사칙연산, 메모리(MC/MR/MS/M+) 및 키보드 입력을 지원합니다.',
+    'calc.aboutMessage': 'Windows 95 계산기\n사칙연산, 메모리(MC/MR/MS/M+) 및 키보드 입력을 지원합니다.',
     'calc.errDivZero': '0으로 나눌 수 없습니다.',
     'calc.errInvalid': '잘못된 함수 입력입니다.',
 
@@ -1107,7 +1107,7 @@ export const TRANSLATIONS = {
     'paint.invertColors': '색 반전(I)',
     'paint.clearImage': '이미지 지우기(C)',
     'paint.about': '그림판 정보(A)',
-    'paint.aboutMessage': 'Windows 95 React 그림판\n좌클릭은 전경색, 우클릭은 배경색으로 그립니다.',
+    'paint.aboutMessage': 'Windows 95 그림판\n좌클릭은 전경색, 우클릭은 배경색으로 그립니다.',
     'paint.swapColors': '전경색 / 배경색 바꾸기',
     'paint.statusHelp': '도움말을 보려면 [도움말] 메뉴의 [도움말 항목]을 클릭하십시오.',
 
@@ -1128,7 +1128,7 @@ export const TRANSLATIONS = {
     'wordpad.alignRight': '오른쪽 맞춤',
     'wordpad.bulletStyle': '글머리 기호',
     'wordpad.about': '워드패드 정보(A)',
-    'wordpad.aboutMessage': 'Windows 95 React 워드패드\n글꼴, 크기, 정렬, 글머리 기호를 지원하는 문서 편집기입니다.',
+    'wordpad.aboutMessage': 'Windows 95 워드패드\n글꼴, 크기, 정렬, 글머리 기호를 지원하는 문서 편집기입니다.',
     'wordpad.statusHelp': '도움말을 보려면 F1 키를 누르십시오.',
 
     // Desktop Context Menu

@@ -488,7 +488,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 2px 8px;
+  padding: 2px 18px 2px 8px;
   background: #00aaaa;
   color: #000000;
   border-top: 1px solid #55ffff;
@@ -496,6 +496,10 @@
   line-height: 1.15;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.w95-dos-full--pcc .w95-pcc-dos-status {
+  padding-right: 8px;
 }
 
 .w95-pcc-dos-status__led {

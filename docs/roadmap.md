@@ -1,6 +1,6 @@
 # Windows 95 React 고도화 마스터 로드맵
 
-현재 프로젝트(`d:\mydev\pub\windows95-react`)의 순수 CSS + React + TypeScript 아키텍처를 유지하면서, **정품 Windows 95(한국어/영어)** 수준의 완성도로 끌어올리기 위한 단계별 설계 문서입니다.
+현재 프로젝트(`d:\React\windows95`)의 순수 CSS + React + TypeScript 아키텍처를 유지하면서, **정품 Windows 95(한국어/영어)** 수준의 완성도로 끌어올리기 위한 단계별 설계 및 완료 기록 문서입니다.
 
 ---
 
@@ -22,8 +22,8 @@
 | **Phase 2** | 디스플레이 등록 정보 | 배경·패턴, 화면 배색 테마, Canvas 화면 보호기 + CRT 미리보기 | ✅ 완료 |
 | **Phase 3** | 가상 파일 시스템 (Virtual FS) | `C:\` 탐색, 휴지통, 공용 열기/저장 대화상자, 메모장·워드패드·그림판·찾기 연동 | ✅ 완료 |
 | **Phase 4** | 지뢰찾기 고도화 & 제어판 완성 | 최고 기록, 사용자 지정, Chord 3×3 눌림, 마우스·소리·시스템 제어판 | ✅ 완료 |
-| **Phase 5** | 클래식 앱 확장 | MS-DOS 프롬프트(`command.com`), 카드놀이(Solitaire), 레트로 PC통신/브라우저 | 대 |
-| **Phase 6** | 품질 점검 & 최종 폴리싱 | 한/영 레이아웃 점검, 반응형/경계 클램핑, 빌드·린트·브라우저 검증 | 소 |
+| **Phase 5** | 클래식 앱 확장 | MS-DOS 프롬프트(`command.com`), 카드놀이(Solitaire), IE 4.01(1997), DOS 내장 PC통신(이야기 7.3) | ✅ 완료 |
+| **Phase 6** | 품질 점검 & 최종 폴리싱 | 정품 Win95 리소스 고증(아이콘·비트맵·WAV·HBIOS 폰트), 린트·빌드 0오류 검증 | ✅ 완료 |
 
 ---
 
@@ -180,38 +180,41 @@ OS의 기본 손맛과 시그니처 연출을 완성하는 단계입니다. 다�
 Windows 95의 추억을 완성하는 킬러 앱들을 추가합니다.
 
 ### 5.1 MS-DOS 프롬프트 (`src/apps/msdos/`) ✅
-- **특징**: Phase 3 가상 FS와 100% 연동, 한국어 모드에서는 `LimgulMono12` 비트맵 고정폭 폰트 사용
+- **특징**: Phase 3 가상 FS와 100% 연동, 정통 16px 도스 한글 비트맵 폰트(`HBIOS-SYS`) 적용 (창 모드 및 전체화면 MS-DOS 모드 공통)
 - **지원 명령어**:
-  - 파일/디렉터리: `dir`, `cd`, `md`/`mkdir`, `rd`, `type`, `del`, `ren`, `tree`
+  - 파일/디렉터리: `dir`, `cd`, `md`/`mkdir`, `rd`, `type`, `del`, `ren`, `copy`, `tree`
   - 시스템/유틸: `cls`, `ver`, `date`, `time`, `echo`, `help`, `color`, `exit`
-  - 앱 실행 연동: `notepad <file>`, `wordpad`, `mspaint`, `calc`, `winmine`
+  - 앱 실행 연동: `notepad <file>`, `wordpad`, `mspaint`, `calc`, `winmine`, `sol`, `iexplore`, `explorer`, `control`
+  - **PC통신 접속(이야기 7.3)**: `hitel`/`01410`, `chollian`/`01420`, `nownuri`/`01440`, `iyagi`, `bbs`, `atdt 01410`
 - **편의 기능**: 명령어 히스토리(`↑`/`↓`), `Tab` 자동완성, `Ctrl+C` 취소
 
 ### 5.2 카드놀이 — Solitaire (`src/apps/solitaire/`) ✅
 - **메뉴 위치**: `시작 → 프로그램 → 게임 → 카드놀이` (`startMenuGroup: 'games'`)
 - **핵심 구현**:
   - `engine.ts`: 정통 클론다이크 룰(7열 태블로, 4개 파운데이션, 스톡/웨이스트, 1장/3장 뽑기, 점수 계산, 자동 완성)
-  - 픽셀아트 카드 덱 & Win95 클래식 카드 뒷면 선택(`게임 → 카드 뒷면...`)
+  - Windows 95 정품 `CARDS.DLL` 추출 카드 앞면 52장 및 클래식 카드 뒷면 선택(`게임 → 카드 뒷면...`)
   - 드래그 앤 드롭(단일 카드 + 스택 이동) 및 더블클릭 파운데이션 자동 이동
   - 승리 시 정품 **카드 폭포(Bouncing Cards)** Canvas 잔상 애니메이션
 
-### 5.3 레트로 인터넷 익스플로러 / PC통신 터미널 (택1 또는 둘 다)
-- **옵션 A — PC통신 터미널 (`하이텔 / 천리안` 감성)**:
-  - 파란 배경(`#000080`) + 흰색/노란색 `LimgulMono12` 80×24 터미널, 모뎀 접속음 시뮬레이션, 번호 입력 게시판 탐색(`1. 공지사항`, `2. 자유게시판`, `3. 자료실` 등)
-- **옵션 B — Internet Explorer 3.0**:
-  - 95년 스타일 내장 오프라인 레트로 웹페이지들(`welcome.htm`, `yahoo95`, `guestbook` 등) + 뒤로/앞으로/주소창/즐겨찾기 + 지구본 회전 애니메이션
+### 5.3 레트로 인터넷 익스플로러 & 도스 PC통신 터미널 ✅
+- **Internet Explorer 4.01 (`src/apps/internet-explorer/`)**:
+  - 1997년 시점 통일 내장 오프라인 레트로 웹페이지(`Microsoft Internet Start`, `Yahoo! 97`, `KORNET 97`, `GeoCities 9595`, `Retro Guestbook`, `DOWNLOAD.COM`, `CNN Interactive 97`) + 뒤로/앞으로/주소창/즐겨찾기/방문기록/소스 보기/가상 FS 다운로드
+  - 정품 `SHDOCVW.DLL` / `BROWSEUI.DLL` 툴바 스프라이트 및 회전 지구본(Throbber) 애니메이션
+- **한국 PC통신 터미널 — 도스용 `이야기 7.3` (`src/apps/pc-comm/`)**:
+  - MS-DOS 프롬프트 창 및 전체화면 MS-DOS 모드에서 `hitel` / `chollian` / `nownuri` / `01410` 등으로 직접 접속 (한국어 전용)
+  - 파란 배경(`#000080`) + `HBIOS-SYS` 16px ANSI 화면, Web Audio 33.6K 모뎀 접속음(건너뛰기/음소거), 번호·클릭 게시판 탐색(`공지사항`, `자유게시판`, `유머/이야기`, `공개자료실 PDS` ZMODEM 가상 FS 다운로드, `동호회 채팅방`, `방명록`)
 
 ---
 
-## Phase 6. 최종 품질 점검 체크리스트
+## Phase 6. 최종 품질 점검 체크리스트 ✅
 
 각 Phase 완료 시 및 전체 완료 시 아래 항목을 검증합니다.
 
-- [ ] **정적 검증**: `pnpm run lint` 및 `pnpm run build` 경고/오류 0건
-- [ ] **다국어 검증**: `지역 설정`에서 `English ↔ 한국어` 전환 시 모든 신규 창·메뉴·대화상자 텍스트 잘림/줄바꿈 깨짐 없음
-- [ ] **비트맵 픽셀 정합성**: 한국어 모드 `Limgul12` / `LimgulMono12`, 영어 모드 `MS Sans Serif` 및 SVG `crispEdges` 선명도 확인
-- [ ] **영속성 검증**: 새로고침 후 디스플레이 설정, 가상 FS 파일/휴지통, 지뢰찾기 최고 기록, 바탕화면 아이콘 위치 정상 복원
-- [ ] **브라우저 검증**: 각 Phase마다 실제 로컬 서버(`http://localhost:5174/`)에서 주요 시나리오 동작 및 스크린샷 확인
+- [x] **정적 검증**: `pnpm run lint` 및 `pnpm run build` 경고/오류 0건 (`src/app.tsx`, `src/apps/computer/computer-app.tsx` 포함 전체 클린)
+- [x] **정품 Win95 리소스 고증**: 시스템 아이콘 전체, `WINMINE.EXE`·`CARDS.DLL`·`MSPAINT.EXE`·`WORDPAD.EXE`·`MAIN.CPL`·`SYSDM.CPL` 비트맵, `Utopia`/`Musica`/`Robotz`/`Jungle` 정품 WAV 사운드 구성표 4종, `HBIOS-SYS` 도스 폰트, 반응형 부팅 구름 배경 적용
+- [x] **다국어 검증**: `지역 설정`에서 `English ↔ 한국어` 전환 시 창·메뉴·대화상자 정상 반영 (PC통신은 한국 서비스 고증에 따라 한국어 고정)
+- [x] **영속성 & 세션 정리**: 디스플레이·사운드·가상 FS·지뢰찾기 기록·PC통신 게시글 `localStorage` 복원 + 시스템 종료/재시작 시 열린 창 초기화
+- [x] **셸/UX 버그 수정**: 시작 메뉴 z-index 순서 보정, 바탕화면 클릭 시 활성 창 포커스 해제, 크기 조절 창 우측 하단 그립 표시, 저장 파일 재편집 유지
 
 ---
 

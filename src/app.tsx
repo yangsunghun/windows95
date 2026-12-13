@@ -61,7 +61,30 @@ function App() {
     arrangeByType,
     toggleAutoArrange,
   } = useDesktopIcons()
-  const workspaceEl = workspaceRef.current
+  const [workspaceSize, setWorkspaceSize] = useState(() => ({
+    width: window.innerWidth,
+    height: Math.max(200, window.innerHeight - 28),
+  }))
+
+  useEffect(() => {
+    const updateSize = () => {
+      const el = workspaceRef.current
+      setWorkspaceSize({
+        width: el?.clientWidth || window.innerWidth,
+        height: el?.clientHeight || Math.max(200, window.innerHeight - 28),
+      })
+    }
+    updateSize()
+    const el = workspaceRef.current
+    const observer = el && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null
+    if (el && observer) observer.observe(el)
+    window.addEventListener('resize', updateSize)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', updateSize)
+    }
+  }, [])
+
   const {
     desktopNodes,
     positions: fsIconPositions,
@@ -71,8 +94,8 @@ function App() {
     placeNode: placeFsNode,
   } = useDesktopFsIcons({
     occupied: Object.values(positions),
-    workspaceWidth: workspaceEl?.clientWidth || window.innerWidth,
-    workspaceHeight: workspaceEl?.clientHeight || Math.max(200, window.innerHeight - 28),
+    workspaceWidth: workspaceSize.width,
+    workspaceHeight: workspaceSize.height,
   })
   const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
   const workspaceBackgroundStyle = useMemo(

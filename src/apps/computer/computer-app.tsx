@@ -86,6 +86,8 @@ export function ComputerApp({
     y: number
   } | null>(null)
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
+  const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
 
   const clearDesktopDropHover = () => {
     clearFsDropHighlight()
@@ -259,9 +261,6 @@ export function ComputerApp({
     return () => win.removeAttribute('data-drop-folder')
   }, [folderId])
 
-  const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
-  const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
-
   useLayoutEffect(() => {
     const el = viewRef.current
     if (!el) return
@@ -272,35 +271,40 @@ export function ComputerApp({
     return () => observer.disconnect()
   }, [folderId, viewMode])
 
+  const resolvedPositions = useMemo<Record<string, IconPoint>>(() => {
+    if (!folderId || viewMode !== 'large') return {}
+    const width = viewWidth || 280
+    const ids = fsEntries.map((entry) => entry.id)
+    const slot = iconLayout[folderId] ?? { autoArrange: false, positions: {} }
+    const idSet = new Set(ids)
+    const kept: Record<string, IconPoint> = {}
+    for (const [id, point] of Object.entries(slot.positions)) {
+      if (idSet.has(id)) kept[id] = point
+    }
+    if (slot.autoArrange) {
+      return gridPositions(orderByPosition(ids, kept), width)
+    }
+    const positions: Record<string, IconPoint> = { ...kept }
+    const used = Object.values(positions)
+    for (const id of ids) {
+      if (!positions[id]) {
+        const point = nextFreePoint(used, width)
+        positions[id] = point
+        used.push(point)
+      }
+    }
+    return positions
+  }, [folderId, fsEntries, iconLayout, viewMode, viewWidth])
+
   useEffect(() => {
     if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
-    const ids = fsEntries.map((entry) => entry.id)
-    setIconLayout((prev) => {
-      const slot = prev[folderId] ?? { autoArrange: false, positions: {} }
-      const idSet = new Set(ids)
-      const kept: Record<string, IconPoint> = {}
-      for (const [id, point] of Object.entries(slot.positions)) {
-        if (idSet.has(id)) kept[id] = point
-      }
-      const positions = slot.autoArrange
-        ? gridPositions(orderByPosition(ids, kept), viewWidth)
-        : { ...kept }
-      if (!slot.autoArrange) {
-        const used = Object.values(positions)
-        for (const id of ids) {
-          if (!positions[id]) {
-            const point = nextFreePoint(used, viewWidth)
-            positions[id] = point
-            used.push(point)
-          }
-        }
-      }
-      if (prev[folderId] && sameIconPositions(slot.positions, positions)) return prev
-      const next = { ...prev, [folderId]: { autoArrange: slot.autoArrange, positions } }
-      saveIconLayout(next)
-      return next
+    const slot = iconLayout[folderId]
+    if (slot && sameIconPositions(slot.positions, resolvedPositions)) return
+    saveIconLayout({
+      ...iconLayout,
+      [folderId]: { autoArrange, positions: resolvedPositions },
     })
-  }, [folderId, fsEntries, viewMode, viewWidth, autoArrange])
+  }, [autoArrange, folderId, iconLayout, resolvedPositions, viewMode, viewWidth])
 
   const arrangeByName = useCallback(() => {
     if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
@@ -591,12 +595,11 @@ export function ComputerApp({
     if (viewMode !== 'large' || !folderId) {
       return <div className="w95-icon-grid">{fsEntries.map((node) => renderFsIcon(node))}</div>
     }
-    const stored = iconLayout[folderId]?.positions
-    const size = canvasSize(stored ?? {})
+    const size = canvasSize(resolvedPositions)
     return (
       <div ref={canvasRef} className="w95-folder-canvas" style={{ width: size.width, height: size.height }}>
         {fsEntries.map((node, index) => {
-          const point = stored?.[node.id] ?? gridPoint(index, viewWidth || 280)
+          const point = resolvedPositions[node.id] ?? gridPoint(index, viewWidth || 280)
           return renderFsIcon(node, { left: point.x, top: point.y })
         })}
       </div>
