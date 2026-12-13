@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
 import { useI18n } from '../../i18n/use-i18n'
+import { resolvePcCommCommand } from '../pc-comm/bbs-data'
 import type { AppWindowProps } from '../types'
 
 const COMMAND_ALIASES: Record<string, string> = {
@@ -94,6 +95,14 @@ export function RunApp({ close, openApp, openFsNode, installedApps }: AppWindowP
 
     if (normalized.startsWith('fs:')) {
       openFsNode(trimmed)
+      close()
+      return
+    }
+
+    const parts = normalized.split(/\s+/)
+    const pcCommService = resolvePcCommCommand(parts[0] ?? '', parts.slice(1))
+    if (pcCommService) {
+      openApp('msdos', { pcCommService })
       close()
       return
     }

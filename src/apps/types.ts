@@ -14,6 +14,7 @@ export type InstalledAppInfo = {
 export type AppLaunchParams = {
   fileId?: string
   folderId?: string
+  pcCommService?: 'hitel' | 'chollian' | 'nownuri'
 }
 
 export type OpenAppFn = (appId: string, params?: AppLaunchParams) => void

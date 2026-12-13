@@ -10,6 +10,8 @@ import { Win95Select, type Win95SelectOption } from '../../components/win95-sele
 import { FS_FOLDER_ID, formatPathLabel } from '../../fs'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
+import { getServiceById, type PcCommServiceId } from '../pc-comm/bbs-data'
+import { PcCommTerminal } from '../pc-comm/pc-comm-terminal'
 import type { AppWindowProps } from '../types'
 import {
   DEFAULT_DOS_COLORS,
@@ -27,7 +29,14 @@ const FONT_OPTIONS: readonly Win95SelectOption<FontSizeOption>[] = [
   { value: '24', label: '12 × 24' },
 ]
 
-export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
+export function MsDosApp({
+  close,
+  openApp,
+  openFsNode,
+  setTitle,
+  resize,
+  launchParams,
+}: AppWindowProps) {
   const { locale, t } = useI18n()
   const fs = useFs()
 
@@ -42,6 +51,9 @@ export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
   const [input, setInput] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [historyCursor, setHistoryCursor] = useState<number | null>(null)
+  const [activePcComm, setActivePcComm] = useState<PcCommServiceId | null>(
+    () => launchParams?.pcCommService ?? null,
+  )
   const [lines, setLines] = useState<string[]>(() => [
     'Microsoft(R) Windows 95',
     '   (C)Copyright Microsoft Corp 1981-1995.',
@@ -52,6 +64,16 @@ export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const promptPrefix = `${formatPathLabel(cwdId, fs.nodes)}>`
+
+  useEffect(() => {
+    if (activePcComm) {
+      const svc = getServiceById(activePcComm)
+      setTitle(`${svc.name} - 이야기 7.3 (MS-DOS)`)
+      resize(680, 480)
+    } else {
+      setTitle(t('app.msdos.title'))
+    }
+  }, [activePcComm, resize, setTitle, t])
 
   useEffect(() => {
     const el = screenRef.current
@@ -95,6 +117,10 @@ export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
     }
 
     setLines((prev) => [...prev, `${promptPrefix}${raw}`, ...result.output])
+
+    if (result.enterPcComm) {
+      setActivePcComm(result.enterPcComm)
+    }
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -159,6 +185,26 @@ export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
         focusInput()
       })
       .catch(() => {})
+  }
+
+  if (activePcComm) {
+    return (
+      <div className="w95-shell-app w95-dos-app">
+        <PcCommTerminal
+          initialService={activePcComm}
+          onServiceChange={(svcId) => {
+            const svc = getServiceById(svcId)
+            setTitle(`${svc.name} - 이야기 7.3 (MS-DOS)`)
+          }}
+          openFsNode={openFsNode}
+          onExit={(summary) => {
+            setActivePcComm(null)
+            setLines((prev) => [...prev, summary, ''])
+            window.setTimeout(() => focusInput(), 20)
+          }}
+        />
+      </div>
+    )
   }
 
   return (

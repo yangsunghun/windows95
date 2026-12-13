@@ -1,0 +1,527 @@
+/* ==========================================================================
+   Korean Retro PC통신 Terminal (DOS 이야기 7.3 — HiTEL / Chollian / Nownuri)
+   ========================================================================== */
+
+.w95-pcc-dos-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  background: #000080;
+  font-family: 'HBIOS-SYS', 'Fixedsys', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 1.25;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Classic DOS 이야기 top ANSI bar */
+.w95-pcc-dos-topbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  background: #00aaaa;
+  color: #000000;
+  border-bottom: 1px solid #55ffff;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.w95-pcc-dos-topbar__brand {
+  color: #000000;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.w95-pcc-dos-topbar__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.w95-pcc-dos-topbar__group--right {
+  margin-left: auto;
+}
+
+.w95-pcc-dos-key {
+  background: #000080;
+  color: #ffffff;
+  border: 1px solid #000050;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.15;
+  padding: 1px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.w95-pcc-dos-key:hover {
+  background: #ffff55;
+  color: #000000;
+}
+
+.w95-pcc-dos-key--active {
+  background: #ffff55;
+  color: #000000;
+}
+
+.w95-pcc-dos-key--exit {
+  background: #800000;
+  color: #ffff55;
+}
+
+.w95-pcc-dos-key--exit:hover {
+  background: #ff5555;
+  color: #ffffff;
+}
+
+/* Blue ANSI Terminal Viewport */
+.w95-pcc-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000080;
+  position: relative;
+  overflow: hidden;
+}
+
+.w95-pcc-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px;
+  background: #000080;
+  color: #e0e0e0;
+}
+
+.w95-pcc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.w95-pcc-section--chat {
+  height: 100%;
+  min-height: 220px;
+}
+
+.w95-pcc-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 8px;
+  background: #00aaaa;
+  color: #000000;
+  white-space: nowrap;
+  gap: 8px;
+}
+
+.w95-pcc-divider {
+  color: #55ffff;
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.w95-pcc-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.w95-pcc-ascii {
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.05;
+  overflow-x: auto;
+}
+
+.w95-pcc-c-white {
+  color: #ffffff;
+}
+
+.w95-pcc-c-yellow {
+  color: #ffff55;
+}
+
+.w95-pcc-c-cyan {
+  color: #55ffff;
+}
+
+.w95-pcc-c-green {
+  color: #55ff55;
+}
+
+.w95-pcc-c-silver {
+  color: #c0c0c0;
+}
+
+.w95-pcc-dial-log {
+  padding: 6px 4px;
+  min-height: 140px;
+}
+
+.w95-pcc-cursor {
+  display: inline-block;
+  color: #ffff55;
+  animation: w95-pcc-blink 0.85s steps(1) infinite;
+}
+
+@keyframes w95-pcc-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.w95-pcc-ansi-btn {
+  background: transparent;
+  border: 1px solid #55ffff;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  padding: 2px 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.w95-pcc-ansi-btn:hover {
+  background: #00aaaa;
+  color: #000000;
+}
+
+.w95-pcc-ansi-btn:hover span {
+  color: #000000;
+}
+
+.w95-pcc-ansi-btn--highlight {
+  border-color: #ffff55;
+  color: #ffff55;
+}
+
+.w95-pcc-actions-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Login & Write Forms */
+.w95-pcc-login-form,
+.w95-pcc-write-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.w95-pcc-login-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.w95-pcc-ansi-input {
+  background: #000050;
+  border: 1px solid #55ffff;
+  color: #ffff55;
+  font-family: inherit;
+  font-size: 16px;
+  padding: 2px 6px;
+  width: 180px;
+  outline: none;
+}
+
+.w95-pcc-ansi-input--wide {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.w95-pcc-ansi-textarea {
+  background: #000050;
+  border: 1px solid #55ffff;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  padding: 6px;
+  resize: vertical;
+  outline: none;
+}
+
+/* Main Menu Grid */
+.w95-pcc-welcome-box {
+  border: 1px solid #55ffff;
+  padding: 5px 8px;
+  background: #000068;
+}
+
+.w95-pcc-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.w95-pcc-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: #000068;
+  border: 1px solid #4060c0;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.w95-pcc-menu-item:hover {
+  background: #00aaaa;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.w95-pcc-menu-item:hover span {
+  color: #000000;
+}
+
+.w95-pcc-menu-desc {
+  font-size: 14px;
+  color: #55ffff;
+  padding-left: 18px;
+}
+
+/* Board List Table */
+.w95-pcc-table-head,
+.w95-pcc-post-row {
+  display: grid;
+  grid-template-columns: 42px 92px 74px 44px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  padding: 2px 4px;
+}
+
+.w95-pcc-table-head {
+  border-bottom: 1px solid #55ffff;
+  color: #ffff55;
+}
+
+.w95-pcc-post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.w95-pcc-post-row {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  color: #e0e0e0;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.w95-pcc-post-row:hover {
+  background: #00aaaa;
+  color: #000000;
+}
+
+.w95-pcc-post-row:hover span {
+  color: #000000;
+}
+
+.w95-pcc-col-num,
+.w95-pcc-col-views {
+  text-align: right;
+}
+
+.w95-pcc-col-author,
+.w95-pcc-col-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Post Body */
+.w95-pcc-post-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.w95-pcc-post-body {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #ffffff;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* PDS Rows & ZMODEM Box */
+.w95-pcc-pds-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #000068;
+  border: 1px solid #4060c0;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 16px;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.w95-pcc-pds-row:hover {
+  background: #00aaaa;
+  color: #000000;
+}
+
+.w95-pcc-pds-row:hover span,
+.w95-pcc-pds-row:hover .w95-pcc-pds-desc {
+  color: #000000;
+}
+
+.w95-pcc-pds-desc {
+  font-size: 14px;
+  color: #55ffff;
+  padding-left: 18px;
+}
+
+.w95-pcc-zmodem-box {
+  border: 1px solid #55ff55;
+  background: #000050;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Chat Room */
+.w95-pcc-chat-log {
+  flex: 1 1 auto;
+  min-height: 140px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #4060c0;
+  background: #000060;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.w95-pcc-chat-line {
+  word-break: break-word;
+}
+
+.w95-pcc-chat-form,
+.w95-pcc-guest-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.w95-pcc-guest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.w95-pcc-notice {
+  margin-top: 6px;
+  color: #ffff55;
+  background: #600000;
+  padding: 2px 8px;
+}
+
+/* Bottom ANSI Command Prompt Bar */
+.w95-pcc-prompt-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  background: #000055;
+  border-top: 1px solid #55ffff;
+  font-family: inherit;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.w95-pcc-prompt-input {
+  flex: 1 1 auto;
+  min-width: 60px;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  outline: none;
+  caret-color: #ffff55;
+}
+
+/* Bottom DOS ANSI Status Line */
+.w95-pcc-dos-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 8px;
+  background: #00aaaa;
+  color: #000000;
+  border-top: 1px solid #55ffff;
+  font-size: 14px;
+  line-height: 1.15;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.w95-pcc-dos-status__led {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.w95-pcc-dos-status__time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.w95-pcc-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #404040;
+  border: 1px solid #000000;
+}
+
+.w95-pcc-led--on {
+  background: #00ff00;
+}
+
+.w95-pcc-led--dial {
+  background: #ffff00;
+  animation: w95-pcc-blink 0.5s steps(1) infinite;
+}

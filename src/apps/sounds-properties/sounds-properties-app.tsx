@@ -6,12 +6,12 @@ import { Win95Select, type Win95SelectOption } from '../../components/win95-sele
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import {
-  DEFAULT_SOUND_EVENTS,
-  SILENT_SOUND_EVENTS,
+  SCHEME_SOUND_EVENTS,
+  SOUND_CLIP_CATALOG,
   getAudioSettings,
   previewSound,
   setSoundSchemeAndEvents,
-  type SoundEffect,
+  type SoundClipId,
   type SoundEventMap,
   type SoundSchemeId,
   type SystemSoundEventId,
@@ -70,33 +70,37 @@ export function SoundsPropertiesApp({ close }: AppWindowProps) {
   const dirty = draftScheme !== savedScheme || !eventsEqual(draftEvents, savedEvents)
   const selectedSound = draftEvents[selectedEvent]
 
-  const effectOptions: Win95SelectOption<SoundEffect | 'none'>[] = [
+  const effectOptions: Win95SelectOption<SoundClipId | 'none'>[] = [
     { value: 'none', label: t('sounds.none') },
-    { value: 'startup', label: 'The Microsoft Sound.wav' },
-    { value: 'shutdown', label: 'Tada.wav' },
-    { value: 'ding', label: 'Ding.wav' },
-    { value: 'chord', label: 'Chord.wav' },
-    { value: 'chimes', label: 'Chimes.wav' },
-    { value: 'click', label: 'Start.wav' },
+    ...SOUND_CLIP_CATALOG.map((clip) => ({
+      value: clip.id,
+      label: clip.label,
+    })),
   ]
 
   const schemeOptions: Win95SelectOption<SoundSchemeId>[] = [
     { value: 'windows-default', label: t('sounds.schemeDefault') },
     { value: 'no-sounds', label: t('sounds.schemeNone') },
+    { value: 'utopia', label: t('sounds.schemeUtopia') },
+    { value: 'musica', label: t('sounds.schemeMusica') },
+    { value: 'robotz', label: t('sounds.schemeRobotz') },
+    { value: 'jungle', label: t('sounds.schemeJungle') },
   ]
 
   const handleSchemeChange = (scheme: SoundSchemeId) => {
     setDraftScheme(scheme)
-    setDraftEvents(
-      scheme === 'no-sounds' ? { ...SILENT_SOUND_EVENTS } : { ...DEFAULT_SOUND_EVENTS },
-    )
+    setDraftEvents({ ...SCHEME_SOUND_EVENTS[scheme] })
   }
 
-  const handleEffectChange = (effect: SoundEffect | 'none') => {
-    const nextEvents: SoundEventMap = { ...draftEvents, [selectedEvent]: effect }
+  const handleEffectChange = (clipId: SoundClipId | 'none') => {
+    const nextEvents: SoundEventMap = { ...draftEvents, [selectedEvent]: clipId }
     setDraftEvents(nextEvents)
     const allSilent = EVENT_ROWS.every((r) => nextEvents[r.id] === 'none')
-    setDraftScheme(allSilent ? 'no-sounds' : 'windows-default')
+    if (allSilent) {
+      setDraftScheme('no-sounds')
+    } else if (draftScheme === 'no-sounds') {
+      setDraftScheme('windows-default')
+    }
   }
 
   const applyChanges = () => {

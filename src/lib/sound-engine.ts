@@ -2,7 +2,20 @@ import { useEffect, useState } from 'react'
 
 export type SoundEffect = 'startup' | 'shutdown' | 'ding' | 'chord' | 'chimes' | 'click'
 
-export type SoundSchemeId = 'windows-default' | 'no-sounds'
+export type SoundSchemePresetId = 'utopia' | 'musica' | 'robotz' | 'jungle'
+
+export type SoundClipId =
+  | SoundEffect
+  | `${SoundSchemePresetId}-start`
+  | `${SoundSchemePresetId}-exit`
+  | `${SoundSchemePresetId}-default`
+  | `${SoundSchemePresetId}-critical`
+  | `${SoundSchemePresetId}-exclamation`
+  | `${SoundSchemePresetId}-asterisk`
+  | `${SoundSchemePresetId}-open`
+  | `${SoundSchemePresetId}-menu`
+
+export type SoundSchemeId = 'windows-default' | 'no-sounds' | SoundSchemePresetId
 
 export type SystemSoundEventId =
   | 'startup'
@@ -14,13 +27,78 @@ export type SystemSoundEventId =
   | 'programNotify'
   | 'menuCommand'
 
-export type SoundEventMap = Record<SystemSoundEventId, SoundEffect | 'none'>
+export type SoundEventMap = Record<SystemSoundEventId, SoundClipId | 'none'>
 
 export type AudioSettings = {
   volume: number // 0..100
   muted: boolean
   scheme: SoundSchemeId
   events: SoundEventMap
+}
+
+export type SoundClipMeta = {
+  id: SoundClipId
+  label: string
+  url: string
+  fallback: SoundEffect
+}
+
+export const SOUND_CLIP_CATALOG: readonly SoundClipMeta[] = [
+  { id: 'startup', label: 'The Microsoft Sound.wav', url: '/sounds/the-microsoft-sound.wav', fallback: 'startup' },
+  { id: 'shutdown', label: 'Tada.wav', url: '/sounds/tada.wav', fallback: 'shutdown' },
+  { id: 'ding', label: 'Ding.wav', url: '/sounds/ding.wav', fallback: 'ding' },
+  { id: 'chord', label: 'Chord.wav', url: '/sounds/chord.wav', fallback: 'chord' },
+  { id: 'chimes', label: 'Chimes.wav', url: '/sounds/chimes.wav', fallback: 'chimes' },
+  { id: 'click', label: 'Start.wav', url: '/sounds/start.wav', fallback: 'click' },
+  // Utopia Sound Scheme
+  { id: 'utopia-start', label: 'Utopia Windows Start.wav', url: '/sounds/utopia/start.wav', fallback: 'startup' },
+  { id: 'utopia-exit', label: 'Utopia Windows Exit.wav', url: '/sounds/utopia/exit.wav', fallback: 'shutdown' },
+  { id: 'utopia-default', label: 'Utopia Default.wav', url: '/sounds/utopia/default.wav', fallback: 'ding' },
+  { id: 'utopia-critical', label: 'Utopia Critical Stop.wav', url: '/sounds/utopia/critical.wav', fallback: 'chord' },
+  { id: 'utopia-exclamation', label: 'Utopia Exclamation.wav', url: '/sounds/utopia/exclamation.wav', fallback: 'chord' },
+  { id: 'utopia-asterisk', label: 'Utopia Asterisk.wav', url: '/sounds/utopia/asterisk.wav', fallback: 'ding' },
+  { id: 'utopia-open', label: 'Utopia Open.wav', url: '/sounds/utopia/open.wav', fallback: 'chimes' },
+  { id: 'utopia-menu', label: 'Utopia Menu Command.wav', url: '/sounds/utopia/menu.wav', fallback: 'click' },
+  // Musica Sound Scheme
+  { id: 'musica-start', label: 'Musica Windows Start.wav', url: '/sounds/musica/start.wav', fallback: 'startup' },
+  { id: 'musica-exit', label: 'Musica Windows Exit.wav', url: '/sounds/musica/exit.wav', fallback: 'shutdown' },
+  { id: 'musica-default', label: 'Musica Default.wav', url: '/sounds/musica/default.wav', fallback: 'ding' },
+  { id: 'musica-critical', label: 'Musica Critical Stop.wav', url: '/sounds/musica/critical.wav', fallback: 'chord' },
+  { id: 'musica-exclamation', label: 'Musica Exclamation.wav', url: '/sounds/musica/exclamation.wav', fallback: 'chord' },
+  { id: 'musica-asterisk', label: 'Musica Asterisk.wav', url: '/sounds/musica/asterisk.wav', fallback: 'ding' },
+  { id: 'musica-open', label: 'Musica Open.wav', url: '/sounds/musica/open.wav', fallback: 'chimes' },
+  { id: 'musica-menu', label: 'Musica Menu Command.wav', url: '/sounds/musica/menu.wav', fallback: 'click' },
+  // Robotz Sound Scheme
+  { id: 'robotz-start', label: 'Robotz Windows Start.wav', url: '/sounds/robotz/start.wav', fallback: 'startup' },
+  { id: 'robotz-exit', label: 'Robotz Windows Exit.wav', url: '/sounds/robotz/exit.wav', fallback: 'shutdown' },
+  { id: 'robotz-default', label: 'Robotz Default.wav', url: '/sounds/robotz/default.wav', fallback: 'ding' },
+  { id: 'robotz-critical', label: 'Robotz Critical Stop.wav', url: '/sounds/robotz/critical.wav', fallback: 'chord' },
+  { id: 'robotz-exclamation', label: 'Robotz Exclamation.wav', url: '/sounds/robotz/exclamation.wav', fallback: 'chord' },
+  { id: 'robotz-asterisk', label: 'Robotz Asterisk.wav', url: '/sounds/robotz/asterisk.wav', fallback: 'ding' },
+  { id: 'robotz-open', label: 'Robotz Open.wav', url: '/sounds/robotz/open.wav', fallback: 'chimes' },
+  { id: 'robotz-menu', label: 'Robotz Menu Command.wav', url: '/sounds/robotz/menu.wav', fallback: 'click' },
+  // Jungle Sound Scheme
+  { id: 'jungle-start', label: 'Jungle Windows Start.wav', url: '/sounds/jungle/start.wav', fallback: 'startup' },
+  { id: 'jungle-exit', label: 'Jungle Windows Exit.wav', url: '/sounds/jungle/exit.wav', fallback: 'shutdown' },
+  { id: 'jungle-default', label: 'Jungle Default.wav', url: '/sounds/jungle/default.wav', fallback: 'ding' },
+  { id: 'jungle-critical', label: 'Jungle Critical Stop.wav', url: '/sounds/jungle/critical.wav', fallback: 'chord' },
+  { id: 'jungle-exclamation', label: 'Jungle Exclamation.wav', url: '/sounds/jungle/exclamation.wav', fallback: 'chord' },
+  { id: 'jungle-asterisk', label: 'Jungle Asterisk.wav', url: '/sounds/jungle/asterisk.wav', fallback: 'ding' },
+  { id: 'jungle-open', label: 'Jungle Open.wav', url: '/sounds/jungle/open.wav', fallback: 'chimes' },
+  { id: 'jungle-menu', label: 'Jungle Menu Command.wav', url: '/sounds/jungle/menu.wav', fallback: 'click' },
+]
+
+function buildPresetEvents(prefix: SoundSchemePresetId): SoundEventMap {
+  return {
+    startup: `${prefix}-start`,
+    shutdown: `${prefix}-exit`,
+    defaultBeep: `${prefix}-default`,
+    criticalStop: `${prefix}-critical`,
+    exclamation: `${prefix}-exclamation`,
+    asterisk: `${prefix}-asterisk`,
+    programNotify: `${prefix}-open`,
+    menuCommand: `${prefix}-menu`,
+  }
 }
 
 export const DEFAULT_SOUND_EVENTS: SoundEventMap = {
@@ -45,14 +123,31 @@ export const SILENT_SOUND_EVENTS: SoundEventMap = {
   menuCommand: 'none',
 }
 
-const VALID_EFFECTS = new Set<SoundEffect | 'none'>([
+export const SCHEME_SOUND_EVENTS: Record<SoundSchemeId, SoundEventMap> = {
+  'windows-default': DEFAULT_SOUND_EVENTS,
+  'no-sounds': SILENT_SOUND_EVENTS,
+  utopia: buildPresetEvents('utopia'),
+  musica: buildPresetEvents('musica'),
+  robotz: buildPresetEvents('robotz'),
+  jungle: buildPresetEvents('jungle'),
+}
+
+const VALID_SCHEMES = new Set<SoundSchemeId>([
+  'windows-default',
+  'no-sounds',
+  'utopia',
+  'musica',
+  'robotz',
+  'jungle',
+])
+
+const CLIP_BY_ID = new Map<SoundClipId, SoundClipMeta>(
+  SOUND_CLIP_CATALOG.map((clip) => [clip.id, clip]),
+)
+
+const VALID_CLIPS = new Set<SoundClipId | 'none'>([
   'none',
-  'startup',
-  'shutdown',
-  'ding',
-  'chord',
-  'chimes',
-  'click',
+  ...SOUND_CLIP_CATALOG.map((clip) => clip.id),
 ])
 
 const STORAGE_KEY = 'w95.audio.v1'
@@ -67,17 +162,8 @@ const DEFAULT_SETTINGS: AudioSettings = {
 let currentSettings: AudioSettings = loadSettings()
 const listeners = new Set<() => void>()
 let audioCtx: AudioContext | null = null
-const bufferCache = new Map<SoundEffect, Promise<AudioBuffer | null>>()
+const bufferCache = new Map<SoundClipId, Promise<AudioBuffer | null>>()
 let activePreviewSource: AudioBufferSourceNode | null = null
-
-const SOUND_URLS: Record<SoundEffect, string> = {
-  startup: '/sounds/the-microsoft-sound.wav',
-  shutdown: '/sounds/tada.wav',
-  ding: '/sounds/ding.wav',
-  chord: '/sounds/chord.wav',
-  chimes: '/sounds/chimes.wav',
-  click: '/sounds/start.wav',
-}
 
 function sanitizeEvents(raw: unknown, fallback: SoundEventMap): SoundEventMap {
   const result: SoundEventMap = { ...fallback }
@@ -85,8 +171,8 @@ function sanitizeEvents(raw: unknown, fallback: SoundEventMap): SoundEventMap {
   const record = raw as Partial<Record<SystemSoundEventId, unknown>>
   for (const key of Object.keys(DEFAULT_SOUND_EVENTS) as SystemSoundEventId[]) {
     const val = record[key]
-    if (typeof val === 'string' && VALID_EFFECTS.has(val as SoundEffect | 'none')) {
-      result[key] = val as SoundEffect | 'none'
+    if (typeof val === 'string' && VALID_CLIPS.has(val as SoundClipId | 'none')) {
+      result[key] = val as SoundClipId | 'none'
     }
   }
   return result
@@ -103,9 +189,10 @@ function loadSettings(): AudioSettings {
         : DEFAULT_SETTINGS.volume
     const muted = typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_SETTINGS.muted
     const scheme: SoundSchemeId =
-      parsed.scheme === 'no-sounds' ? 'no-sounds' : 'windows-default'
-    const fallbackEvents =
-      scheme === 'no-sounds' ? SILENT_SOUND_EVENTS : DEFAULT_SOUND_EVENTS
+      typeof parsed.scheme === 'string' && VALID_SCHEMES.has(parsed.scheme as SoundSchemeId)
+        ? (parsed.scheme as SoundSchemeId)
+        : 'windows-default'
+    const fallbackEvents = SCHEME_SOUND_EVENTS[scheme]
     const events = sanitizeEvents(parsed.events, fallbackEvents)
     return { volume, muted, scheme, events }
   } catch {
@@ -271,34 +358,39 @@ const EFFECT_TO_EVENT: Record<SoundEffect, SystemSoundEventId> = {
   click: 'menuCommand',
 }
 
-function loadAudioBuffer(ctx: AudioContext, effect: SoundEffect): Promise<AudioBuffer | null> {
-  const existing = bufferCache.get(effect)
+function loadAudioBuffer(ctx: AudioContext, clipId: SoundClipId): Promise<AudioBuffer | null> {
+  const existing = bufferCache.get(clipId)
   if (existing) return existing
 
-  const promise = fetch(SOUND_URLS[effect])
+  const meta = CLIP_BY_ID.get(clipId)
+  if (!meta) return Promise.resolve(null)
+
+  const promise = fetch(meta.url)
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       return res.arrayBuffer()
     })
     .then((data) => ctx.decodeAudioData(data))
     .catch(() => {
-      bufferCache.delete(effect)
+      bufferCache.delete(clipId)
       return null
     })
 
-  bufferCache.set(effect, promise)
+  bufferCache.set(clipId, promise)
   return promise
 }
 
-function playEffect(effect: SoundEffect, isPreview = false): void {
+function playClip(clipId: SoundClipId, isPreview = false): void {
   if (currentSettings.muted || currentSettings.volume <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
 
-  void loadAudioBuffer(ctx, effect).then((buffer) => {
+  const meta = CLIP_BY_ID.get(clipId)
+
+  void loadAudioBuffer(ctx, clipId).then((buffer) => {
     if (currentSettings.muted || currentSettings.volume <= 0) return
     if (!buffer) {
-      synthesizeEffect(effect)
+      synthesizeEffect(meta?.fallback ?? 'ding')
       return
     }
     if (ctx.state === 'suspended') {
@@ -338,10 +430,10 @@ export function playSound(effect: SoundEffect): void {
   const mappedEvent = EFFECT_TO_EVENT[effect]
   const resolved = currentSettings.events[mappedEvent]
   if (resolved === 'none') return
-  playEffect(resolved, false)
+  playClip(resolved, false)
 }
 
-export function previewSound(effect: SoundEffect | 'none'): void {
-  if (effect === 'none') return
-  playEffect(effect, true)
+export function previewSound(clipId: SoundClipId | 'none'): void {
+  if (clipId === 'none') return
+  playClip(clipId, true)
 }

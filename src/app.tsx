@@ -87,6 +87,8 @@ function App() {
     focusWindow,
     blurWindows,
     closeWindow,
+    closeAllWindows,
+    resetSessionWindows,
     minimizeWindow,
     toggleMaximize,
     moveWindow,
@@ -330,24 +332,34 @@ function App() {
     [handleOpenApp, readNode],
   )
 
-  const handleConfirmShutdown = useCallback((action: ShutDownAction) => {
-    setShutdownDialogOpen(false)
-    setVolumeOpen(false)
-    setContextMenu(null)
-    playSound('shutdown')
-    if (action === 'restart') {
-      setPowerState('booting')
-    } else if (action === 'msdos') {
-      setPowerState('msdos')
-    } else {
-      setPowerState('shutdown')
-    }
-  }, [])
+  const handleConfirmShutdown = useCallback(
+    (action: ShutDownAction) => {
+      setShutdownDialogOpen(false)
+      setVolumeOpen(false)
+      setContextMenu(null)
+      setSwitcher(null)
+      setMarquee(null)
+      pendingLaunchesRef.current.clear()
+      clearSelection()
+      clearFsSelection()
+      closeAllWindows()
+      playSound('shutdown')
+      if (action === 'restart') {
+        setPowerState('booting')
+      } else if (action === 'msdos') {
+        setPowerState('msdos')
+      } else {
+        setPowerState('shutdown')
+      }
+    },
+    [clearFsSelection, clearSelection, closeAllWindows],
+  )
 
   const handleBootComplete = useCallback(() => {
+    resetSessionWindows()
     setPowerState('running')
     playSound('startup')
-  }, [])
+  }, [resetSessionWindows])
 
   const handleWorkspacePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {

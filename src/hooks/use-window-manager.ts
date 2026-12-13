@@ -166,6 +166,22 @@ export function useWindowManager() {
     setWindows((prev) => compactWindowZ(prev.filter((w) => w.windowId !== windowId)))
   }, [])
 
+  const closeAllWindows = useCallback(() => {
+    zCounterRef.current = BASE_Z
+    setStartOpen(false)
+    setWindowsBlurred(false)
+    setWindows([])
+  }, [])
+
+  const resetSessionWindows = useCallback(() => {
+    const fresh = buildInitialWindows()
+    zCounterRef.current = BASE_Z + fresh.length
+    seqRef.current = fresh.length
+    setStartOpen(false)
+    setWindowsBlurred(false)
+    setWindows(fresh)
+  }, [])
+
   const minimizeWindow = useCallback((windowId: string) => {
     setWindows((prev) =>
       prev.map((w) => (w.windowId === windowId ? { ...w, minimized: true } : w)),
@@ -246,6 +262,8 @@ export function useWindowManager() {
     focusWindow,
     blurWindows,
     closeWindow,
+    closeAllWindows,
+    resetSessionWindows,
     minimizeWindow,
     toggleMaximize,
     moveWindow,

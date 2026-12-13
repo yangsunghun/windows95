@@ -1,6 +1,7 @@
 import { FS_FOLDER_ID, formatPathLabel, kindFromFileName, type FsNode } from '../../fs'
 import type { FsContextValue } from '../../fs/fs-context'
 import type { Locale } from '../../i18n/types'
+import { getServiceById, resolvePcCommCommand, type PcCommServiceId } from '../pc-comm/bbs-data'
 import type { OpenAppFn } from '../types'
 
 export const DOS_PALETTE: Record<string, string> = {
@@ -64,6 +65,11 @@ export const DOS_COMMANDS = [
   'sol',
   'explorer',
   'control',
+  'hitel',
+  'chollian',
+  'nownuri',
+  'iyagi',
+  'bbs',
 ] as const
 
 export type DosExecContext = {
@@ -79,6 +85,7 @@ export type DosExecResult = {
   nextCwdId?: string
   clearScreen?: boolean
   nextColors?: DosColorTheme
+  enterPcComm?: PcCommServiceId
 }
 
 /** Tokenize a DOS command line, respecting double-quoted arguments. */
@@ -258,6 +265,9 @@ function buildHelpOutput(locale: Locale): string[] {
       '프로그램 실행:',
       '  NOTEPAD [파일], WORDPAD [파일], MSPAINT [파일], CALC, WINMINE, SOL, EXPLORER, CONTROL',
       '',
+      'PC통신 접속 (이야기 7.3):',
+      '  HITEL (01410), CHOLLIAN (01420), NOWNURI (01440), IYAGI, BBS, ATDT 01410',
+      '',
     ]
   }
 
@@ -281,6 +291,9 @@ function buildHelpOutput(locale: Locale): string[] {
     '',
     'Launch Windows apps:',
     '  NOTEPAD [file], WORDPAD [file], MSPAINT [file], CALC, WINMINE, SOL, EXPLORER, CONTROL',
+    '',
+    'Korean PC통신 (BBS):',
+    '  HITEL (01410), CHOLLIAN (01420), NOWNURI (01440), IYAGI, BBS, ATDT 01410',
     '',
   ]
 }
@@ -664,6 +677,15 @@ export function executeDosCommand(rawLine: string, ctx: DosExecContext): DosExec
   if (cmd === 'iexplore' || cmd === 'iexplore.exe' || cmd === 'ie') {
     openApp('internet-explorer')
     return { output: [] }
+  }
+
+  const pcCommService = resolvePcCommCommand(cmd, args)
+  if (pcCommService) {
+    const svc = getServiceById(pcCommService)
+    return {
+      output: [`이야기 7.3 PC통신 실행: ${svc.name} (${svc.dialNumber})...`],
+      enterPcComm: pcCommService,
+    }
   }
 
   if (cmd === 'explorer' || cmd === 'explorer.exe') {

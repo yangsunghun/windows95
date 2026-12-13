@@ -919,11 +919,25 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
               </td>
             </tr>
             <tr>
-              <th>{isKo ? 'PC통신 3사 안내' : 'Korean BBS Info'}</th>
+              <th>{isKo ? 'PC통신 3사 접속' : 'Korean BBS Access'}</th>
               <td className="w95-ie-small">
-                {isKo
-                  ? '하이텔(01410) · 천리안(01420) · 나우누리(01440) — 곧 PC통신 터미널 앱에서도 접속하실 수 있습니다!'
-                  : 'Hitel (01410) · Chollian (01420) · Nownuri (01440) — Classic Korean dial-up BBS services.'}
+                <a
+                  href="#hitel"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    ctx.openApp('msdos', { pcCommService: 'hitel' })
+                  }}
+                >
+                  {isKo
+                    ? 'MS-DOS에서 하이텔(01410) · 천리안(01420) · 나우누리(01440) 바로 접속 »'
+                    : 'Connect via MS-DOS — 하이텔(01410) · 천리안(01420) · 나우누리(01440) »'}
+                </a>
+                <br />
+                <span>
+                  {isKo
+                    ? '(MS-DOS 프롬프트에서 hitel / chollian / nownuri 입력)'
+                    : '(Type hitel / chollian / nownuri in MS-DOS Prompt)'}
+                </span>
               </td>
             </tr>
           </tbody>

@@ -44,6 +44,39 @@
   line-height: 0;
 }
 
+.w95-mine-digit {
+  display: block;
+  width: 13px;
+  height: 23px;
+  background-image: url('/minesweeper/digits.png');
+  background-repeat: no-repeat;
+  background-size: 13px 276px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-mine-face-sprite {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background-image: url('/minesweeper/faces.png');
+  background-repeat: no-repeat;
+  background-size: 18px 90px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-mine-tile {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-image: url('/minesweeper/tiles.png');
+  background-repeat: no-repeat;
+  background-size: 16px 192px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .w95-mine-face {
   width: 26px;
   height: 26px;
