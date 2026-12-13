@@ -9,6 +9,7 @@ import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '.
 import { useFs } from '../../fs/use-fs'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
+import { pulseBusy, scheduleWithBusy } from '../../lib/busy-cursor'
 import type { FsNode } from '../../fs/types'
 import type { AppWindowProps } from '../types'
 import {
@@ -361,8 +362,11 @@ export function ComputerApp({
   const openRootItem = useCallback(
     (item: ComputerRootItem) => {
       if (item.folderId) {
-        setFolderId(item.folderId)
-        setSelectedKey(item.id)
+        const targetFolder = item.folderId
+        scheduleWithBusy('wait', 280, () => {
+          setFolderId(targetFolder)
+          setSelectedKey(null)
+        })
         return
       }
       if (item.targetAppId) openApp(item.targetAppId)
@@ -373,6 +377,7 @@ export function ComputerApp({
   const openFsEntry = useCallback(
     (node: FsNode) => {
       if (node.kind === 'folder') {
+        pulseBusy('appstarting', 150)
         setFolderId(node.id)
         setSelectedKey(node.id)
         return

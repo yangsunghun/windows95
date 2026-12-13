@@ -5,6 +5,7 @@ import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
+import { scheduleWithBusy } from '../../lib/busy-cursor'
 import { playSound } from '../../lib/sound-engine'
 import type { AppWindowProps } from '../types'
 
@@ -35,9 +36,11 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
             label: t('menu.emptyRecycle'),
             disabled: items.length === 0,
             onSelect: () => {
-              emptyTrash()
-              playSound('ding')
-              setSelectedId(null)
+              scheduleWithBusy('wait', 360, () => {
+                emptyTrash()
+                playSound('ding')
+                setSelectedId(null)
+              })
             },
           },
           { type: 'divider' },

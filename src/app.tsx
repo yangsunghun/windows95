@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, type AppId } from './apps/registry'
+import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, isAppId, type AppId } from './apps/registry'
 import type { AppLaunchParams } from './apps/types'
 import { appIdForFsNode } from './fs/fs-launch'
 import { useFs } from './fs/use-fs'
@@ -33,6 +33,7 @@ import { iconSrcForFsNode } from './fs/fs-launch'
 import { useWindowManager } from './hooks/use-window-manager'
 import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
+import { getAppLaunchDelay, scheduleWithBusy } from './lib/busy-cursor'
 import { DateTime } from './lib/clock'
 import { playSound, useAudioSettings } from './lib/sound-engine'
 import { getWorkspaceBackgroundStyle } from './theme/display-settings'
@@ -45,6 +46,7 @@ function App() {
   const { muted } = useAudioSettings()
   const { readNode, createFile, createFolder, moveNode: moveFsNode, moveToTrash, renameNode, trashCount } = useFs()
   const workspaceRef = useRef<HTMLDivElement>(null)
+  const pendingLaunchesRef = useRef<Set<string>>(new Set())
   const {
     positions,
     selectedIds,
@@ -277,9 +279,39 @@ function App() {
     (appId: string, params?: AppLaunchParams) => {
       setContextMenu(null)
       setVolumeOpen(false)
-      openApp(appId, params)
+      closeStartMenu()
+
+      const appMeta = isAppId(appId) ? APPS_BY_ID[appId] : null
+      const alreadyOpen = windows.some((w) => {
+        if (w.appId !== appId) return false
+        if (params?.fileId) return w.launchParams?.fileId === params.fileId
+        if (params?.folderId && appId === 'computer') {
+          return w.launchParams?.folderId === params.folderId && !w.launchParams?.fileId
+        }
+        return (
+          !appMeta?.allowMultiple &&
+          !params?.fileId &&
+          !params?.folderId &&
+          !w.launchParams?.fileId &&
+          !w.launchParams?.folderId
+        )
+      })
+
+      if (alreadyOpen) {
+        openApp(appId, params)
+        return
+      }
+
+      const launchKey = `${appId}:${params?.fileId ?? ''}:${params?.folderId ?? ''}`
+      if (pendingLaunchesRef.current.has(launchKey)) return
+      pendingLaunchesRef.current.add(launchKey)
+
+      scheduleWithBusy('appstarting', getAppLaunchDelay(appId), () => {
+        pendingLaunchesRef.current.delete(launchKey)
+        openApp(appId, params)
+      })
     },
-    [openApp],
+    [closeStartMenu, openApp, windows],
   )
 
   const handleOpenFsNode = useCallback(
@@ -289,13 +321,13 @@ function App() {
       setContextMenu(null)
       setVolumeOpen(false)
       if (node.kind === 'folder') {
-        openApp('computer', { folderId: node.id })
+        handleOpenApp('computer', { folderId: node.id })
         return
       }
       const targetApp = appIdForFsNode(node)
-      if (targetApp) openApp(targetApp, { fileId: node.id })
+      if (targetApp) handleOpenApp(targetApp, { fileId: node.id })
     },
-    [openApp, readNode],
+    [handleOpenApp, readNode],
   )
 
   const handleConfirmShutdown = useCallback((action: ShutDownAction) => {

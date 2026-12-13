@@ -8,6 +8,7 @@ import { Win95Select } from '../../components/win95-select'
 import { Win95UpDown } from '../../components/win95-updown'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
+import { pulseBusy } from '../../lib/busy-cursor'
 import { PATTERN_OPTIONS, PATTERN_ROW_MASKS } from '../../theme/desktop-patterns'
 import {
   applyDisplaySettingsToDocument,
@@ -147,6 +148,7 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   }
 
   const applyChanges = () => {
+    pulseBusy('wait', 320)
     commitSettings({ ...draft })
   }
 

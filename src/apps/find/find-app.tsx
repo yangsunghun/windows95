@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Win95Button } from '../../components/win95-button'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { Win95Tab, Win95TabBody, Win95Tabs } from '../../components/win95-tabs'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
+import { scheduleWithBusy } from '../../lib/busy-cursor'
 import type { AppWindowProps } from '../types'
 
 type FindResult =
@@ -17,8 +18,14 @@ export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindow
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
   const [hasSearched, setHasSearched] = useState(true)
+  const [searching, setSearching] = useState(false)
+  const cancelSearchRef = useRef<(() => void) | null>(null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [showStatusBar, setShowStatusBar] = useState(true)
+
+  useEffect(() => {
+    return () => cancelSearchRef.current?.()
+  }, [])
 
   const results = useMemo((): FindResult[] => {
     if (!hasSearched) return []
@@ -57,11 +64,21 @@ export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindow
 
   const onSearch = (event: FormEvent) => {
     event.preventDefault()
-    setSubmittedQuery(query)
-    setHasSearched(true)
+    cancelSearchRef.current?.()
+    const nextQuery = query
+    setSearching(true)
+    cancelSearchRef.current = scheduleWithBusy('wait', 480, () => {
+      cancelSearchRef.current = null
+      setSubmittedQuery(nextQuery)
+      setHasSearched(true)
+      setSearching(false)
+    })
   }
 
   const onReset = useCallback(() => {
+    cancelSearchRef.current?.()
+    cancelSearchRef.current = null
+    setSearching(false)
     setQuery('')
     setSubmittedQuery('')
     setSelectedKey(null)
@@ -200,7 +217,9 @@ export function FindApp({ close, openApp, openFsNode, installedApps }: AppWindow
       {showStatusBar ? (
         <div className="w95-statusbar">
           <div className="w95-statusbar__pane w95-tray">
-            {t('find.foundCount', { count: results.length })}
+            {searching
+              ? t('find.searching')
+              : t('find.foundCount', { count: results.length })}
           </div>
         </div>
       ) : null}

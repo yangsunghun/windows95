@@ -454,6 +454,7 @@ export const TRANSLATIONS = {
     'find.colLocation': 'In Folder',
     'find.emptyResult': 'No matching programs found.',
     'find.foundCount': '{count} file(s) found',
+    'find.searching': 'Searching...',
 
     'fileDialog.openTitle': 'Open',
     'fileDialog.saveTitle': 'Save As',
@@ -1032,6 +1033,7 @@ export const TRANSLATIONS = {
     'find.colLocation': '폴더',
     'find.emptyResult': '일치하는 프로그램이 없습니다.',
     'find.foundCount': '{count}개 파일 찾음',
+    'find.searching': '검색 중...',
 
     'fileDialog.openTitle': '열기',
     'fileDialog.saveTitle': '다른 이름으로 저장',

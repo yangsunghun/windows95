@@ -11,6 +11,7 @@ import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
+import { beginBusy } from '../../lib/busy-cursor'
 import { playSound } from '../../lib/sound-engine'
 import type { AppWindowProps } from '../types'
 import {
@@ -125,24 +126,29 @@ export function InternetExplorerApp({
       setStatusMessage(t('ie.status.connecting', { url: targetUrl }))
 
       const t1 = window.setTimeout(() => {
-        setProgress(52)
+        setProgress(48)
         setStatusMessage(t('ie.status.opening', { url: targetUrl }))
-      }, 110)
+      }, 190)
 
       const t2 = window.setTimeout(() => {
-        setProgress(86)
-      }, 240)
+        setProgress(84)
+      }, 420)
 
       const t3 = window.setTimeout(() => {
         setLoading(false)
         setProgress(0)
         setStatusMessage(null)
-      }, 360)
+      }, 640)
 
       loadTimerRef.current = [t1, t2, t3]
     },
     [clearLoadTimers, t],
   )
+
+  useEffect(() => {
+    if (!loading) return
+    return beginBusy('appstarting')
+  }, [loading])
 
   useEffect(() => {
     return () => clearLoadTimers()
