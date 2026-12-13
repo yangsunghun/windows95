@@ -47,8 +47,10 @@
   overflow-y: auto;
   overflow-x: auto;
   padding: 6px 8px;
-  font-family: var(--w95-mono-font);
-  line-height: 1.35;
+  font-family: "HBIOS-SYS", var(--w95-mono-font);
+  line-height: 1.125;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
   cursor: text;
 }
 
@@ -57,7 +59,7 @@
 }
 
 .w95-dos-line {
-  min-height: 1.35em;
+  min-height: 1.125em;
 }
 
 .w95-dos-prompt-row {

@@ -18,12 +18,13 @@ import {
   type DosColorTheme,
 } from './dos-engine'
 
-type FontSizeOption = '12' | '14' | '16'
+type FontSizeOption = '12' | '14' | '16' | '24'
 
 const FONT_OPTIONS: readonly Win95SelectOption<FontSizeOption>[] = [
-  { value: '12', label: '12 × 12' },
-  { value: '14', label: '14 × 14' },
-  { value: '16', label: '16 × 16' },
+  { value: '12', label: '6 × 12' },
+  { value: '14', label: '7 × 14' },
+  { value: '16', label: '8 × 16' },
+  { value: '24', label: '12 × 24' },
 ]
 
 export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
@@ -37,7 +38,7 @@ export function MsDosApp({ close, openApp, launchParams }: AppWindowProps) {
 
   const [cwdId, setCwdId] = useState<string>(initialCwd)
   const [colors, setColors] = useState<DosColorTheme>(DEFAULT_DOS_COLORS)
-  const [fontSize, setFontSize] = useState<FontSizeOption>('12')
+  const [fontSize, setFontSize] = useState<FontSizeOption>('16')
   const [input, setInput] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [historyCursor, setHistoryCursor] = useState<number | null>(null)
