@@ -1,0 +1,339 @@
+/* ==========================================================================
+   Windows 95 Help (WINHLP32.EXE — Help Topics & Topic Viewer)
+   ========================================================================== */
+
+.w95-help {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--w95-face);
+  overflow: hidden;
+}
+
+/* Mode 1: Help Topics 3-Tab Dialog */
+.w95-help-topics {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  gap: 8px;
+}
+
+.w95-help-tabs-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-help-tab-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+}
+
+.w95-help-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w95-help-prompt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--w95-dark);
+}
+
+.w95-help-search-input {
+  width: 100%;
+}
+
+.w95-help-tree {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+  background: #ffffff;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.w95-help-book-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-help-book-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-help-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #000000;
+  font-family: var(--w95-font);
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 2px 4px;
+  text-align: left;
+  cursor: default;
+}
+
+.w95-help-tree-row--child {
+  padding-left: 22px;
+}
+
+.w95-help-tree-row--selected {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-help-tree-sprite {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 20px;
+  height: 17px;
+  background-image: url('/help/tree-icons.png');
+  background-repeat: no-repeat;
+  background-size: 60px 17px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-help-find-row {
+  align-items: flex-start;
+  padding: 3px 4px;
+}
+
+.w95-help-find-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.w95-help-find-title {
+  font-weight: bold;
+}
+
+.w95-help-find-snippet {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-help-empty {
+  padding: 12px;
+  color: var(--w95-shadow);
+  text-align: center;
+}
+
+.w95-help-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Mode 2: Classic WinHelp 32 Topic Viewer */
+.w95-help-viewer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.w95-help-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  background: var(--w95-face);
+  border-bottom: 1px solid var(--w95-shadow);
+  box-shadow: inset 0 1px 0 var(--w95-highlight);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.w95-help-toolbtn {
+  min-width: 0;
+  height: 22px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.w95-help-doc {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 2px;
+  background: #ffffff;
+  color: #000000;
+  overflow: hidden;
+  user-select: text;
+}
+
+.w95-help-doc--small {
+  font-size: 11px;
+}
+
+.w95-help-doc--normal {
+  font-size: 12px;
+}
+
+.w95-help-doc--large {
+  font-size: 14px;
+}
+
+.w95-help-doc__header {
+  padding: 10px 14px 8px;
+  background: #f4f4f0;
+  border-bottom: 1px solid #c0c0c0;
+  flex-shrink: 0;
+}
+
+.w95-help-doc__title {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: bold;
+  color: #000080;
+}
+
+.w95-help-doc__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.w95-help-doc__summary {
+  margin: 0;
+}
+
+.w95-help-doc__steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.w95-help-doc__tip {
+  background: #ffffe1;
+  border: 1px solid #808080;
+  padding: 6px 8px;
+}
+
+.w95-help-doc__shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.w95-help-shortcut-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--w95-face);
+  cursor: pointer;
+}
+
+.w95-help-shortcut-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #008000;
+  text-decoration: underline;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.w95-help-doc__section {
+  border-top: 1px solid #d8d8d8;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.w95-help-doc__section-label {
+  font-weight: bold;
+  color: #404040;
+}
+
+.w95-help-doc__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.w95-help-glossary-link {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted #008000;
+  padding: 0 1px;
+  color: #008000;
+  font: inherit;
+  cursor: pointer;
+}
+
+.w95-help-glossary-popup {
+  background: #ffffe1;
+  border: 1px solid #000000;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  padding: 7px 9px;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.w95-help-glossary-popup__term {
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.w95-help-doc__related {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.w95-help-jump-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #008000;
+  text-decoration: underline;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.w95-help-jump-link:hover,
+.w95-help-shortcut-link:hover {
+  color: #005500;
+}

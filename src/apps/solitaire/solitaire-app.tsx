@@ -946,7 +946,7 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
           <div className="w95-sol-status-left">
             {showVictoryCascade ? (
               <span className="w95-sol-status-hint">
-                {t('solitaire.victoryTitle')} — {t('solitaire.victoryHint')}
+                {t('solitaire.victoryTitle')} - {t('solitaire.victoryHint')}
               </span>
             ) : (
               showAutoCompleteBtn && (

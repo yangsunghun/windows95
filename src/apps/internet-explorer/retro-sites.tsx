@@ -635,7 +635,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
           </div>
           <div>
             <div className="w95-ie-ms-title">
-              Microsoft Internet Start — <span>Windows 95</span>
+              Microsoft Internet Start - <span>Windows 95</span>
             </div>
             <div className="w95-ie-ms-sub">
               {isKo
@@ -660,37 +660,37 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 <RetroLink href={SEARCH_URL} ctx={ctx}>
                   <strong>Yahoo!</strong>
                 </RetroLink>{' '}
-                — {isKo ? '전 세계 웹 디렉토리 및 검색 엔진' : 'The original 1997 Web directory & search'}
+                - {isKo ? '전 세계 웹 디렉토리 및 검색 엔진' : 'The original 1997 Web directory & search'}
               </li>
               <li>
                 <RetroLink href={KOREA_URL} ctx={ctx}>
                   <strong>{isKo ? '코넷(KORNET) 97' : 'KORNET 97 (Korea Portal)'}</strong>
                 </RetroLink>{' '}
-                — {isKo ? '대한민국 인터넷 안내 및 PC통신 소식' : '1997 Korean web guide & dial-up bulletin'}
+                - {isKo ? '대한민국 인터넷 안내 및 PC통신 소식' : '1997 Korean web guide & dial-up bulletin'}
               </li>
               <li>
                 <RetroLink href={GEOCITIES_URL} ctx={ctx}>
                   <strong>GeoCities SiliconValley 9595</strong>
                 </RetroLink>{' '}
-                — {isKo ? '별빛 배경 90년대 개인 홈페이지' : 'Authentic 90s personal homepage & WebRing'}
+                - {isKo ? '별빛 배경 90년대 개인 홈페이지' : 'Authentic 90s personal homepage & WebRing'}
               </li>
               <li>
                 <RetroLink href={GUESTBOOK_URL} ctx={ctx}>
                   <strong>{isKo ? '추억의 방명록' : 'Retro Guestbook'}</strong>
                 </RetroLink>{' '}
-                — {isKo ? '방문 인사를 직접 남겨보세요!' : 'Sign the guestbook (saved locally!)'}
+                - {isKo ? '방문 인사를 직접 남겨보세요!' : 'Sign the guestbook (saved locally!)'}
               </li>
               <li>
                 <RetroLink href={DOWNLOADS_URL} ctx={ctx}>
                   <strong>DOWNLOAD.COM (Win95)</strong>
                 </RetroLink>{' '}
-                — {isKo ? 'C:\\My Documents로 자료 직접 다운로드' : 'Download 1997 guides to C:\\My Documents'}
+                - {isKo ? 'C:\\My Documents로 자료 직접 다운로드' : 'Download 1997 guides to C:\\My Documents'}
               </li>
               <li>
                 <RetroLink href={NEWS_URL} ctx={ctx}>
                   <strong>CNN Interactive 1997</strong>
                 </RetroLink>{' '}
-                — {isKo ? '펜티엄 MMX·56K 모뎀·딥블루 특집' : '1997 Tech & World headlines'}
+                - {isKo ? '펜티엄 MMX·56K 모뎀·딥블루 특집' : '1997 Tech & World headlines'}
               </li>
             </ul>
           </div>
@@ -840,7 +840,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
             <ul>
               <li>
                 <RetroLink href={KOREA_URL} ctx={ctx}>
-                  <strong>{isKo ? '지역별 - 대한민국 (Regional: Korea)' : 'Regional — Korea'}</strong>
+                  <strong>{isKo ? '지역별 - 대한민국 (Regional: Korea)' : 'Regional - Korea'}</strong>
                 </RetroLink>
                 <div className="w95-ie-small">KORNET 97, Hitel, Chollian, Nownuri</div>
               </li>
@@ -852,7 +852,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
               </li>
               <li>
                 <RetroLink href={LOCAL_ROOT_URL} ctx={ctx}>
-                  <strong>{isKo ? '내 컴퓨터 파일 (Local C:\\)' : 'Reference — Local Disk C:\\'}</strong>
+                  <strong>{isKo ? '내 컴퓨터 파일 (Local C:\\)' : 'Reference - Local Disk C:\\'}</strong>
                 </RetroLink>
                 <div className="w95-ie-small">My Documents, Windows, Readme.txt</div>
               </li>
@@ -930,7 +930,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
                 >
                   {isKo
                     ? 'MS-DOS에서 하이텔(01410) · 천리안(01420) · 나우누리(01440) 바로 접속 »'
-                    : 'Connect via MS-DOS — 하이텔(01410) · 천리안(01420) · 나우누리(01440) »'}
+                    : 'Connect via MS-DOS - 하이텔(01410) · 천리안(01420) · 나우누리(01440) »'}
                 </a>
                 <br />
                 <span>
@@ -974,8 +974,8 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
           <span className="w95-ie-hazard" />
           <strong>
             {isKo
-              ? ' 공사중 (UNDER CONSTRUCTION) — 새 MIDI 음악 곧 추가 예정! '
-              : ' UNDER CONSTRUCTION — More animated GIFs & MIDI coming soon! '}
+              ? ' 공사중 (UNDER CONSTRUCTION) - 새 MIDI 음악 곧 추가 예정! '
+              : ' UNDER CONSTRUCTION - More animated GIFs & MIDI coming soon! '}
           </strong>
           <span className="w95-ie-hazard" />
         </div>
@@ -1087,7 +1087,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
       <div className="w95-ie-page w95-ie-page--white">
         <div className="w95-ie-cnn-bar">
           <span className="w95-ie-cnn-logo">CNN</span>
-          <span>INTERACTIVE — {isKo ? '1997년 11월호' : 'November 1997 Edition'}</span>
+          <span>INTERACTIVE - {isKo ? '1997년 11월호' : 'November 1997 Edition'}</span>
         </div>
         <div className="w95-ie-two-col">
           <div>
@@ -1114,7 +1114,7 @@ export function RetroPageView({ ctx }: { ctx: RetroPageContext }) {
             </p>
           </div>
           <div className="w95-ie-box">
-            <h2 className="w95-ie-box__title">{isKo ? '1997 주요 단신' : 'In Brief — 1997'}</h2>
+            <h2 className="w95-ie-box__title">{isKo ? '1997 주요 단신' : 'In Brief - 1997'}</h2>
             <ul className="w95-ie-list w95-ie-small">
               <li>
                 <strong>Pentium MMX 200MHz & 32MB RAM</strong>:{' '}

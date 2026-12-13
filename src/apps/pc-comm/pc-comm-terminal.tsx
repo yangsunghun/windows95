@@ -264,7 +264,7 @@ export function PcCommTerminal({
       chatReplyTimerRef.current = null
     }
     playSound('ding')
-    onExit(`NO CARRIER — ${service.name}(${service.dialNumber}) 접속을 종료했습니다.`)
+    onExit(`NO CARRIER - ${service.name}(${service.dialNumber}) 접속을 종료했습니다.`)
   }, [clearDialTimers, onExit, service.dialNumber, service.name])
 
   const allPosts = useMemo(() => [...userPosts, ...SEED_BBS_POSTS], [userPosts])
@@ -909,7 +909,7 @@ export function PcCommTerminal({
           {view.kind === 'write' && (
             <div className="w95-pcc-section">
               <div className="w95-pcc-header-bar">
-                <span>▣ {getBoardTitle(view.board)} — 새 글 쓰기</span>
+                <span>▣ {getBoardTitle(view.board)} - 새 글 쓰기</span>
                 <span>{userId}</span>
               </div>
 
