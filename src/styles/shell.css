@@ -867,15 +867,17 @@
   align-items: stretch;
   justify-content: flex-start;
   color: #c0c0c0;
-  font-family: var(--w95-mono-font);
-  font-size: 14px;
-  line-height: 1.4;
 }
 
 .w95-dos-full {
   flex: 1;
   overflow: auto;
   padding-bottom: 56px;
+  font-family: "HBIOS-SYS", var(--w95-mono-font);
+  font-size: 16px;
+  line-height: 1.125;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
 }
 
 .w95-dos-full__prompt {

@@ -67,6 +67,17 @@ const DEFAULT_SETTINGS: AudioSettings = {
 let currentSettings: AudioSettings = loadSettings()
 const listeners = new Set<() => void>()
 let audioCtx: AudioContext | null = null
+const bufferCache = new Map<SoundEffect, Promise<AudioBuffer | null>>()
+let activePreviewSource: AudioBufferSourceNode | null = null
+
+const SOUND_URLS: Record<SoundEffect, string> = {
+  startup: '/sounds/the-microsoft-sound.wav',
+  shutdown: '/sounds/tada.wav',
+  ding: '/sounds/ding.wav',
+  chord: '/sounds/chord.wav',
+  chimes: '/sounds/chimes.wav',
+  click: '/sounds/start.wav',
+}
 
 function sanitizeEvents(raw: unknown, fallback: SoundEventMap): SoundEventMap {
   const result: SoundEventMap = { ...fallback }
@@ -260,15 +271,77 @@ const EFFECT_TO_EVENT: Record<SoundEffect, SystemSoundEventId> = {
   click: 'menuCommand',
 }
 
+function loadAudioBuffer(ctx: AudioContext, effect: SoundEffect): Promise<AudioBuffer | null> {
+  const existing = bufferCache.get(effect)
+  if (existing) return existing
+
+  const promise = fetch(SOUND_URLS[effect])
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return res.arrayBuffer()
+    })
+    .then((data) => ctx.decodeAudioData(data))
+    .catch(() => {
+      bufferCache.delete(effect)
+      return null
+    })
+
+  bufferCache.set(effect, promise)
+  return promise
+}
+
+function playEffect(effect: SoundEffect, isPreview = false): void {
+  if (currentSettings.muted || currentSettings.volume <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  void loadAudioBuffer(ctx, effect).then((buffer) => {
+    if (currentSettings.muted || currentSettings.volume <= 0) return
+    if (!buffer) {
+      synthesizeEffect(effect)
+      return
+    }
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {})
+    }
+    if (isPreview && activePreviewSource) {
+      try {
+        activePreviewSource.stop()
+      } catch {
+        // already stopped
+      }
+      activePreviewSource = null
+    }
+
+    const source = ctx.createBufferSource()
+    const master = ctx.createGain()
+    source.buffer = buffer
+    master.gain.value = (currentSettings.volume / 100) * 0.78
+    source.connect(master)
+    master.connect(ctx.destination)
+
+    if (isPreview) {
+      activePreviewSource = source
+      source.onended = () => {
+        if (activePreviewSource === source) {
+          activePreviewSource = null
+        }
+      }
+    }
+
+    source.start(0)
+  })
+}
+
 export function playSound(effect: SoundEffect): void {
   if (currentSettings.scheme === 'no-sounds') return
   const mappedEvent = EFFECT_TO_EVENT[effect]
   const resolved = currentSettings.events[mappedEvent]
   if (resolved === 'none') return
-  synthesizeEffect(resolved)
+  playEffect(resolved, false)
 }
 
 export function previewSound(effect: SoundEffect | 'none'): void {
   if (effect === 'none') return
-  synthesizeEffect(effect)
+  playEffect(effect, true)
 }

@@ -31,16 +31,14 @@ const EVENT_ROWS: readonly { id: SystemSoundEventId; labelKey: TranslationKey }[
 
 function SpeakerSmallGlyph({ active }: { active: boolean }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="5" width="3" height="4" fill={active ? '#808000' : '#808080'} />
-      <polygon points="5,5 9,2 9,12 5,9" fill={active ? '#ffff00' : '#c0c0c0'} stroke="#000000" strokeWidth="1" />
-      {active ? (
-        <>
-          <rect x="11" y="4" width="1" height="6" fill="#000080" />
-          <rect x="13" y="3" width="1" height="8" fill="#000080" />
-        </>
-      ) : null}
-    </svg>
+    <img
+      src="/icons/volume-small.png"
+      alt=""
+      width={16}
+      height={16}
+      draggable={false}
+      style={active ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}
+    />
   )
 }
 
@@ -75,7 +73,7 @@ export function SoundsPropertiesApp({ close }: AppWindowProps) {
   const effectOptions: Win95SelectOption<SoundEffect | 'none'>[] = [
     { value: 'none', label: t('sounds.none') },
     { value: 'startup', label: 'The Microsoft Sound.wav' },
-    { value: 'shutdown', label: 'Logoff.wav' },
+    { value: 'shutdown', label: 'Tada.wav' },
     { value: 'ding', label: 'Ding.wav' },
     { value: 'chord', label: 'Chord.wav' },
     { value: 'chimes', label: 'Chimes.wav' },
