@@ -1,9 +1,15 @@
 import { getAppsByStartGroup, type AppId } from '../apps/registry'
+import { FS_FOLDER_ID } from '../fs'
+import { iconSrcForFsNode } from '../fs/fs-launch'
+import { useFs } from '../fs/use-fs'
 import { useI18n } from '../i18n/use-i18n'
+import { useRecentDocs } from '../lib/recent-docs'
 
 type Props = {
   open: boolean
+  smallIcons?: boolean
   onOpenApp: (id: AppId) => void
+  onOpenFsNode: (nodeId: string) => void
   onShutDown: () => void
 }
 
@@ -38,8 +44,10 @@ function MnemonicText({ text, underlineIndex }: { text: string; underlineIndex?:
   )
 }
 
-export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
+export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, onShutDown }: Props) {
   const { locale, t } = useI18n()
+  const { nodes } = useFs()
+  const recentDocIds = useRecentDocs()
 
   if (!open) return null
 
@@ -49,9 +57,17 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
   const settingApps = getAppsByStartGroup('settings')
   const findApps = getAppsByStartGroup('find')
   const isEn = locale === 'en'
+  const topIconSize = smallIcons ? 16 : 32
+
+  const recentDocs = recentDocIds
+    .map((id) => nodes[id])
+    .filter((node) => node && node.kind !== 'folder' && node.parentId !== FS_FOLDER_ID.TRASH)
 
   return (
-    <nav className="w95-start-menu w95-window-frame" aria-label="Start menu">
+    <nav
+      className={`w95-start-menu w95-window-frame${smallIcons ? ' w95-start-menu--small' : ''}`}
+      aria-label="Start menu"
+    >
       <div className="w95-start-menu__banner" aria-hidden="true">
         <span className="w95-start-menu__brand">
           <strong>Windows</strong>
@@ -63,7 +79,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
         {/* Programs */}
         <li className="w95-start-menu__entry">
           <button type="button" className="w95-start-menu__item" aria-haspopup="menu">
-            <img src="/icons/folder-programs.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/folder-programs.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('start.programs')} underlineIndex={isEn ? 0 : undefined} />
             <SubmenuArrow />
           </button>
@@ -192,22 +208,43 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
             <img
               src="/icons/folder-documents.png"
               alt=""
-              width={32}
-              height={32}
+              width={topIconSize}
+              height={topIconSize}
               draggable={false}
             />
             <MnemonicText text={t('start.documents')} underlineIndex={isEn ? 0 : undefined} />
             <SubmenuArrow />
           </button>
           <ul className="w95-start-submenu w95-window-frame" role="menu">
-            <li className="w95-start-menu__empty">{t('start.empty')}</li>
+            {recentDocs.length === 0 ? (
+              <li className="w95-start-menu__empty">{t('start.empty')}</li>
+            ) : (
+              recentDocs.map((doc) => (
+                <li key={doc.id} className="w95-start-menu__entry">
+                  <button
+                    type="button"
+                    className="w95-start-menu__item w95-start-menu__item--sub"
+                    onClick={() => onOpenFsNode(doc.id)}
+                  >
+                    <img
+                      src={iconSrcForFsNode(doc)}
+                      alt=""
+                      width={16}
+                      height={16}
+                      draggable={false}
+                    />
+                    <span>{doc.name}</span>
+                  </button>
+                </li>
+              ))
+            )}
           </ul>
         </li>
 
         {/* Settings */}
         <li className="w95-start-menu__entry">
           <button type="button" className="w95-start-menu__item" aria-haspopup="menu">
-            <img src="/icons/settings.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/settings.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('start.settings')} underlineIndex={isEn ? 0 : undefined} />
             <SubmenuArrow />
           </button>
@@ -234,7 +271,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
               <button
                 type="button"
                 className="w95-start-menu__item w95-start-menu__item--sub"
-                disabled
+                onClick={() => onOpenApp('printers')}
               >
                 <img
                   src="/icons/folder-printers-small.png"
@@ -250,7 +287,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
               <button
                 type="button"
                 className="w95-start-menu__item w95-start-menu__item--sub"
-                disabled
+                onClick={() => onOpenApp('taskbar-properties')}
               >
                 <img src="/icons/taskbar.png" alt="" width={16} height={16} draggable={false} />
                 <span>{t('start.taskbar')}</span>
@@ -262,7 +299,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
         {/* Find */}
         <li className="w95-start-menu__entry">
           <button type="button" className="w95-start-menu__item" aria-haspopup="menu">
-            <img src="/icons/find.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/find.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('start.find')} underlineIndex={isEn ? 0 : undefined} />
             <SubmenuArrow />
           </button>
@@ -295,7 +332,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
             className="w95-start-menu__item"
             onClick={() => onOpenApp('help')}
           >
-            <img src="/icons/help.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/help.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('start.help')} underlineIndex={isEn ? 0 : undefined} />
           </button>
         </li>
@@ -307,7 +344,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
             className="w95-start-menu__item"
             onClick={() => onOpenApp('run')}
           >
-            <img src="/icons/run.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/run.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('start.run')} underlineIndex={isEn ? 0 : undefined} />
           </button>
         </li>
@@ -317,7 +354,7 @@ export function StartMenu({ open, onOpenApp, onShutDown }: Props) {
         {/* Shut Down... */}
         <li className="w95-start-menu__entry">
           <button type="button" className="w95-start-menu__item" onClick={onShutDown}>
-            <img src="/icons/shut-down.png" alt="" width={32} height={32} draggable={false} />
+            <img src="/icons/shut-down.png" alt="" width={topIconSize} height={topIconSize} draggable={false} />
             <MnemonicText text={t('shell.shutDownMenu')} underlineIndex={isEn ? 2 : undefined} />
           </button>
         </li>

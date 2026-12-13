@@ -137,6 +137,29 @@
     inset 0 1px 0 var(--w95-light),
     inset 0 2px 0 var(--w95-highlight);
   z-index: 1000;
+  transition: transform 0.14s ease;
+}
+
+.w95-taskbar--autohide {
+  transform: translateY(25px);
+}
+
+.w95-taskbar--autohide:hover,
+.w95-taskbar--autohide:focus-within {
+  transform: translateY(0);
+}
+
+.w95-taskbar--behind {
+  z-index: 5;
+}
+
+.w95-start-menu--small .w95-start-menu__item {
+  padding: 3px 18px 3px 8px;
+  min-height: 22px;
+}
+
+.w95-start-menu--small .w95-start-menu__banner {
+  display: none;
 }
 
 .w95-taskbar__start-wrap {

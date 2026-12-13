@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { recordRecentDoc } from '../lib/recent-docs'
 import * as ops from './fs-operations'
 import { formatPathLabel } from './fs-path'
 import { loadFsSnapshot, resetFsSnapshot, saveFsSnapshot } from './fs-storage'
@@ -37,10 +38,12 @@ export function FsProvider({ children }: Props) {
     const result = ops.createFile(nodes, input, newNodeId())
     if ('error' in result) return null
     setNodes(result.nodes)
+    recordRecentDoc(result.node.id)
     return result.node
   }, [nodes])
 
   const updateContent = useCallback((id: string, content: string) => {
+    recordRecentDoc(id)
     setNodes((prev) => {
       const result = ops.updateContent(prev, id, content)
       if (typeof result === 'object' && 'error' in result) return prev

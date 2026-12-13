@@ -35,6 +35,7 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.keyboard',
     descKey: 'cp.keyboardDesc',
     iconSrc: '/icons/keyboard.png',
+    targetAppId: 'keyboard-properties',
   },
   {
     id: 'mouse',
@@ -48,6 +49,7 @@ const ITEMS: ControlPanelItem[] = [
     labelKey: 'cp.network',
     descKey: 'cp.networkDesc',
     iconSrc: '/icons/network.png',
+    targetAppId: 'network-properties',
   },
   {
     id: 'regional-settings',

@@ -254,3 +254,281 @@ html[data-w95-cursor='retro-cross'] * {
   border-top: 1px solid var(--w95-shadow);
   color: var(--w95-dark);
 }
+
+/* --------------------------------------------------------------------------
+ * Keyboard, Network, Printers & Taskbar Properties
+ * -------------------------------------------------------------------------- */
+
+.w95-kb-tab,
+.w95-net-tab,
+.w95-tb-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-kb-slider-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+.w95-kb-label {
+  font-size: var(--w95-font-size);
+  color: var(--w95-dark);
+}
+
+.w95-kb-test-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.w95-kb-blink-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.w95-kb-blink-preview {
+  width: 34px;
+  height: 32px;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.w95-kb-caret {
+  width: 2px;
+  height: 18px;
+  background: #000000;
+}
+
+.w95-kb-lang-list {
+  background: #ffffff;
+  padding: 2px;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.w95-kb-lang-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 6px;
+  font-size: var(--w95-font-size);
+}
+
+.w95-kb-lang-row--active {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-kb-lang-actions {
+  margin-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.w95-net-list {
+  height: 108px;
+}
+
+.w95-net-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.w95-net-form {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.w95-net-access-note {
+  margin: 0 0 6px 20px;
+  font-size: var(--w95-font-size);
+  color: var(--w95-dark);
+  line-height: 1.35;
+}
+
+.w95-printer-default-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #000000;
+  color: #ffffff;
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.w95-printer-dialog {
+  width: min(360px, calc(100vw - 24px));
+}
+
+.w95-printer-dialog__body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-printer-dialog__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.w95-printer-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.w95-printer-queue {
+  background: #ffffff;
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.w95-printer-queue__empty {
+  color: var(--w95-shadow);
+  font-size: var(--w95-font-size);
+}
+
+/* Taskbar Properties Live Mini Preview */
+.w95-tb-preview {
+  position: relative;
+  height: 118px;
+  background: #008080;
+  overflow: hidden;
+}
+
+.w95-tb-preview__win {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 150px;
+  height: 78px;
+  background: var(--w95-face);
+  border-top: 2px solid var(--w95-highlight);
+  border-left: 2px solid var(--w95-highlight);
+  border-right: 2px solid var(--w95-dark);
+  border-bottom: 2px solid var(--w95-dark);
+  z-index: 2;
+}
+
+.w95-tb-preview__win-bar {
+  height: 12px;
+  margin: 2px;
+  background: var(--w95-title);
+}
+
+.w95-tb-preview__menu {
+  position: absolute;
+  left: 10px;
+  bottom: 22px;
+  width: 68px;
+  padding: 4px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-left: 1px solid var(--w95-highlight);
+  border-right: 1px solid var(--w95-dark);
+  border-bottom: 1px solid var(--w95-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 4;
+}
+
+.w95-tb-preview__menu--small {
+  gap: 2px;
+  padding: 3px;
+}
+
+.w95-tb-preview__menu-row {
+  height: 10px;
+  background: #808080;
+}
+
+.w95-tb-preview__menu--small .w95-tb-preview__menu-row {
+  height: 6px;
+}
+
+.w95-tb-preview__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  padding: 2px 4px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 3;
+  transition: transform 0.15s ease;
+}
+
+.w95-tb-preview__bar--hidden {
+  transform: translateY(16px);
+}
+
+.w95-tb-preview__bar--behind {
+  z-index: 1;
+}
+
+.w95-tb-preview__start {
+  font-size: 10px;
+  font-weight: bold;
+  padding: 0 4px;
+  border-top: 1px solid var(--w95-highlight);
+  border-left: 1px solid var(--w95-highlight);
+  border-right: 1px solid var(--w95-dark);
+  border-bottom: 1px solid var(--w95-dark);
+}
+
+.w95-tb-preview__clock {
+  font-size: 9px;
+  padding: 0 4px;
+  border-top: 1px solid var(--w95-shadow);
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-highlight);
+}
+
+.w95-tb-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 4px;
+}
+
+.w95-tb-docs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.w95-tb-docs-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

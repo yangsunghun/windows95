@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
+import { Win95Button } from '../../components/win95-button'
 import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
@@ -11,6 +12,7 @@ import { useFs } from '../../fs/use-fs'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { pulseBusy, scheduleWithBusy } from '../../lib/busy-cursor'
+import { playSound } from '../../lib/sound-engine'
 import type { FsNode } from '../../fs/types'
 import type { AppWindowProps } from '../types'
 import {
@@ -51,7 +53,12 @@ const ROOT_ITEMS: ComputerRootItem[] = [
     iconSrc: '/icons/control-panel.png',
     targetAppId: 'control-panel',
   },
-  { id: 'printers', labelKey: 'computer.printers', iconSrc: '/icons/folder-printers.png' },
+  {
+    id: 'printers',
+    labelKey: 'computer.printers',
+    iconSrc: '/icons/folder-printers.png',
+    targetAppId: 'printers',
+  },
 ]
 
 export function ComputerApp({
@@ -88,6 +95,7 @@ export function ComputerApp({
     y: number
   } | null>(null)
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [floppyErrorOpen, setFloppyErrorOpen] = useState(false)
   const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
   const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
 
@@ -368,6 +376,13 @@ export function ComputerApp({
 
   const openRootItem = useCallback(
     (item: ComputerRootItem) => {
+      if (item.id === 'floppy') {
+        scheduleWithBusy('wait', 360, () => {
+          playSound('chord')
+          setFloppyErrorOpen(true)
+        })
+        return
+      }
       if (item.folderId) {
         const targetFolder = item.folderId
         scheduleWithBusy('wait', 280, () => {
@@ -378,7 +393,7 @@ export function ComputerApp({
       }
       if (item.targetAppId) openApp(item.targetAppId)
     },
-    [openApp],
+    [openApp, setFloppyErrorOpen],
   )
 
   const openFsEntry = useCallback(
@@ -423,7 +438,7 @@ export function ComputerApp({
             label: t('menu.open'),
             disabled: folderId
               ? !selectedFs
-              : !selectedRoot?.targetAppId && !selectedRoot?.folderId,
+              : !selectedRoot,
             onSelect: () => {
               if (folderId && selectedFs) openFsEntry(selectedFs)
               else if (selectedRoot) openRootItem(selectedRoot)
@@ -659,6 +674,53 @@ export function ComputerApp({
       {moveErrorName
         ? createPortal(
             <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />,
+            document.body,
+          )
+        : null}
+      {floppyErrorOpen
+        ? createPortal(
+            <div className="w95-modal-backdrop" onMouseDown={(e) => e.stopPropagation()}>
+              <div className="w95-dialog w95-window-frame w95-alert" role="alertdialog" aria-modal="true">
+                <div className="w95-titlebar">
+                  <div className="w95-titlebar__title">
+                    <span>{t('floppy.errorTitle')}</span>
+                  </div>
+                  <div className="w95-titlebar__controls">
+                    <button
+                      type="button"
+                      className="w95-titlebtn w95-bevel-out"
+                      aria-label={t('common.close')}
+                      onClick={() => setFloppyErrorOpen(false)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+                <div className="w95-alert__body">
+                  <div className="w95-alert__content">
+                    <img src="/icons/diskette.png" alt="" width={32} height={32} draggable={false} />
+                    <p className="w95-alert__msg">{t('floppy.errorMessage')}</p>
+                  </div>
+                  <div className="w95-alert__actions">
+                    <Win95Button
+                      className="w95-btn--default"
+                      onClick={() => {
+                        setFloppyErrorOpen(false)
+                        scheduleWithBusy('wait', 360, () => {
+                          playSound('chord')
+                          setFloppyErrorOpen(true)
+                        })
+                      }}
+                    >
+                      {t('floppy.retry')}
+                    </Win95Button>
+                    <Win95Button onClick={() => setFloppyErrorOpen(false)}>
+                      {t('common.cancel')}
+                    </Win95Button>
+                  </div>
+                </div>
+              </div>
+            </div>,
             document.body,
           )
         : null}

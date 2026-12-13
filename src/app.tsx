@@ -35,7 +35,9 @@ import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
 import { getAppLaunchDelay, scheduleWithBusy } from './lib/busy-cursor'
 import { DateTime } from './lib/clock'
+import { recordRecentDoc } from './lib/recent-docs'
 import { playSound, useAudioSettings } from './lib/sound-engine'
+import { useTaskbarSettings } from './lib/taskbar-settings'
 import { getWorkspaceBackgroundStyle } from './theme/display-settings'
 import { useDisplay } from './theme/use-display'
 
@@ -44,6 +46,7 @@ type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
+  const taskbarSettings = useTaskbarSettings()
   const { readNode, createFile, createFolder, moveNode: moveFsNode, moveToTrash, renameNode, trashCount } = useFs()
   const workspaceRef = useRef<HTMLDivElement>(null)
   const pendingLaunchesRef = useRef<Set<string>>(new Set())
@@ -216,6 +219,7 @@ function App() {
         handleOpenApp('computer', { folderId: node.id })
         return
       }
+      recordRecentDoc(node.id)
       const targetApp = appIdForFsNode(node)
       if (targetApp) handleOpenApp(targetApp, { fileId: node.id })
     },
@@ -955,7 +959,9 @@ function App() {
       />
 
       <footer
-        className="w95-taskbar"
+        className={`w95-taskbar${
+          taskbarSettings.autoHide && !startOpen && !volumeOpen ? ' w95-taskbar--autohide' : ''
+        }${!taskbarSettings.alwaysOnTop ? ' w95-taskbar--behind' : ''}`}
         onMouseDown={(event) => {
           setContextMenu(null)
           const target = event.target as HTMLElement | null
@@ -963,7 +969,10 @@ function App() {
             blurWindows()
           }
         }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          handleOpenApp('taskbar-properties')
+        }}
       >
         <div className="w95-taskbar__start-wrap">
           <button
@@ -980,7 +989,12 @@ function App() {
           </button>
           <StartMenu
             open={startOpen}
+            smallIcons={taskbarSettings.smallStartIcons}
             onOpenApp={handleOpenApp}
+            onOpenFsNode={(nodeId) => {
+              closeStartMenu()
+              handleOpenFsNode(nodeId)
+            }}
             onShutDown={() => {
               clearSelection()
               closeStartMenu()
@@ -1039,14 +1053,16 @@ function App() {
             />
             {muted ? <span className="w95-tray-mute-slash" aria-hidden="true" /> : null}
           </button>
-          <button
-            type="button"
-            className="w95-clock-btn"
-            title={t('app.dateTime.title')}
-            onDoubleClick={() => handleOpenApp('date-time')}
-          >
-            <span className="w95-clock">{clock}</span>
-          </button>
+          {taskbarSettings.showClock ? (
+            <button
+              type="button"
+              className="w95-clock-btn"
+              title={t('app.dateTime.title')}
+              onDoubleClick={() => handleOpenApp('date-time')}
+            >
+              <span className="w95-clock">{clock}</span>
+            </button>
+          ) : null}
 
           <VolumePopover open={volumeOpen} onClose={() => setVolumeOpen(false)} />
         </div>

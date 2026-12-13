@@ -6,17 +6,21 @@ import { displayPropertiesApp } from './display-properties'
 import { findApp } from './find'
 import { helpApp } from './help'
 import { internetExplorerApp } from './internet-explorer'
+import { keyboardPropertiesApp } from './keyboard-properties'
 import { minesweeperApp } from './minesweeper'
 import { mousePropertiesApp } from './mouse-properties'
 import { msdosApp } from './msdos'
+import { networkPropertiesApp } from './network-properties'
 import { notepadApp } from './notepad'
 import { paintApp } from './paint'
+import { printersApp } from './printers'
 import { recycleApp } from './recycle'
 import { regionalSettingsApp } from './regional-settings'
 import { runApp } from './run'
 import { solitaireApp } from './solitaire'
 import { soundsPropertiesApp } from './sounds-properties'
 import { systemPropertiesApp } from './system-properties'
+import { taskbarPropertiesApp } from './taskbar-properties'
 import type { AppModule, InstalledAppInfo } from './types'
 import { welcomeApp } from './welcome'
 import { wordpadApp } from './wordpad'
@@ -38,9 +42,13 @@ export const APP_MODULES = [
   wordpadApp,
   dateTimeApp,
   displayPropertiesApp,
+  keyboardPropertiesApp,
   mousePropertiesApp,
+  networkPropertiesApp,
   soundsPropertiesApp,
   systemPropertiesApp,
+  printersApp,
+  taskbarPropertiesApp,
   msdosApp,
   internetExplorerApp,
 ] as const
