@@ -43,6 +43,22 @@ function hasLaunchTarget(params?: AppLaunchParams): boolean {
   return Boolean(params?.fileId || params?.folderId)
 }
 
+/**
+ * Re-packs window z-indices into tight sequential slots (BASE_Z + 1 .. BASE_Z + N)
+ * so repeated focus/open interactions can never outgrow shell chrome (taskbar, Start menu).
+ */
+function compactWindowZ(list: ManagedWindow[]): ManagedWindow[] {
+  const ordered = [...list].sort((a, b) => a.zIndex - b.zIndex)
+  const rankById = new Map<string, number>()
+  ordered.forEach((win, index) => {
+    rankById.set(win.windowId, BASE_Z + index + 1)
+  })
+  return list.map((win) => {
+    const nextZ = rankById.get(win.windowId) ?? win.zIndex
+    return win.zIndex === nextZ ? win : { ...win, zIndex: nextZ }
+  })
+}
+
 export function useWindowManager() {
   const [windows, setWindows] = useState<ManagedWindow[]>(buildInitialWindows)
   const [windowsBlurred, setWindowsBlurred] = useState(false)
@@ -67,10 +83,12 @@ export function useWindowManager() {
           (w) => w.appId === rawAppId && w.launchParams?.fileId === params.fileId,
         )
         if (existing) {
-          return prev.map((w) =>
-            w.windowId === existing.windowId
-              ? { ...w, minimized: false, zIndex: nextZ }
-              : w,
+          return compactWindowZ(
+            prev.map((w) =>
+              w.windowId === existing.windowId
+                ? { ...w, minimized: false, zIndex: nextZ }
+                : w,
+            ),
           )
         }
       }
@@ -83,10 +101,12 @@ export function useWindowManager() {
             !w.launchParams?.fileId,
         )
         if (existing) {
-          return prev.map((w) =>
-            w.windowId === existing.windowId
-              ? { ...w, minimized: false, zIndex: nextZ, launchParams: params }
-              : w,
+          return compactWindowZ(
+            prev.map((w) =>
+              w.windowId === existing.windowId
+                ? { ...w, minimized: false, zIndex: nextZ, launchParams: params }
+                : w,
+            ),
           )
         }
       }
@@ -96,10 +116,12 @@ export function useWindowManager() {
           (w) => w.appId === rawAppId && !hasLaunchTarget(w.launchParams),
         )
         if (existing) {
-          return prev.map((w) =>
-            w.windowId === existing.windowId
-              ? { ...w, minimized: false, zIndex: nextZ }
-              : w,
+          return compactWindowZ(
+            prev.map((w) =>
+              w.windowId === existing.windowId
+                ? { ...w, minimized: false, zIndex: nextZ }
+                : w,
+            ),
           )
         }
       }
@@ -119,7 +141,7 @@ export function useWindowManager() {
         maximized: false,
         zIndex: nextZ,
       }
-      return [...prev, created]
+      return compactWindowZ([...prev, created])
     })
   }, [])
 
@@ -128,8 +150,10 @@ export function useWindowManager() {
     setStartOpen(false)
     setWindowsBlurred(false)
     setWindows((prev) =>
-      prev.map((w) =>
-        w.windowId === windowId ? { ...w, zIndex: nextZ, minimized: false } : w,
+      compactWindowZ(
+        prev.map((w) =>
+          w.windowId === windowId ? { ...w, zIndex: nextZ, minimized: false } : w,
+        ),
       ),
     )
   }, [])
@@ -139,7 +163,7 @@ export function useWindowManager() {
   }, [])
 
   const closeWindow = useCallback((windowId: string) => {
-    setWindows((prev) => prev.filter((w) => w.windowId !== windowId))
+    setWindows((prev) => compactWindowZ(prev.filter((w) => w.windowId !== windowId)))
   }, [])
 
   const minimizeWindow = useCallback((windowId: string) => {

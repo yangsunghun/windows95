@@ -148,7 +148,7 @@ export function Win95Select<T extends string>({
       width: rect.width,
       maxHeight: menuMaxHeight,
       overflowY: 'auto',
-      zIndex: 500,
+      zIndex: 1500,
     })
   }, [menuMaxHeight])
 

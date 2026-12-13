@@ -92,7 +92,7 @@
   box-shadow:
     inset 0 1px 0 var(--w95-light),
     inset 0 2px 0 var(--w95-highlight);
-  z-index: 100;
+  z-index: 1000;
 }
 
 .w95-taskbar__start-wrap {
@@ -236,7 +236,7 @@
   align-items: stretch;
   width: 196px;
   padding: 3px;
-  z-index: 150;
+  z-index: 1050;
 }
 
 .w95-start-menu__banner {
@@ -348,7 +348,7 @@
   margin: 0;
   padding: 3px;
   flex-direction: column;
-  z-index: 160;
+  z-index: 1060;
 }
 
 .w95-start-menu__entry:hover > .w95-start-submenu,
@@ -381,7 +381,7 @@
   list-style: none;
   margin: 0;
   padding: 3px;
-  z-index: 180;
+  z-index: 1200;
 }
 
 .w95-ctx__entry {
@@ -453,7 +453,7 @@
   list-style: none;
   margin: 0;
   padding: 3px;
-  z-index: 190;
+  z-index: 1210;
 }
 
 .w95-ctx-submenu--left {

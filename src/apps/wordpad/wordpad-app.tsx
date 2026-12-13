@@ -280,11 +280,13 @@ export function WordpadApp({ close, openApp, launchParams, setTitle }: AppWindow
     [insertStyledCaretSpan, refreshFormatState, restoreSelection],
   )
 
+  const loadedLaunchIdRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!launchFileId) return
+    if (!launchFileId || loadedLaunchIdRef.current === launchFileId) return
     const node = readNode(launchFileId)
     const el = editorRef.current
     if (!node || !el) return
+    loadedLaunchIdRef.current = launchFileId
     if (node.kind === 'rtf-html') {
       el.innerHTML = node.content
     } else if (node.kind === 'text') {

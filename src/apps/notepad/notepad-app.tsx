@@ -45,10 +45,12 @@ export function NotepadApp({ close, openApp, launchParams, setTitle }: AppWindow
     })
   }, [])
 
+  const loadedLaunchIdRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!launchFileId) return
+    if (!launchFileId || loadedLaunchIdRef.current === launchFileId) return
     const node = readNode(launchFileId)
     if (node?.kind === 'text') {
+      loadedLaunchIdRef.current = launchFileId
       setTitle(`${node.name} - ${t('app.notepad.short')}`)
     }
   }, [launchFileId, readNode, setTitle, t])

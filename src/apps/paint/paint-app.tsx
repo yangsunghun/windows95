@@ -151,8 +151,11 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
     [readNode, setTitle, syncHistoryMeta, t],
   )
 
+  const loadedLaunchIdRef = useRef<string | null>(null)
   useEffect(() => {
-    if (launchFileId) loadImageFromNode(launchFileId)
+    if (!launchFileId || loadedLaunchIdRef.current === launchFileId) return
+    loadedLaunchIdRef.current = launchFileId
+    loadImageFromNode(launchFileId)
   }, [launchFileId, loadImageFromNode])
 
   const handleOpenDialog = useCallback(() => setFileDialog('open'), [])
@@ -564,6 +567,9 @@ export function PaintApp({ close, openApp, launchParams, setTitle }: AppWindowPr
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
           e.preventDefault()
           handleRedo()
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault()
+          handleSave()
         }
       }}
     >
