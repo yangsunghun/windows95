@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Win95Checkbox } from '../../components/win95-checkbox'
 import { Win95PropertySheet } from '../../components/win95-property-sheet'
 import { Win95Select } from '../../components/win95-select'
@@ -69,7 +69,142 @@ const TIMEZONES = [
   { id: 'Pacific/Auckland', labelEn: '(GMT+12:00) Auckland, Wellington', labelKo: '(GMT+12:00) 오클랜드, 웰링턴' },
 ] as const
 
-function AnalogClock({ date }: { date: Date }) {
+const CLOCK_SIZE = 122
+const CLOCK_CENTER = 61
+const TEAL: readonly [number, number, number] = [0, 128, 128]
+const SHADOW: readonly [number, number, number] = [128, 128, 128]
+const HIGHLIGHT: readonly [number, number, number] = [255, 255, 255]
+const BLACK: readonly [number, number, number] = [0, 0, 0]
+
+function paintWin95Clock(ctx: CanvasRenderingContext2D, date: Date) {
+  const img = ctx.createImageData(CLOCK_SIZE, CLOCK_SIZE)
+  const buf = img.data
+
+  const plot = (x: number, y: number, c: readonly [number, number, number]) => {
+    if (x < 0 || x >= CLOCK_SIZE || y < 0 || y >= CLOCK_SIZE) return
+    const off = (y * CLOCK_SIZE + x) * 4
+    buf[off] = c[0]
+    buf[off + 1] = c[1]
+    buf[off + 2] = c[2]
+    buf[off + 3] = 255
+  }
+
+  const bresenham = (
+    fx0: number,
+    fy0: number,
+    fx1: number,
+    fy1: number,
+    c: readonly [number, number, number],
+  ) => {
+    let x0 = Math.round(fx0)
+    let y0 = Math.round(fy0)
+    const x1 = Math.round(fx1)
+    const y1 = Math.round(fy1)
+    const dx = Math.abs(x1 - x0)
+    const dy = -Math.abs(y1 - y0)
+    const sx = x0 < x1 ? 1 : -1
+    const sy = y0 < y1 ? 1 : -1
+    let err = dx + dy
+    while (true) {
+      plot(x0, y0, c)
+      if (x0 === x1 && y0 === y1) break
+      const e2 = 2 * err
+      if (e2 >= dy) {
+        err += dy
+        x0 += sx
+      }
+      if (e2 <= dx) {
+        err += dx
+        y0 += sy
+      }
+    }
+  }
+
+  const fillPoly = (
+    pts: readonly [number, number][],
+    c: readonly [number, number, number],
+  ) => {
+    let minY = CLOCK_SIZE
+    let maxY = -1
+    for (const [, py] of pts) {
+      const ry = Math.round(py)
+      if (ry < minY) minY = ry
+      if (ry > maxY) maxY = ry
+    }
+    minY = Math.max(0, minY)
+    maxY = Math.min(CLOCK_SIZE - 1, maxY)
+    const n = pts.length
+    for (let y = minY; y <= maxY; y += 1) {
+      const xs: number[] = []
+      for (let i = 0; i < n; i += 1) {
+        const [x1, y1] = pts[i]
+        const [x2, y2] = pts[(i + 1) % n]
+        if ((y1 <= y && y < y2) || (y2 <= y && y < y1)) {
+          xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1))
+        }
+      }
+      xs.sort((a, b) => a - b)
+      for (let k = 0; k < xs.length - 1; k += 2) {
+        const startX = Math.max(0, Math.round(xs[k]))
+        const endX = Math.min(CLOCK_SIZE - 1, Math.round(xs[k + 1]))
+        for (let x = startX; x <= endX; x += 1) {
+          plot(x, y, c)
+        }
+      }
+    }
+    for (let i = 0; i < n; i += 1) {
+      const [x1, y1] = pts[i]
+      const [x2, y2] = pts[(i + 1) % n]
+      bresenham(x1, y1, x2, y2, c)
+    }
+  }
+
+  // 12 authentic Win95 TIMEDATE.CPL hour markers directly on dialog face
+  for (let i = 0; i < 12; i += 1) {
+    const ang = (i * 30 * Math.PI) / 180
+    const tx = Math.round(CLOCK_CENTER + Math.sin(ang) * 50)
+    const ty = Math.round(CLOCK_CENTER - Math.cos(ang) * 50)
+    if (i % 3 === 0) {
+      const x0 = tx - 3
+      const y0 = ty - 3
+      for (let yy = 0; yy < 6; yy += 1) {
+        for (let xx = 0; xx < 6; xx += 1) {
+          const isTopLeft = yy === 0 || xx === 0
+          const isBotRight = yy === 5 || xx === 5
+          plot(x0 + xx, y0 + yy, isTopLeft ? HIGHLIGHT : isBotRight ? SHADOW : TEAL)
+        }
+      }
+      plot(x0 + 5, y0, SHADOW)
+      plot(x0, y0 + 5, SHADOW)
+    } else {
+      plot(tx - 1, ty - 1, SHADOW)
+      plot(tx, ty - 1, SHADOW)
+      plot(tx - 1, ty, SHADOW)
+      plot(tx, ty, HIGHLIGHT)
+    }
+  }
+
+  const makeKite = (
+    deg: number,
+    tip: number,
+    tail: number,
+    halfWidth: number,
+    ox: number,
+    oy: number,
+  ): [number, number][] => {
+    const a = (deg * Math.PI) / 180
+    const sinA = Math.sin(a)
+    const cosA = Math.cos(a)
+    const cx = CLOCK_CENTER + ox
+    const cy = CLOCK_CENTER + oy
+    return [
+      [cx + sinA * tip, cy - cosA * tip],
+      [cx + cosA * halfWidth, cy + sinA * halfWidth],
+      [cx - sinA * tail, cy + cosA * tail],
+      [cx - cosA * halfWidth, cy - sinA * halfWidth],
+    ]
+  }
+
   const sec = date.getSeconds()
   const min = date.getMinutes() + sec / 60
   const hour = (date.getHours() % 12) + min / 60
@@ -78,67 +213,44 @@ function AnalogClock({ date }: { date: Date }) {
   const minDeg = min * 6
   const hourDeg = hour * 30
 
+  // Drop shadows (+2, +2)
+  fillPoly(makeKite(hourDeg, 28, 7, 4.2, 2, 2), SHADOW)
+  fillPoly(makeKite(minDeg, 42, 8, 3.2, 2, 2), SHADOW)
+
+  // Teal diamond hands
+  fillPoly(makeKite(hourDeg, 28, 7, 4.2, 0, 0), TEAL)
+  fillPoly(makeKite(minDeg, 42, 8, 3.2, 0, 0), TEAL)
+
+  // Crisp 1px second hand
+  const sa = (secDeg * Math.PI) / 180
+  bresenham(
+    CLOCK_CENTER,
+    CLOCK_CENTER,
+    CLOCK_CENTER + Math.sin(sa) * 43,
+    CLOCK_CENTER - Math.cos(sa) * 43,
+    BLACK,
+  )
+
+  ctx.putImageData(img, 0, 0)
+}
+
+function AnalogClock({ date }: { date: Date }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx) return
+    paintWin95Clock(ctx, date)
+  }, [date])
+
   return (
-    <svg width="118" height="118" viewBox="0 0 118 118" className="w95-dt-clock" aria-hidden="true">
-      <circle cx="59" cy="59" r="54" fill="#c0c0c0" stroke="#808080" strokeWidth="1" />
-      <circle cx="59" cy="59" r="52" fill="#c0c0c0" stroke="#ffffff" strokeWidth="1" />
-
-      {Array.from({ length: 12 }, (_, idx) => {
-        const angle = (idx * 30 * Math.PI) / 180
-        const isMajor = idx % 3 === 0
-        const r = 44
-        const cx = 59 + Math.sin(angle) * r
-        const cy = 59 - Math.cos(angle) * r
-        return isMajor ? (
-          <rect
-            key={idx}
-            x={cx - 2.5}
-            y={cy - 2.5}
-            width="5"
-            height="5"
-            fill="#008080"
-            stroke="#000000"
-            strokeWidth="0.8"
-          />
-        ) : (
-          <rect key={idx} x={cx - 1.2} y={cy - 1.2} width="2.4" height="2.4" fill="#808080" />
-        )
-      })}
-
-      {/* Hour hand */}
-      <line
-        x1="59"
-        y1="59"
-        x2={59 + Math.sin((hourDeg * Math.PI) / 180) * 26}
-        y2={59 - Math.cos((hourDeg * Math.PI) / 180) * 26}
-        stroke="#008080"
-        strokeWidth="3.5"
-        strokeLinecap="square"
-      />
-
-      {/* Minute hand */}
-      <line
-        x1="59"
-        y1="59"
-        x2={59 + Math.sin((minDeg * Math.PI) / 180) * 36}
-        y2={59 - Math.cos((minDeg * Math.PI) / 180) * 36}
-        stroke="#008080"
-        strokeWidth="2.2"
-        strokeLinecap="square"
-      />
-
-      {/* Second hand */}
-      <line
-        x1="59"
-        y1="59"
-        x2={59 + Math.sin((secDeg * Math.PI) / 180) * 40}
-        y2={59 - Math.cos((secDeg * Math.PI) / 180) * 40}
-        stroke="#000000"
-        strokeWidth="1"
-      />
-
-      <circle cx="59" cy="59" r="3" fill="#000000" />
-    </svg>
+    <canvas
+      ref={canvasRef}
+      width={CLOCK_SIZE}
+      height={CLOCK_SIZE}
+      className="w95-dt-clock"
+      aria-hidden="true"
+    />
   )
 }
 

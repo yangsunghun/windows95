@@ -1,6 +1,6 @@
 export type MouseHandedness = 'right' | 'left'
 
-export type PointerSchemeId = 'default' | 'inverted' | 'large' | 'retro-cross'
+export type PointerSchemeId = 'default' | 'animated' | 'inverted' | 'large' | 'retro-cross'
 
 export type MouseSettings = {
   handedness: MouseHandedness
@@ -27,6 +27,7 @@ export function loadMouseSettings(): MouseSettings {
         ? Math.max(1, Math.min(10, Math.round(parsed.doubleClickSpeed)))
         : DEFAULT_MOUSE_SETTINGS.doubleClickSpeed
     const pointerScheme: PointerSchemeId =
+      parsed.pointerScheme === 'animated' ||
       parsed.pointerScheme === 'inverted' ||
       parsed.pointerScheme === 'large' ||
       parsed.pointerScheme === 'retro-cross'

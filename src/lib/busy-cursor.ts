@@ -1,4 +1,17 @@
+import { loadMouseSettings, type PointerSchemeId } from './mouse-settings'
+
 export type BusyCursorKind = 'appstarting' | 'wait'
+
+export const ANIM_APPSTART_FRAMES = Array.from(
+  { length: 10 },
+  (_, i) => `/cursors/anim-appstart-${i}.png`,
+)
+export const ANIM_WAIT_FRAMES = Array.from(
+  { length: 15 },
+  (_, i) => `/cursors/anim-wait-${i}.png`,
+)
+
+const FRAME_INTERVAL_MS = 105
 
 type ActiveToken = {
   id: number
@@ -7,19 +20,58 @@ type ActiveToken = {
 
 let nextTokenId = 1
 const activeTokens = new Map<number, ActiveToken>()
-let preloaded = false
+let currentKind: BusyCursorKind | null = null
+let currentScheme: PointerSchemeId = 'default'
+let frameIndex = 0
+let timerId: number | null = null
+let preloadedStatic = false
+let preloadedAnimated = false
 
-function preloadCursors(): void {
-  if (preloaded || typeof window === 'undefined') return
-  preloaded = true
-  for (const src of ['/cursors/appstarting.png', '/cursors/wait.png']) {
+function preloadStaticCursors(): void {
+  if (preloadedStatic || typeof window === 'undefined') return
+  preloadedStatic = true
+  for (const src of [
+    '/cursors/appstarting.png',
+    '/cursors/wait.png',
+    '/cursors/large-appstarting.png',
+    '/cursors/large-wait.png',
+    '/cursors/inv-appstarting.png',
+    '/cursors/inv-wait.png',
+  ]) {
+    const img = new Image()
+    img.src = src
+  }
+}
+
+export function preloadAnimatedCursors(): void {
+  if (preloadedAnimated || typeof window === 'undefined') return
+  preloadedAnimated = true
+  for (const src of [...ANIM_APPSTART_FRAMES, ...ANIM_WAIT_FRAMES]) {
     const img = new Image()
     img.src = src
   }
 }
 
 if (typeof window !== 'undefined') {
-  preloadCursors()
+  preloadStaticCursors()
+  if (loadMouseSettings().pointerScheme === 'animated') {
+    preloadAnimatedCursors()
+  }
+}
+
+function getActivePointerScheme(): PointerSchemeId {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.getAttribute('data-w95-cursor')
+    if (
+      attr === 'animated' ||
+      attr === 'inverted' ||
+      attr === 'large' ||
+      attr === 'retro-cross'
+    ) {
+      return attr
+    }
+  }
+  return loadMouseSettings().pointerScheme
 }
 
 function resolveMode(): BusyCursorKind | null {
@@ -31,23 +83,85 @@ function resolveMode(): BusyCursorKind | null {
   return hasAppStart ? 'appstarting' : null
 }
 
+function buildCursorCss(kind: BusyCursorKind, scheme: PointerSchemeId, idx: number): string {
+  const fallback = kind === 'wait' ? 'wait' : 'progress'
+  if (scheme === 'animated') {
+    const frames = kind === 'wait' ? ANIM_WAIT_FRAMES : ANIM_APPSTART_FRAMES
+    const src = frames[idx % frames.length]
+    const hotspot = kind === 'wait' ? '16 15' : '0 0'
+    return `url('${src}') ${hotspot}, ${fallback}`
+  }
+  if (scheme === 'large') {
+    const src = kind === 'wait' ? '/cursors/large-wait.png' : '/cursors/large-appstarting.png'
+    const hotspot = kind === 'wait' ? '16 16' : '2 4'
+    return `url('${src}') ${hotspot}, ${fallback}`
+  }
+  if (scheme === 'inverted') {
+    const src = kind === 'wait' ? '/cursors/inv-wait.png' : '/cursors/inv-appstarting.png'
+    const hotspot = kind === 'wait' ? '16 16' : '0 0'
+    return `url('${src}') ${hotspot}, ${fallback}`
+  }
+  const src = kind === 'wait' ? '/cursors/wait.png' : '/cursors/appstarting.png'
+  const hotspot = kind === 'wait' ? '16 16' : '0 0'
+  return `url('${src}') ${hotspot}, ${fallback}`
+}
+
+function applyBusyCursor(kind: BusyCursorKind, scheme: PointerSchemeId, idx: number): void {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  root.dataset.busyCursor = kind
+  root.style.setProperty('--w95-busy-cursor', buildCursorCss(kind, scheme, idx))
+}
+
+function stopTimer(): void {
+  if (timerId !== null) {
+    window.clearInterval(timerId)
+    timerId = null
+  }
+}
+
 function syncBusyCursor(): void {
   if (typeof document === 'undefined') return
   const nextKind = resolveMode()
+
   if (!nextKind) {
+    stopTimer()
+    currentKind = null
+    frameIndex = 0
     delete document.documentElement.dataset.busyCursor
+    document.documentElement.style.removeProperty('--w95-busy-cursor')
+    return
+  }
+
+  const scheme = getActivePointerScheme()
+  if (scheme === 'animated') preloadAnimatedCursors()
+
+  if (nextKind !== currentKind || scheme !== currentScheme) {
+    currentKind = nextKind
+    currentScheme = scheme
+    frameIndex = 0
+    applyBusyCursor(nextKind, scheme, 0)
+  }
+
+  if (scheme === 'animated') {
+    if (timerId === null) {
+      timerId = window.setInterval(() => {
+        if (!currentKind) return
+        frameIndex += 1
+        applyBusyCursor(currentKind, currentScheme, frameIndex)
+      }, FRAME_INTERVAL_MS)
+    }
   } else {
-    document.documentElement.dataset.busyCursor = nextKind
+    stopTimer()
   }
 }
 
 /**
- * Activates the authentic default Windows 95 busy cursor extracted from USER.EXE
- * (`appstarting`: arrow + hourglass, `wait`: classic hourglass).
- * Returns an idempotent cleanup function to release the busy state.
+ * Activates the authentic Windows 95 busy cursor matching the active Control Panel Mouse scheme
+ * (USER.EXE standard, WIN95_10.CAB animated appstart.ani/hourglas.ani, large, or inverted).
  */
 export function beginBusy(kind: BusyCursorKind = 'appstarting'): () => void {
-  preloadCursors()
+  preloadStaticCursors()
   const id = nextTokenId++
   activeTokens.set(id, { id, kind })
   syncBusyCursor()

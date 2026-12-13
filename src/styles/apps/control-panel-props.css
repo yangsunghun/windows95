@@ -4,17 +4,45 @@
 
 html[data-w95-cursor='inverted'],
 html[data-w95-cursor='inverted'] * {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpolygon points='1,1 1,16 5,12 8,18 10,17 7,11 12,11' fill='%23000' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E") 1 1, default !important;
+  cursor: url('/cursors/inv-arrow.png') 0 0, default !important;
 }
 
 html[data-w95-cursor='large'],
 html[data-w95-cursor='large'] * {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpolygon points='1,1 1,23 7,17 11,26 14,24 10,15 17,15' fill='%23fff' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") 1 1, default !important;
+  cursor: url('/cursors/large-arrow.png') 2 4, default !important;
 }
 
 html[data-w95-cursor='retro-cross'],
 html[data-w95-cursor='retro-cross'] * {
-  cursor: crosshair !important;
+  cursor: url('/cursors/cross.png') 15 16, crosshair !important;
+}
+
+.w95-mouse-ptr-img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-mouse-illus-img {
+  display: block;
+  width: 83px;
+  height: 80px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-mouse-jack-sprite {
+  display: block;
+  width: 48px;
+  height: 64px;
+  background-image: url('/mouse/jack-strip.png');
+  background-repeat: no-repeat;
+  background-size: 1344px 64px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .w95-mouse-tab,
@@ -81,11 +109,11 @@ html[data-w95-cursor='retro-cross'] * {
 }
 
 .w95-mouse-test-box {
-  width: 68px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   padding: 0;
   border: 0;
-  background: var(--w95-surface);
+  background: var(--w95-face);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -106,7 +134,7 @@ html[data-w95-cursor='retro-cross'] * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
+  padding: 2px 8px;
   color: var(--w95-dark);
   border-bottom: 1px dotted var(--w95-face);
 }
@@ -171,10 +199,18 @@ html[data-w95-cursor='retro-cross'] * {
 }
 
 .w95-sys-logo-col {
-  flex: 0 0 116px;
+  flex: 0 0 124px;
   display: flex;
   justify-content: center;
   padding-top: 6px;
+}
+
+.w95-sys-logo-img {
+  display: block;
+  width: 118px;
+  height: 113px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .w95-sys-info-col {

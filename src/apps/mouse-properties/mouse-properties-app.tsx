@@ -1,9 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Win95PropertySheet } from '../../components/win95-property-sheet'
 import { Win95Radio } from '../../components/win95-radio'
 import { Win95Select, type Win95SelectOption } from '../../components/win95-select'
 import { Win95Slider } from '../../components/win95-slider'
 import { useI18n } from '../../i18n/use-i18n'
+import {
+  ANIM_APPSTART_FRAMES,
+  ANIM_WAIT_FRAMES,
+  preloadAnimatedCursors,
+  pulseBusy,
+} from '../../lib/busy-cursor'
 import {
   getDoubleClickThresholdMs,
   loadMouseSettings,
@@ -18,148 +24,114 @@ import type { AppWindowProps } from '../types'
 type MouseTab = 'buttons' | 'pointers'
 
 function MouseIllustration({ handedness }: { handedness: MouseHandedness }) {
-  const leftActive = handedness === 'right'
-  const rightActive = handedness === 'left'
+  const src = handedness === 'right' ? '/mouse/mouse-right.png' : '/mouse/mouse-left.png'
   return (
-    <svg width="64" height="72" viewBox="0 0 64 72" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Cord */}
-      <path d="M31 2h2v10h-2z" fill="#000000" />
-      {/* Drop shadow */}
-      <rect x="16" y="16" width="36" height="52" rx="14" fill="#808080" />
-      {/* Body */}
-      <rect x="13" y="13" width="36" height="52" rx="14" fill="#dfdfdf" stroke="#000000" strokeWidth="2" />
-      {/* Left button */}
-      <path
-        d="M15 27 C15 17 20 15 30 15 L30 33 L15 33 Z"
-        fill={leftActive ? '#000080' : '#c0c0c0'}
-        stroke="#000000"
-        strokeWidth="1.5"
-      />
-      {/* Right button */}
-      <path
-        d="M32 15 C42 15 47 17 47 27 L47 33 L32 33 Z"
-        fill={rightActive ? '#000080' : '#c0c0c0'}
-        stroke="#000000"
-        strokeWidth="1.5"
-      />
-      {/* Divider & highlight */}
-      <rect x="16" y="34" width="30" height="2" fill="#808080" />
-      <rect x="16" y="36" width="30" height="1" fill="#ffffff" />
-      <rect x="30" y="15" width="2" height="18" fill="#000000" />
-    </svg>
+    <img
+      src={src}
+      alt=""
+      width={83}
+      height={80}
+      draggable={false}
+      className="w95-mouse-illus-img"
+    />
   )
 }
 
-function JackInTheBoxGlyph({ popped }: { popped: boolean }) {
-  return (
-    <svg width="48" height="48" viewBox="0 0 48 48" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Clown popping out when popped */}
-      {popped ? (
-        <>
-          {/* Spring */}
-          <rect x="22" y="21" width="4" height="8" fill="#808080" />
-          <rect x="20" y="22" width="8" height="2" fill="#000000" />
-          <rect x="20" y="25" width="8" height="2" fill="#000000" />
-          {/* Jester hat */}
-          <polygon points="15,12 24,3 33,12" fill="#ff0000" stroke="#000000" strokeWidth="1" />
-          <rect x="22" y="2" width="4" height="3" fill="#ffff00" />
-          {/* Face */}
-          <rect x="17" y="12" width="14" height="10" fill="#ffffff" stroke="#000000" strokeWidth="1" />
-          <rect x="20" y="15" width="2" height="2" fill="#000080" />
-          <rect x="26" y="15" width="2" height="2" fill="#000080" />
-          <rect x="23" y="17" width="2" height="2" fill="#ff0000" />
-          <rect x="20" y="20" width="8" height="1" fill="#000000" />
-          {/* Collar */}
-          <rect x="16" y="22" width="16" height="3" fill="#008080" stroke="#000000" strokeWidth="1" />
-          {/* Open lid hinged left */}
-          <polygon points="8,28 14,16 18,18 12,30" fill="#ffff00" stroke="#000000" strokeWidth="1" />
-        </>
-      ) : (
-        <>
-          {/* Closed lid */}
-          <rect x="10" y="23" width="28" height="5" fill="#ffff00" stroke="#000000" strokeWidth="1" />
-          <rect x="21" y="20" width="6" height="3" fill="#ff0000" stroke="#000000" strokeWidth="1" />
-        </>
-      )}
+const JACK_OPEN_END = 19
+const JACK_CLOSE_START = 24
+const JACK_CLOSE_END = 27
+const JACK_FRAME_MS = 67
 
-      {/* Music box body */}
-      <rect x="11" y="28" width="26" height="16" fill="#000080" stroke="#000000" strokeWidth="1" />
-      <rect x="13" y="30" width="22" height="12" fill="#008080" />
-      {/* Diamond motif */}
-      <polygon points="24,31 30,36 24,41 18,36" fill="#ffff00" stroke="#000000" strokeWidth="1" />
-      {/* Side crank */}
-      <rect x="37" y="34" width="4" height="2" fill="#808080" />
-      <rect x="40" y="31" width="2" height="6" fill="#000000" />
-      <rect x="39" y="30" width="4" height="2" fill="#ff0000" />
-    </svg>
+function JackInTheBoxGlyph({ popped }: { popped: boolean }) {
+  const [frame, setFrame] = useState(popped ? JACK_OPEN_END : 0)
+  const prevPoppedRef = useRef(popped)
+
+  useEffect(() => {
+    if (prevPoppedRef.current === popped) return
+    prevPoppedRef.current = popped
+
+    const sequence = popped
+      ? Array.from({ length: JACK_OPEN_END }, (_, i) => i + 1)
+      : [...Array.from({ length: JACK_CLOSE_END - JACK_CLOSE_START + 1 }, (_, i) => JACK_CLOSE_START + i), 0]
+
+    let step = 0
+    const id = window.setInterval(() => {
+      setFrame(sequence[step])
+      step += 1
+      if (step >= sequence.length) {
+        window.clearInterval(id)
+      }
+    }, JACK_FRAME_MS)
+
+    return () => window.clearInterval(id)
+  }, [popped])
+
+  return (
+    <span
+      className="w95-mouse-jack-sprite"
+      style={{ backgroundPosition: `${-frame * 48}px 0` }}
+      aria-hidden="true"
+    />
   )
 }
 
 function PointerGlyph({
   role,
   scheme,
+  animFrame,
 }: {
   role: 'normal' | 'help' | 'working' | 'busy' | 'beam'
   scheme: PointerSchemeId
+  animFrame: number
 }) {
-  const fill = scheme === 'inverted' ? '#000000' : '#ffffff'
-  const stroke = scheme === 'inverted' ? '#ffffff' : '#000000'
-  const scale = scheme === 'large' ? 1.2 : 1
-
-  if (scheme === 'retro-cross' && role === 'normal') {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="11" y="3" width="2" height="18" fill="#000000" />
-        <rect x="3" y="11" width="18" height="2" fill="#000000" />
-        <rect x="11" y="11" width="2" height="2" fill="#ffffff" />
-      </svg>
-    )
-  }
-
-  if (role === 'busy') {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="6" y="3" width="12" height="2" fill="#000000" />
-        <rect x="6" y="19" width="12" height="2" fill="#000000" />
-        <polygon points="7,5 17,5 13,12 17,19 7,19 11,12" fill={fill} stroke={stroke} strokeWidth="1.2" />
-        <polygon points="10,7 14,7 12,11" fill="#008080" />
-        <polygon points="10,17 14,17 12,14" fill="#008080" />
-      </svg>
-    )
-  }
-
-  if (role === 'beam') {
-    return (
-      <svg width="24" height="24" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
-        <rect x="8" y="4" width="8" height="2" fill="#000000" />
-        <rect x="11" y="5" width="2" height="14" fill="#000000" />
-        <rect x="8" y="18" width="8" height="2" fill="#000000" />
-      </svg>
-    )
+  let src: string
+  if (role === 'normal') {
+    src =
+      scheme === 'retro-cross'
+        ? '/cursors/cross.png'
+        : scheme === 'inverted'
+          ? '/cursors/inv-arrow.png'
+          : scheme === 'large'
+            ? '/cursors/large-arrow.png'
+            : '/cursors/arrow.png'
+  } else if (role === 'help') {
+    src =
+      scheme === 'inverted'
+        ? '/cursors/inv-help.png'
+        : scheme === 'large'
+          ? '/cursors/large-help.png'
+          : '/cursors/help.png'
+  } else if (role === 'working') {
+    src =
+      scheme === 'animated'
+        ? ANIM_APPSTART_FRAMES[animFrame % ANIM_APPSTART_FRAMES.length]
+        : scheme === 'inverted'
+          ? '/cursors/inv-appstarting.png'
+          : scheme === 'large'
+            ? '/cursors/large-appstarting.png'
+            : '/cursors/appstarting.png'
+  } else if (role === 'busy') {
+    src =
+      scheme === 'animated'
+        ? ANIM_WAIT_FRAMES[animFrame % ANIM_WAIT_FRAMES.length]
+        : scheme === 'inverted'
+          ? '/cursors/inv-wait.png'
+          : scheme === 'large'
+            ? '/cursors/large-wait.png'
+            : '/cursors/wait.png'
+  } else {
+    src = scheme === 'large' ? '/cursors/large-beam.png' : '/cursors/beam.png'
   }
 
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
-      <g transform={`scale(${scale})`}>
-        <polygon
-          points="4,2 4,17 8,13 11,19 13,18 10,12 15,12"
-          fill={fill}
-          stroke={stroke}
-          strokeWidth="1.3"
-        />
-      </g>
-      {role === 'help' ? (
-        <text x="14" y="21" fontSize="11" fontWeight="bold" fill="#000000">
-          ?
-        </text>
-      ) : null}
-      {role === 'working' ? (
-        <g transform="translate(13, 12)">
-          <rect x="0" y="0" width="8" height="10" fill="#ffffff" stroke="#000000" strokeWidth="1" />
-          <polygon points="1,1 7,1 4,5 7,9 1,9 4,5" fill="#008080" />
-        </g>
-      ) : null}
-    </svg>
+    <img
+      src={src}
+      alt=""
+      width={32}
+      height={32}
+      draggable={false}
+      className="w95-mouse-ptr-img"
+    />
   )
 }
 
@@ -169,7 +141,18 @@ export function MousePropertiesApp({ close }: AppWindowProps) {
   const [draft, setDraft] = useState<MouseSettings>(saved)
   const [tab, setTab] = useState<MouseTab>('buttons')
   const [jackPopped, setJackPopped] = useState(false)
+  const [animFrame, setAnimFrame] = useState(0)
   const lastClickRef = useRef(0)
+
+  // Live preview animation inside the Pointers tab when "Windows Animated" is selected
+  useEffect(() => {
+    if (tab !== 'pointers' || draft.pointerScheme !== 'animated') return
+    preloadAnimatedCursors()
+    const id = window.setInterval(() => {
+      setAnimFrame((f) => f + 1)
+    }, 140)
+    return () => window.clearInterval(id)
+  }, [tab, draft.pointerScheme])
 
   const dirty =
     draft.handedness !== saved.handedness ||
@@ -177,8 +160,12 @@ export function MousePropertiesApp({ close }: AppWindowProps) {
     draft.pointerScheme !== saved.pointerScheme
 
   const applyChanges = () => {
+    const schemeChanged = draft.pointerScheme !== saved.pointerScheme
     saveMouseSettings(draft)
     setSaved(draft)
+    if (schemeChanged) {
+      pulseBusy('appstarting', draft.pointerScheme === 'animated' ? 1100 : 750)
+    }
   }
 
   const handleTestClick = () => {
@@ -195,6 +182,7 @@ export function MousePropertiesApp({ close }: AppWindowProps) {
 
   const schemeOptions: Win95SelectOption<PointerSchemeId>[] = [
     { value: 'default', label: t('mouse.schemeDefault') },
+    { value: 'animated', label: t('mouse.schemeAnimated') },
     { value: 'inverted', label: t('mouse.schemeInverted') },
     { value: 'large', label: t('mouse.schemeLarge') },
     { value: 'retro-cross', label: t('mouse.schemeCross') },
@@ -312,7 +300,11 @@ export function MousePropertiesApp({ close }: AppWindowProps) {
             {pointerRoles.map((role) => (
               <div key={role.id} className="w95-mouse-ptr-row" role="listitem">
                 <span>{role.label}</span>
-                <PointerGlyph role={role.id} scheme={draft.pointerScheme} />
+                <PointerGlyph
+                  role={role.id}
+                  scheme={draft.pointerScheme}
+                  animFrame={animFrame}
+                />
               </div>
             ))}
           </div>

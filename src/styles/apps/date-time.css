@@ -115,6 +115,14 @@
   gap: 8px;
 }
 
+.w95-dt-clock {
+  display: block;
+  width: 122px;
+  height: 122px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .w95-dt__digital {
   width: 100%;
   padding: 3px 6px;

@@ -10,5 +10,6 @@ export const dateTimeApp = defineApp({
   defaultHeight: 368,
   defaultX: 200,
   defaultY: 96,
+  hideMinMax: true,
   Window: DateTimeApp,
 })

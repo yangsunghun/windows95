@@ -268,15 +268,10 @@ img {
     inset 2px 2px 0 var(--w95-light);
 }
 
-/* Authentic Default Windows 95 Busy Cursors (USER.EXE IDC_APPSTARTING & IDC_WAIT) */
-html[data-busy-cursor='appstarting'],
-html[data-busy-cursor='appstarting'] * {
-  cursor: url('/cursors/appstarting.png') 0 0, progress !important;
-}
-
-html[data-busy-cursor='wait'],
-html[data-busy-cursor='wait'] * {
-  cursor: url('/cursors/wait.png') 16 16, wait !important;
+/* Authentic Windows 95 Busy Cursors (higher specificity so busy always overrides scheme cursor) */
+html[data-busy-cursor][data-busy-cursor],
+html[data-busy-cursor][data-busy-cursor] * {
+  cursor: var(--w95-busy-cursor) !important;
 }
 
 /* Deep sunken viewport (textareas, explorer panes, inputs) */

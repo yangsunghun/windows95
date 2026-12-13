@@ -8,40 +8,14 @@ type SystemTab = 'general' | 'performance'
 
 function Win95MonitorLogo() {
   return (
-    <svg width="112" height="104" viewBox="0 0 112 104" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Monitor outer shell */}
-      <rect x="12" y="10" width="88" height="68" fill="#c0c0c0" stroke="#000000" strokeWidth="2" />
-      <rect x="14" y="12" width="84" height="64" fill="#dfdfdf" />
-      <rect x="14" y="74" width="84" height="2" fill="#808080" />
-      <rect x="96" y="12" width="2" height="64" fill="#808080" />
-      {/* Screen bezel */}
-      <rect x="20" y="18" width="72" height="48" fill="#808080" />
-      <rect x="22" y="20" width="68" height="44" fill="#008080" />
-      {/* Power LED */}
-      <rect x="86" y="70" width="4" height="2" fill="#00ff00" />
-      {/* Classic 4-color flying Windows flag inside CRT */}
-      {/* Trailing pixels */}
-      <rect x="30" y="30" width="4" height="4" fill="#000000" />
-      <rect x="36" y="28" width="4" height="4" fill="#000000" />
-      <rect x="30" y="38" width="4" height="4" fill="#000000" />
-      <rect x="36" y="36" width="4" height="4" fill="#000000" />
-      <rect x="30" y="46" width="4" height="4" fill="#000000" />
-      <rect x="36" y="44" width="4" height="4" fill="#000000" />
-      {/* Flag black frame */}
-      <rect x="42" y="26" width="34" height="28" fill="#000000" />
-      {/* Red top-left */}
-      <rect x="44" y="28" width="14" height="11" fill="#ff0000" />
-      {/* Green top-right */}
-      <rect x="60" y="28" width="14" height="11" fill="#00ff00" />
-      {/* Blue bottom-left */}
-      <rect x="44" y="41" width="14" height="11" fill="#0000ff" />
-      {/* Yellow bottom-right */}
-      <rect x="60" y="41" width="14" height="11" fill="#ffff00" />
-      {/* Monitor stand */}
-      <rect x="44" y="78" width="24" height="10" fill="#808080" stroke="#000000" strokeWidth="1" />
-      <rect x="28" y="88" width="56" height="8" fill="#c0c0c0" stroke="#000000" strokeWidth="2" />
-      <rect x="30" y="90" width="52" height="2" fill="#ffffff" />
-    </svg>
+    <img
+      src="/system/sysdm-monitor.png"
+      alt=""
+      width={118}
+      height={113}
+      draggable={false}
+      className="w95-sys-logo-img"
+    />
   )
 }
 

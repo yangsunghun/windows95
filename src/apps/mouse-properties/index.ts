@@ -7,7 +7,7 @@ export const mousePropertiesApp = defineApp({
   iconSrc: '/icons/mouse.png',
   smallIconSrc: '/icons/mouse.png',
   defaultWidth: 416,
-  defaultHeight: 432,
+  defaultHeight: 444,
   defaultX: 210,
   defaultY: 82,
   hideMinMax: true,
