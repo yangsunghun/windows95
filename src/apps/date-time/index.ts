@@ -5,7 +5,7 @@ export const dateTimeApp = defineApp({
   id: 'date-time',
   titleKey: 'app.dateTime.title',
   iconSrc: '/icons/date-time.png',
-  smallIconSrc: '/icons/date-time.png',
+  smallIconSrc: '/icons/date-time-small.png',
   defaultWidth: 420,
   defaultHeight: 368,
   defaultX: 200,
