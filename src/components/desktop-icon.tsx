@@ -1,4 +1,5 @@
-import type { MouseEvent, PointerEvent } from 'react'
+import type { CSSProperties, MouseEvent, PointerEvent } from 'react'
+import { Win95IconLabel } from './win95-icon-label'
 
 type Props = {
   label: string
@@ -7,6 +8,7 @@ type Props = {
   x: number
   y: number
   selected?: boolean
+  focused?: boolean
   dropTarget?: boolean
   dropKind?: 'folder' | 'recycle'
   fsId?: string
@@ -24,6 +26,7 @@ export function DesktopIcon({
   x,
   y,
   selected,
+  focused,
   dropTarget,
   dropKind,
   fsId,
@@ -36,7 +39,7 @@ export function DesktopIcon({
   return (
     <button
       type="button"
-      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}${dropTarget ? ' w95-desktop-icon--drop-target' : ''}`}
+      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}${focused ? ' w95-desktop-icon--focused' : ''}${dropTarget ? ' w95-desktop-icon--drop-target' : ''}`}
       data-desktop-drop={dropKind}
       data-fs-id={fsId}
       style={{ left: x, top: y }}
@@ -50,15 +53,20 @@ export function DesktopIcon({
       }}
       onContextMenu={onContextMenu}
     >
-      <img
-        src={iconSrc}
-        alt=""
-        width={32}
-        height={32}
-        draggable={false}
-        className={iconClassName}
-      />
-      <span>{label}</span>
+      <span
+        className="w95-icon-glyph"
+        style={{ '--w95-icon-mask': `url("${iconSrc}")` } as CSSProperties}
+      >
+        <img
+          src={iconSrc}
+          alt=""
+          width={32}
+          height={32}
+          draggable={false}
+          className={iconClassName}
+        />
+      </span>
+      <Win95IconLabel text={label} className="w95-desktop-icon__label" />
     </button>
   )
 }

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
@@ -16,6 +17,7 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
   const { listChildren, nodes, restoreFromTrash, emptyTrash } = useFs()
   const items = useMemo(() => listChildren(FS_FOLDER_ID.TRASH), [listChildren])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
 
@@ -122,15 +124,21 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
             <button
               key={node.id}
               type="button"
-              className={`w95-grid-icon${selectedId === node.id ? ' w95-grid-icon--selected' : ''}`}
+              className={`w95-grid-icon${selectedId === node.id ? ' w95-grid-icon--selected' : ''}${focusedId === node.id ? ' w95-grid-icon--focused' : ''}`}
               onMouseDown={(e) => {
                 e.stopPropagation()
                 setSelectedId(node.id)
+                setFocusedId(node.id)
               }}
               onDoubleClick={() => openFsNode(node.id)}
             >
-              <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
-              <span>{node.name}</span>
+              <span
+                className="w95-icon-glyph"
+                style={{ '--w95-icon-mask': `url("${iconSrcForFsNode(node)}")` } as CSSProperties}
+              >
+                <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
+              </span>
+              <Win95IconLabel text={node.name} className="w95-grid-icon__label" />
             </button>
           ))}
         </div>

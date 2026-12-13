@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
+import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
@@ -64,6 +65,7 @@ export function ComputerApp({
   const { listChildren, nodes, readNode, moveNode, moveToTrash, renameNode } = useFs()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
   const [iconLayout, setIconLayout] = useState(loadIconLayout)
@@ -202,6 +204,7 @@ export function ComputerApp({
     if (event.button !== 0) return
     event.stopPropagation()
     setSelectedKey(node.id)
+    setFocusedKey(node.id)
     const rect = event.currentTarget.getBoundingClientRect()
     explorerDragRef.current = {
       nodeId: node.id,
@@ -554,15 +557,21 @@ export function ComputerApp({
         <button
           key={item.id}
           type="button"
-          className={`w95-grid-icon${selectedKey === item.id ? ' w95-grid-icon--selected' : ''}`}
+          className={`w95-grid-icon${selectedKey === item.id ? ' w95-grid-icon--selected' : ''}${focusedKey === item.id ? ' w95-grid-icon--focused' : ''}`}
           onMouseDown={(e) => {
             e.stopPropagation()
             setSelectedKey(item.id)
+            setFocusedKey(item.id)
           }}
           onDoubleClick={() => openRootItem(item)}
         >
-          <img src={item.iconSrc} alt="" width={32} height={32} draggable={false} />
-          <span>{t(item.labelKey)}</span>
+          <span
+            className="w95-icon-glyph"
+            style={{ '--w95-icon-mask': `url("${item.iconSrc}")` } as CSSProperties}
+          >
+            <img src={item.iconSrc} alt="" width={32} height={32} draggable={false} />
+          </span>
+          <Win95IconLabel text={t(item.labelKey)} className="w95-grid-icon__label" />
         </button>
       ))}
     </div>
@@ -572,13 +581,14 @@ export function ComputerApp({
     <button
       key={node.id}
       type="button"
-      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKey === node.id ? ' w95-grid-icon--selected' : ''}`}
+      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKey === node.id ? ' w95-grid-icon--selected' : ''}${focusedKey === node.id ? ' w95-grid-icon--focused' : ''}`}
       style={style}
       data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
       data-fs-id={node.kind === 'folder' ? node.id : undefined}
       onMouseDown={(e) => {
         e.stopPropagation()
         setSelectedKey(node.id)
+        setFocusedKey(node.id)
       }}
       onPointerDown={(e) => handleFsPointerDown(node, e)}
       onPointerMove={(e) => handleFsPointerMove(node, e)}
@@ -586,8 +596,13 @@ export function ComputerApp({
       onPointerCancel={(e) => handleFsPointerUp(node, e)}
       onDoubleClick={() => openFsEntry(node)}
     >
-      <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
-      <span>{node.name}</span>
+      <span
+        className="w95-icon-glyph"
+        style={{ '--w95-icon-mask': `url("${iconSrcForFsNode(node)}")` } as CSSProperties}
+      >
+        <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
+      </span>
+      <Win95IconLabel text={node.name} className="w95-grid-icon__label" />
     </button>
   )
 

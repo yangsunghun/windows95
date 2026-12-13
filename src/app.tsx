@@ -138,6 +138,9 @@ function App() {
   } | null>(null)
 
   const [marquee, setMarquee] = useState<Rect | null>(null)
+  const [focusedDesktopTarget, setFocusedDesktopTarget] = useState<
+    { kind: 'app'; id: AppId } | { kind: 'fs'; id: string } | null
+  >(null)
   const [contextMenu, setContextMenu] = useState<DesktopContextMenuState | null>(null)
   const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
   const [powerState, setPowerState] = useState<PowerState>('running')
@@ -163,6 +166,61 @@ function App() {
   useEffect(() => {
     setSessionActive(powerState === 'running')
   }, [powerState, setSessionActive])
+
+  const handleOpenApp = useCallback(
+    (appId: string, params?: AppLaunchParams) => {
+      setContextMenu(null)
+      setVolumeOpen(false)
+      closeStartMenu()
+
+      const appMeta = isAppId(appId) ? APPS_BY_ID[appId] : null
+      const alreadyOpen = windows.some((w) => {
+        if (w.appId !== appId) return false
+        if (params?.fileId) return w.launchParams?.fileId === params.fileId
+        if (params?.folderId && appId === 'computer') {
+          return w.launchParams?.folderId === params.folderId && !w.launchParams?.fileId
+        }
+        return (
+          !appMeta?.allowMultiple &&
+          !params?.fileId &&
+          !params?.folderId &&
+          !w.launchParams?.fileId &&
+          !w.launchParams?.folderId
+        )
+      })
+
+      if (alreadyOpen) {
+        openApp(appId, params)
+        return
+      }
+
+      const launchKey = `${appId}:${params?.fileId ?? ''}:${params?.folderId ?? ''}`
+      if (pendingLaunchesRef.current.has(launchKey)) return
+      pendingLaunchesRef.current.add(launchKey)
+
+      scheduleWithBusy('appstarting', getAppLaunchDelay(appId), () => {
+        pendingLaunchesRef.current.delete(launchKey)
+        openApp(appId, params)
+      })
+    },
+    [closeStartMenu, openApp, windows],
+  )
+
+  const handleOpenFsNode = useCallback(
+    (nodeId: string) => {
+      const node = readNode(nodeId)
+      if (!node) return
+      setContextMenu(null)
+      setVolumeOpen(false)
+      if (node.kind === 'folder') {
+        handleOpenApp('computer', { folderId: node.id })
+        return
+      }
+      const targetApp = appIdForFsNode(node)
+      if (targetApp) handleOpenApp(targetApp, { fileId: node.id })
+    },
+    [handleOpenApp, readNode],
+  )
 
   useEffect(() => {
     if (powerState !== 'running') return
@@ -199,6 +257,38 @@ function App() {
     if (powerState !== 'running') return
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        activeWindowId === null &&
+        !startOpen &&
+        !contextMenu &&
+        !volumeOpen &&
+        focusedDesktopTarget &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey
+      ) {
+        if (event.key === ' ') {
+          event.preventDefault()
+          if (focusedDesktopTarget.kind === 'app') {
+            clearFsSelection()
+            selectSingle(focusedDesktopTarget.id, false)
+          } else {
+            clearSelection()
+            selectFsNode(focusedDesktopTarget.id, false)
+          }
+          return
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          if (focusedDesktopTarget.kind === 'app') {
+            handleOpenApp(focusedDesktopTarget.id)
+          } else {
+            handleOpenFsNode(focusedDesktopTarget.id)
+          }
+          return
+        }
+      }
+
       if (selectedNodeId && !event.ctrlKey && !event.altKey && !event.metaKey) {
         if (event.key === 'Delete') {
           moveToTrash(selectedNodeId)
@@ -287,11 +377,20 @@ function App() {
     switcher,
     toggleStart,
     clearFsSelection,
+    clearSelection,
+    contextMenu,
+    focusedDesktopTarget,
+    handleOpenApp,
+    handleOpenFsNode,
     moveToTrash,
     readNode,
     renameNode,
+    selectFsNode,
+    selectSingle,
     selectedNodeId,
+    startOpen,
     t,
+    volumeOpen,
   ])
 
   const getWorkspaceSize = useCallback(() => {
@@ -299,61 +398,6 @@ function App() {
     if (!el) return { width: window.innerWidth, height: window.innerHeight - 28 }
     return { width: el.clientWidth, height: el.clientHeight }
   }, [])
-
-  const handleOpenApp = useCallback(
-    (appId: string, params?: AppLaunchParams) => {
-      setContextMenu(null)
-      setVolumeOpen(false)
-      closeStartMenu()
-
-      const appMeta = isAppId(appId) ? APPS_BY_ID[appId] : null
-      const alreadyOpen = windows.some((w) => {
-        if (w.appId !== appId) return false
-        if (params?.fileId) return w.launchParams?.fileId === params.fileId
-        if (params?.folderId && appId === 'computer') {
-          return w.launchParams?.folderId === params.folderId && !w.launchParams?.fileId
-        }
-        return (
-          !appMeta?.allowMultiple &&
-          !params?.fileId &&
-          !params?.folderId &&
-          !w.launchParams?.fileId &&
-          !w.launchParams?.folderId
-        )
-      })
-
-      if (alreadyOpen) {
-        openApp(appId, params)
-        return
-      }
-
-      const launchKey = `${appId}:${params?.fileId ?? ''}:${params?.folderId ?? ''}`
-      if (pendingLaunchesRef.current.has(launchKey)) return
-      pendingLaunchesRef.current.add(launchKey)
-
-      scheduleWithBusy('appstarting', getAppLaunchDelay(appId), () => {
-        pendingLaunchesRef.current.delete(launchKey)
-        openApp(appId, params)
-      })
-    },
-    [closeStartMenu, openApp, windows],
-  )
-
-  const handleOpenFsNode = useCallback(
-    (nodeId: string) => {
-      const node = readNode(nodeId)
-      if (!node) return
-      setContextMenu(null)
-      setVolumeOpen(false)
-      if (node.kind === 'folder') {
-        handleOpenApp('computer', { folderId: node.id })
-        return
-      }
-      const targetApp = appIdForFsNode(node)
-      if (targetApp) handleOpenApp(targetApp, { fileId: node.id })
-    },
-    [handleOpenApp, readNode],
-  )
 
   const handleConfirmShutdown = useCallback(
     (action: ShutDownAction) => {
@@ -365,6 +409,7 @@ function App() {
       pendingLaunchesRef.current.clear()
       clearSelection()
       clearFsSelection()
+      setFocusedDesktopTarget(null)
       closeAllWindows()
       playSound('shutdown')
       if (action === 'restart') {
@@ -454,6 +499,7 @@ function App() {
       closeStartMenu()
       if (event.button !== 0) return
       clearSelection()
+      setFocusedDesktopTarget({ kind: 'fs', id: nodeId })
       selectFsNode(nodeId, event.ctrlKey || event.metaKey)
       const origin = fsIconPositions[nodeId] ?? { x: 10, y: 10 }
       fsDragRef.current = {
@@ -594,6 +640,7 @@ function App() {
       setVolumeOpen(false)
       closeStartMenu()
       clearSelection()
+      setFocusedDesktopTarget({ kind: 'fs', id: nodeId })
       selectFsNode(nodeId, false)
       setContextMenu({ kind: 'fs', nodeId, x: event.clientX, y: event.clientY })
     },
@@ -609,6 +656,7 @@ function App() {
       setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
+      setFocusedDesktopTarget({ kind: 'app', id: appId })
 
       const additive = event.ctrlKey || event.metaKey
       if (additive) {
@@ -697,6 +745,7 @@ function App() {
       blurWindows()
       setVolumeOpen(false)
       closeStartMenu()
+      setFocusedDesktopTarget({ kind: 'app', id: appId })
       if (!selectedIds.has(appId)) {
         selectSingle(appId, false)
       }
@@ -714,6 +763,7 @@ function App() {
   }
 
   const clock = formatLocalizedTime(now, locale)
+  const desktopHasFocus = activeWindowId === null && !startOpen && !contextMenu && !volumeOpen
 
   return (
     <div className="w95-desktop">
@@ -732,6 +782,10 @@ function App() {
           {DESKTOP_APPS.map((app) => {
             const pos = positions[app.id] ?? { x: 10, y: 10 }
             const iconSrc = app.iconSrc
+            const isFocused =
+              desktopHasFocus &&
+              focusedDesktopTarget?.kind === 'app' &&
+              focusedDesktopTarget.id === app.id
             return (
               <DesktopIcon
                 key={app.id}
@@ -743,6 +797,7 @@ function App() {
                 x={pos.x}
                 y={pos.y}
                 selected={selectedIds.has(app.id)}
+                focused={isFocused}
                 dropTarget={app.id === 'recycle' && dropHover === 'recycle'}
                 dropKind={app.id === 'recycle' ? 'recycle' : undefined}
                 onPointerDown={(e) => handleIconPointerDown(app.id, e)}
@@ -755,6 +810,10 @@ function App() {
           })}
           {desktopNodes.map((node) => {
             const pos = fsIconPositions[node.id] ?? { x: 10, y: 10 }
+            const isFocused =
+              desktopHasFocus &&
+              focusedDesktopTarget?.kind === 'fs' &&
+              focusedDesktopTarget.id === node.id
             return (
               <DesktopIcon
                 key={node.id}
@@ -763,6 +822,7 @@ function App() {
                 x={pos.x}
                 y={pos.y}
                 selected={selectedNodeId === node.id}
+                focused={isFocused}
                 dropTarget={dropHover === `folder:${node.id}`}
                 dropKind={node.kind === 'folder' ? 'folder' : undefined}
                 fsId={node.kind === 'folder' ? node.id : undefined}

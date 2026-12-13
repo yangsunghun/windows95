@@ -44,22 +44,31 @@
   height: 32px;
 }
 
-.w95-grid-icon span {
-  padding: 1px 3px;
+.w95-grid-icon__label {
+  padding: 0 2px;
   line-height: 1.2;
   border: 1px solid transparent;
+  width: fit-content;
+  max-width: 100%;
   word-break: break-word;
 }
 
-.w95-grid-icon--selected img {
-  filter: sepia(100%) hue-rotate(195deg) saturate(450%) brightness(65%);
-}
-
-.w95-grid-icon--selected span,
-.w95-grid-icon--drop-target span {
+.w95-grid-icon--selected .w95-grid-icon__label,
+.w95-grid-icon--drop-target .w95-grid-icon__label {
   background: var(--w95-title);
   color: var(--w95-title-text);
-  border: 1px dotted #ffff00;
+}
+
+.w95-grid-icon--selected.w95-grid-icon--focused .w95-grid-icon__label,
+.w95-grid-icon--drop-target .w95-grid-icon__label {
+  border: 1px dotted #ffff80;
+}
+
+/* Authentic Win95 Explorer LVIS_FOCUSED without LVIS_SELECTED (black dotted focus rect on white) */
+.w95-grid-icon--focused:not(.w95-grid-icon--selected):not(.w95-grid-icon--drop-target)
+  .w95-grid-icon__label {
+  background: transparent;
+  border: 1px dotted #000000;
 }
 
 .w95-shell-app--drop-target .w95-explorer-view {

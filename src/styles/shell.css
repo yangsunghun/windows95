@@ -50,28 +50,72 @@
   background: rgba(0, 0, 128, 0.14);
 }
 
+.w95-icon-glyph {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.w95-icon-glyph img,
 .w95-desktop-icon img {
+  display: block;
   width: 32px;
   height: 32px;
 }
 
-.w95-desktop-icon span {
-  padding: 1px 3px;
+/* Authentic Win95 ImageList ILD_BLEND50 1px x 1px checkerboard dither */
+.w95-desktop-icon--selected .w95-icon-glyph::after,
+.w95-desktop-icon--drop-target .w95-icon-glyph::after,
+.w95-grid-icon--selected .w95-icon-glyph::after,
+.w95-grid-icon--drop-target .w95-icon-glyph::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: conic-gradient(
+    var(--w95-title) 90deg,
+    transparent 90deg 180deg,
+    var(--w95-title) 180deg 270deg,
+    transparent 270deg
+  );
+  background-size: 2px 2px;
+  -webkit-mask-image: var(--w95-icon-mask);
+  mask-image: var(--w95-icon-mask);
+  -webkit-mask-size: 32px 32px;
+  mask-size: 32px 32px;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.w95-desktop-icon__label {
+  padding: 0 2px;
   font-size: var(--w95-font-size);
   line-height: 1.2;
   border: 1px solid transparent;
+  width: fit-content;
+  max-width: 100%;
 }
 
-.w95-desktop-icon--selected img {
-  filter: sepia(100%) hue-rotate(195deg) saturate(450%) brightness(65%);
-}
-
-.w95-desktop-icon--selected span,
-.w95-desktop-icon--drop-target span,
-.w95-desktop-icon:focus-visible span {
+.w95-desktop-icon--selected .w95-desktop-icon__label,
+.w95-desktop-icon--drop-target .w95-desktop-icon__label {
   background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-desktop-icon--selected.w95-desktop-icon--focused .w95-desktop-icon__label,
+.w95-desktop-icon--drop-target .w95-desktop-icon__label,
+.w95-desktop-icon:focus-visible .w95-desktop-icon__label {
+  border: 1px dotted #ffff80;
+}
+
+/* Authentic Win95 LVIS_FOCUSED without LVIS_SELECTED (XOR red dotted focus rect on teal desktop) */
+.w95-desktop-icon--focused:not(.w95-desktop-icon--selected):not(.w95-desktop-icon--drop-target)
+  .w95-desktop-icon__label {
+  background: transparent;
   color: #ffffff;
-  border: 1px dotted #ffff00;
+  border: 1px dotted #ff0000;
 }
 
 /* --------------------------------------------------------------------------

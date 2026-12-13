@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
@@ -74,6 +75,7 @@ const ITEMS: ControlPanelItem[] = [
 export function ControlPanelApp({ close, openApp }: AppWindowProps) {
   const { t } = useI18n()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
 
@@ -172,10 +174,11 @@ export function ControlPanelApp({ close, openApp }: AppWindowProps) {
               <button
                 key={item.id}
                 type="button"
-                className={`w95-grid-icon${selectedId === item.id ? ' w95-grid-icon--selected' : ''}`}
+                className={`w95-grid-icon${selectedId === item.id ? ' w95-grid-icon--selected' : ''}${focusedId === item.id ? ' w95-grid-icon--focused' : ''}`}
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   setSelectedId(item.id)
+                  setFocusedId(item.id)
                 }}
                 onDoubleClick={() => {
                   if (item.targetAppId) openApp(item.targetAppId)
@@ -186,8 +189,13 @@ export function ControlPanelApp({ close, openApp }: AppWindowProps) {
                   }
                 }}
               >
-                <img src={item.iconSrc} alt="" width={32} height={32} draggable={false} />
-                <span>{t(item.labelKey)}</span>
+                <span
+                  className="w95-icon-glyph"
+                  style={{ '--w95-icon-mask': `url("${item.iconSrc}")` } as CSSProperties}
+                >
+                  <img src={item.iconSrc} alt="" width={32} height={32} draggable={false} />
+                </span>
+                <Win95IconLabel text={t(item.labelKey)} className="w95-grid-icon__label" />
               </button>
             ))}
           </div>
