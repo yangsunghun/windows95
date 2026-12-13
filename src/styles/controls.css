@@ -138,6 +138,10 @@
   flex-shrink: 0;
 }
 
+.w95-window--resizable .w95-statusbar {
+  padding-right: 17px;
+}
+
 .w95-statusbar__pane {
   flex: 1;
   padding: 2px 4px;

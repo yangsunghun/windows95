@@ -114,7 +114,7 @@ function Win95FileDialogBody({
             onDoubleClick={goParent}
             onClick={() => setSelectedId(null)}
           >
-            <img src="/icons/folder-documents.png" alt="" width={16} height={16} draggable={false} />
+            <img src="/icons/folder.png" alt="" width={16} height={16} draggable={false} />
             <span>..</span>
           </button>
         ) : null}

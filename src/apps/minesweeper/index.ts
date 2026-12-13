@@ -7,8 +7,8 @@ const INITIAL_SIZE = getWindowSizeForDifficulty('beginner')
 export const minesweeperApp = defineApp({
   id: 'minesweeper',
   titleKey: 'app.minesweeper.title',
-  iconSrc: '/icons/minesweeper.svg',
-  smallIconSrc: '/icons/minesweeper.svg',
+  iconSrc: '/icons/minesweeper.png',
+  smallIconSrc: '/icons/minesweeper-small.png',
   defaultWidth: INITIAL_SIZE.width,
   defaultHeight: INITIAL_SIZE.height,
   defaultX: 220,

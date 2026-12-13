@@ -28,12 +28,12 @@ export function isLaunchableAppId(appId: string): appId is AppId {
 }
 
 export function iconSrcForFsNode(node: FsNode): string {
-  if (node.kind === 'folder') return '/icons/folder-documents.png'
+  if (node.kind === 'folder') return '/icons/folder.png'
   switch (node.kind) {
     case 'image':
-      return '/icons/paint.svg'
+      return '/icons/paint.png'
     case 'rtf-html':
-      return '/icons/wordpad.svg'
+      return '/icons/wordpad.png'
     default:
       return '/icons/notepad.png'
   }

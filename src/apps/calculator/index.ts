@@ -4,8 +4,8 @@ import { CalculatorApp } from './calculator-app'
 export const calculatorApp = defineApp({
   id: 'calculator',
   titleKey: 'app.calculator.title',
-  iconSrc: '/icons/calculator.svg',
-  smallIconSrc: '/icons/calculator.svg',
+  iconSrc: '/icons/calculator.png',
+  smallIconSrc: '/icons/calculator-small.png',
   defaultWidth: 266,
   defaultHeight: 256,
   defaultX: 240,

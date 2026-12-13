@@ -553,12 +553,29 @@
 }
 
 .w95-resize-handle--se {
-  bottom: -2px;
-  right: -2px;
-  width: 10px;
-  height: 10px;
+  bottom: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
   cursor: nwse-resize;
-  z-index: 6;
+  z-index: 7;
+  background: var(--w95-face);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 1px;
+  box-sizing: border-box;
+}
+
+.w95-resize-handle--se::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px -4px 0;
+}
+
+.w95-resize-handle--se svg {
+  display: block;
+  pointer-events: none;
 }
 
 .w95-window__inside {

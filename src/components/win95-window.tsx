@@ -49,6 +49,51 @@ export function CloseGlyph() {
   )
 }
 
+function ResizeGripGlyph() {
+  const stripes = [0, 4, 8]
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true">
+      {stripes.map((offset) => {
+        const len = 11 - offset
+        return (
+          <g key={offset}>
+            {Array.from({ length: len }, (_, i) => (
+              <rect
+                key={`h-${i}`}
+                x={10 - i}
+                y={offset + i}
+                width="1"
+                height="1"
+                fill="var(--w95-highlight)"
+              />
+            ))}
+            {Array.from({ length: len + 1 }, (_, i) => (
+              <rect
+                key={`s1-${i}`}
+                x={11 - i}
+                y={offset + i}
+                width="1"
+                height="1"
+                fill="var(--w95-shadow)"
+              />
+            ))}
+            {Array.from({ length: len }, (_, i) => (
+              <rect
+                key={`s2-${i}`}
+                x={11 - i}
+                y={offset + 1 + i}
+                width="1"
+                height="1"
+                fill="var(--w95-shadow)"
+              />
+            ))}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
 type Props = {
   title: string
   iconSrc?: string
@@ -233,7 +278,7 @@ export function Win95Window({
 
   return (
     <div
-      className={`w95-window w95-window-frame${maximized ? ' w95-window--maximized' : ''}`}
+      className={`w95-window w95-window-frame${maximized ? ' w95-window--maximized' : ''}${resizable && !maximized ? ' w95-window--resizable' : ''}`}
       style={outerStyle}
       role="presentation"
       onMouseDown={onFocus}
@@ -247,7 +292,9 @@ export function Win95Window({
               onPointerMove={onResizePointerMove}
               onPointerUp={onResizePointerUp}
               onPointerCancel={onResizePointerUp}
-            />
+            >
+              {dir === 'se' ? <ResizeGripGlyph /> : null}
+            </div>
           ))
         : null}
 
