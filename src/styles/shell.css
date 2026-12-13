@@ -896,7 +896,7 @@
 .w95-boot-screen {
   position: fixed;
   inset: 0;
-  background: #000000;
+  background: #7cb6e6;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -904,19 +904,48 @@
   overflow: hidden;
 }
 
-.w95-boot-screen__stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.w95-boot-screen__img {
+.w95-boot-screen__sky {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
   display: block;
+  pointer-events: none;
+}
+
+.w95-boot-screen__ms {
+  position: absolute;
+  top: clamp(12px, 3vmin, 28px);
+  right: clamp(14px, 3.4vmin, 36px);
+  width: clamp(104px, min(26vw, 28vh), 210px);
+  height: auto;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.w95-boot-screen__center {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(44px, 9vh, 88px) clamp(20px, 6vw, 64px) clamp(52px, 11vh, 96px);
+}
+
+.w95-boot-screen__logo {
+  width: clamp(220px, min(78vw, 96vh), 640px);
+  max-width: 100%;
+  max-height: 76vh;
+  max-height: 76dvh;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
 }
 
 .w95-boot-screen__bar {
@@ -924,29 +953,44 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 16px;
+  height: clamp(10px, 2.2vh, 18px);
+  overflow: hidden;
+  z-index: 2;
+}
+
+.w95-boot-screen__bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 200%;
   background-image: linear-gradient(
     90deg,
     #8aa5c9 0%,
-    #587fb8 18%,
-    #1f54a6 34%,
-    #0e3b8a 46%,
-    #3d78c9 62%,
-    #9bb8de 78%,
-    #b6c8e0 90%,
+    #587fb8 9%,
+    #1f54a6 17%,
+    #0e3b8a 23%,
+    #3d78c9 31%,
+    #9bb8de 39%,
+    #b6c8e0 45%,
+    #8aa5c9 50%,
+    #587fb8 59%,
+    #1f54a6 67%,
+    #0e3b8a 73%,
+    #3d78c9 81%,
+    #9bb8de 89%,
+    #b6c8e0 95%,
     #8aa5c9 100%
   );
-  background-size: 360px 100%;
-  background-repeat: repeat-x;
   animation: w95-boot-palette 1.4s linear infinite;
+  will-change: transform;
 }
 
 @keyframes w95-boot-palette {
   from {
-    background-position: 0 0;
+    transform: translate3d(-50%, 0, 0);
   }
   to {
-    background-position: 360px 0;
+    transform: translate3d(0, 0, 0);
   }
 }
 
