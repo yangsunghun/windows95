@@ -9,6 +9,7 @@ import { Win95UpDown } from '../../components/win95-updown'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { pulseBusy } from '../../lib/busy-cursor'
+import { loadFlowerBoxSettings, saveFlowerBoxSettings } from '../../lib/flower-box-webgl'
 import { PATTERN_OPTIONS, PATTERN_ROW_MASKS } from '../../theme/desktop-patterns'
 import {
   applyDisplaySettingsToDocument,
@@ -28,6 +29,7 @@ import { AppearancePreview } from './appearance-preview'
 import { CrtPreview } from './crt-preview'
 import { PATTERN_LABEL_KEYS, WALLPAPER_LABEL_KEYS } from './display-labels'
 import { DisplaySettingsTab } from './display-settings-tab'
+import { FlowerBoxSettingsDialog } from './flower-box-settings-dialog'
 import { PatternEditorDialog } from './pattern-editor-dialog'
 
 type TabId = 'background' | 'screensaver' | 'appearance' | 'settings'
@@ -42,9 +44,14 @@ const SCHEME_LABEL_KEYS: Record<ColorSchemeId, TranslationKey> = {
 
 const SAVER_LABEL_KEYS: Record<ScreensaverId, TranslationKey> = {
   none: 'display.saver.none',
+  blank: 'display.saver.blank',
   starfield: 'display.saver.starfield',
   'flying-windows': 'display.saver.flyingWindows',
   mystify: 'display.saver.mystify',
+  bezier: 'display.saver.bezier',
+  marquee: 'display.saver.marquee',
+  'pipes-3d': 'display.saver.pipes3d',
+  'flower-box': 'display.saver.flowerBox',
 }
 
 function timeoutParts(
@@ -96,6 +103,8 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
     })
   }
   const [patternEditorOpen, setPatternEditorOpen] = useState(false)
+  const [flowerBoxSetupOpen, setFlowerBoxSetupOpen] = useState(false)
+  const [saverRevision, setSaverRevision] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const lastGrowRef = useRef(0)
@@ -259,6 +268,18 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
               setPatternEditorOpen(false)
             }}
           />
+          {flowerBoxSetupOpen && (
+            <FlowerBoxSettingsDialog
+              open={flowerBoxSetupOpen}
+              initial={loadFlowerBoxSettings()}
+              onCancel={() => setFlowerBoxSetupOpen(false)}
+              onSave={(next) => {
+                saveFlowerBoxSettings(next)
+                setFlowerBoxSetupOpen(false)
+                setSaverRevision((n) => n + 1)
+              }}
+            />
+          )}
         </>
       }
     >
@@ -335,7 +356,12 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
       </div>
 
       <div className="w95-display-saver-tab" style={{ display: tab === 'screensaver' ? undefined : 'none' }}>
-        <CrtPreview settings={draft} />
+        <CrtPreview
+          settings={draft}
+          variant="screensaver"
+          active={tab === 'screensaver'}
+          saverRevision={saverRevision}
+        />
         <fieldset className="w95-fieldset w95-display-saver-tab__group">
           <legend>{t('display.screensaverList')}</legend>
           <div className="w95-display-saver-tab__rows">
@@ -352,7 +378,12 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
                 }))}
                 onChange={(screensaver) => setDraft((prev) => ({ ...prev, screensaver }))}
               />
-              <Win95Button disabled>{t('display.settings')}</Win95Button>
+              <Win95Button
+                disabled={draft.screensaver !== 'flower-box'}
+                onClick={() => setFlowerBoxSetupOpen(true)}
+              >
+                {t('display.settings')}
+              </Win95Button>
               <Win95Button
                 disabled={draft.screensaver === 'none'}
                 onClick={() => previewScreensaver(draft.screensaver)}

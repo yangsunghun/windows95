@@ -23,7 +23,16 @@ export type ColorSchemeId =
   | 'rainy-day'
   | 'high-contrast-black'
 
-export type ScreensaverId = 'none' | 'starfield' | 'flying-windows' | 'mystify'
+export type ScreensaverId =
+  | 'none'
+  | 'blank'
+  | 'starfield'
+  | 'flying-windows'
+  | 'mystify'
+  | 'bezier'
+  | 'marquee'
+  | 'pipes-3d'
+  | 'flower-box'
 
 export type FontSizeSetting = 'small' | 'large'
 
@@ -138,6 +147,18 @@ export const COLOR_SCHEMES: Record<ColorSchemeId, ThemeTokens> = {
   },
 }
 
+const VALID_SCREENSAVERS = new Set<ScreensaverId>([
+  'none',
+  'blank',
+  'starfield',
+  'flying-windows',
+  'mystify',
+  'bezier',
+  'marquee',
+  'pipes-3d',
+  'flower-box',
+])
+
 export function loadDisplaySettings(): DisplaySettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -157,7 +178,10 @@ export function loadDisplaySettings(): DisplaySettings {
       customWallpaperName: parsed.customWallpaperName,
       customPatternRows:
         parsed.customPatternRows?.length === 8 ? parsed.customPatternRows : undefined,
-      screensaver: parsed.screensaver ?? DEFAULT_DISPLAY_SETTINGS.screensaver,
+      screensaver:
+        parsed.screensaver && VALID_SCREENSAVERS.has(parsed.screensaver)
+          ? parsed.screensaver
+          : DEFAULT_DISPLAY_SETTINGS.screensaver,
       screensaverTimeoutSec:
         typeof parsed.screensaverTimeoutSec === 'number'
           ? Math.max(10, Math.min(600, parsed.screensaverTimeoutSec))
@@ -272,9 +296,14 @@ export const COLOR_SCHEME_OPTIONS: readonly ColorSchemeId[] = [
 
 export const SCREENSAVER_OPTIONS: readonly ScreensaverId[] = [
   'none',
+  'blank',
   'starfield',
   'flying-windows',
   'mystify',
+  'bezier',
+  'marquee',
+  'pipes-3d',
+  'flower-box',
 ]
 
 export const SCREENSAVER_TIMEOUT_OPTIONS = [10, 30, 60, 120, 300] as const
