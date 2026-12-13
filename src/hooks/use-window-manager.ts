@@ -45,6 +45,7 @@ function hasLaunchTarget(params?: AppLaunchParams): boolean {
 
 export function useWindowManager() {
   const [windows, setWindows] = useState<ManagedWindow[]>(buildInitialWindows)
+  const [windowsBlurred, setWindowsBlurred] = useState(false)
   const [startOpen, setStartOpen] = useState(false)
 
   const initialCount = useMemo(() => getInitialApps().length, [])
@@ -58,6 +59,7 @@ export function useWindowManager() {
     const nextSeq = ++seqRef.current
 
     setStartOpen(false)
+    setWindowsBlurred(false)
 
     setWindows((prev) => {
       if (params?.fileId) {
@@ -124,11 +126,16 @@ export function useWindowManager() {
   const focusWindow = useCallback((windowId: string) => {
     const nextZ = ++zCounterRef.current
     setStartOpen(false)
+    setWindowsBlurred(false)
     setWindows((prev) =>
       prev.map((w) =>
         w.windowId === windowId ? { ...w, zIndex: nextZ, minimized: false } : w,
       ),
     )
+  }, [])
+
+  const blurWindows = useCallback(() => {
+    setWindowsBlurred(true)
   }, [])
 
   const closeWindow = useCallback((windowId: string) => {
@@ -142,6 +149,7 @@ export function useWindowManager() {
   }, [])
 
   const toggleMaximize = useCallback((windowId: string) => {
+    setWindowsBlurred(false)
     setWindows((prev) =>
       prev.map((w) =>
         w.windowId === windowId
@@ -185,20 +193,25 @@ export function useWindowManager() {
   }, [])
 
   const activeWindowId = useMemo(() => {
+    if (windowsBlurred) return null
     let best: ManagedWindow | null = null
     for (const win of windows) {
       if (win.minimized) continue
       if (!best || win.zIndex > best.zIndex) best = win
     }
     return best ? best.windowId : null
-  }, [windows])
+  }, [windows, windowsBlurred])
 
   const closeStartMenu = useCallback(() => {
     setStartOpen(false)
   }, [])
 
   const toggleStart = useCallback(() => {
-    setStartOpen((open) => !open)
+    setStartOpen((open) => {
+      const next = !open
+      if (next) setWindowsBlurred(true)
+      return next
+    })
   }, [])
 
   return {
@@ -207,6 +220,7 @@ export function useWindowManager() {
     startOpen,
     openApp,
     focusWindow,
+    blurWindows,
     closeWindow,
     minimizeWindow,
     toggleMaximize,

@@ -83,6 +83,7 @@ function App() {
     startOpen,
     openApp,
     focusWindow,
+    blurWindows,
     closeWindow,
     minimizeWindow,
     toggleMaximize,
@@ -319,6 +320,7 @@ function App() {
   const handleWorkspacePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return
+      blurWindows()
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -332,7 +334,7 @@ function App() {
       marqueeOriginRef.current = { x: startX, y: startY }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [clearFsSelection, clearSelection, closeStartMenu],
+    [blurWindows, clearFsSelection, clearSelection, closeStartMenu],
   )
 
   const handleWorkspacePointerMove = useCallback(
@@ -379,6 +381,7 @@ function App() {
   const handleFsIconPointerDown = useCallback(
     (nodeId: string, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
+      blurWindows()
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -395,7 +398,7 @@ function App() {
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [clearSelection, closeStartMenu, fsIconPositions, selectFsNode],
+    [blurWindows, clearSelection, closeStartMenu, fsIconPositions, selectFsNode],
   )
 
   const findFsDropTarget = useCallback(
@@ -520,18 +523,20 @@ function App() {
     (nodeId: string, event: MouseEvent<HTMLButtonElement>) => {
       event.preventDefault()
       event.stopPropagation()
+      blurWindows()
       setVolumeOpen(false)
       closeStartMenu()
       clearSelection()
       selectFsNode(nodeId, false)
       setContextMenu({ kind: 'fs', nodeId, x: event.clientX, y: event.clientY })
     },
-    [clearSelection, closeStartMenu, selectFsNode],
+    [blurWindows, clearSelection, closeStartMenu, selectFsNode],
   )
 
   const handleIconPointerDown = useCallback(
     (appId: AppId, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
+      blurWindows()
       clearFsSelection()
       setContextMenu(null)
       setVolumeOpen(false)
@@ -564,7 +569,7 @@ function App() {
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [clearFsSelection, closeStartMenu, positions, selectSingle, selectedIds],
+    [blurWindows, clearFsSelection, closeStartMenu, positions, selectSingle, selectedIds],
   )
 
   const handleIconPointerMove = useCallback(
@@ -622,6 +627,7 @@ function App() {
     (appId: AppId, event: MouseEvent<HTMLButtonElement>) => {
       event.preventDefault()
       event.stopPropagation()
+      blurWindows()
       setVolumeOpen(false)
       closeStartMenu()
       if (!selectedIds.has(appId)) {
@@ -629,7 +635,7 @@ function App() {
       }
       setContextMenu({ kind: 'icon', appId, x: event.clientX, y: event.clientY })
     },
-    [closeStartMenu, selectSingle, selectedIds],
+    [blurWindows, closeStartMenu, selectSingle, selectedIds],
   )
 
   if (powerState === 'booting') {
@@ -823,7 +829,13 @@ function App() {
 
       <footer
         className="w95-taskbar"
-        onMouseDown={() => setContextMenu(null)}
+        onMouseDown={(event) => {
+          setContextMenu(null)
+          const target = event.target as HTMLElement | null
+          if (!target?.closest('.w95-taskbtn, .w95-start')) {
+            blurWindows()
+          }
+        }}
         onContextMenu={(e) => e.preventDefault()}
       >
         <div className="w95-taskbar__start-wrap">

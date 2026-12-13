@@ -1,0 +1,1270 @@
+/* =========================================================================
+   Microsoft Internet Explorer 4.0 (Windows 95 Authentic Rebar Chrome)
+   ========================================================================= */
+
+.w95-ie-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--w95-face);
+}
+
+/* Shared Rebar Row & Authentic 3px Raised Gripper */
+.w95-ie-rebar-row {
+  display: flex;
+  align-items: center;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-ie-gripper {
+  width: 3px;
+  height: 18px;
+  flex: 0 0 3px;
+  margin: 0 3px 0 2px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--w95-highlight);
+  border-left: 1px solid var(--w95-highlight);
+  border-right: 1px solid var(--w95-shadow);
+  border-bottom: 1px solid var(--w95-shadow);
+}
+
+.w95-ie-gripper--tall {
+  height: 36px;
+}
+
+.w95-ie-rebar-divider {
+  width: 2px;
+  height: 20px;
+  flex: 0 0 2px;
+  margin: 0 2px 0 4px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+/* Row 1: Menu Bar + Pure Black 38×22 Throbber on Right */
+.w95-ie-menubar-row {
+  min-height: 24px;
+  padding: 0;
+  justify-content: space-between;
+}
+
+.w95-ie-menubar-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.w95-ie-menubar-wrap .w95-menubar {
+  border-bottom: 0;
+  padding-left: 1px;
+}
+
+.w95-ie-throbber {
+  width: 38px;
+  height: 22px;
+  flex: 0 0 38px;
+  margin: 0 1px 0 4px;
+  background: #000000;
+  border-left: 1px solid var(--w95-shadow);
+  border-top: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-highlight);
+  box-sizing: content-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.w95-ie-throbber__film {
+  width: 22px;
+  height: 22px;
+  background-image: url('/ie/throbber-strip.png');
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 22px 1012px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-ie-throbber__film.is-loading {
+  animation: w95-ie-throb-spin 2.1s steps(46) infinite;
+}
+
+@keyframes w95-ie-throb-spin {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 -1012px;
+  }
+}
+
+/* Row 2: IE 4.0 Grayscale-at-Rest → Color-on-Hover Toolbar */
+.w95-ie-toolbar-row {
+  padding: 2px 4px 2px 0;
+}
+
+.w95-ie-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+.w95-ie-splitbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.w95-ie-toolbtn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  height: 38px;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.w95-ie-toolicon {
+  display: block;
+  width: 22px;
+  height: 20px;
+  flex: 0 0 20px;
+  background-image: url('/ie/toolbar-mono.png');
+  background-repeat: no-repeat;
+  background-size: 352px 20px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-ie-toolbtn:hover:not(:disabled),
+.w95-ie-splitbtn:hover .w95-ie-toolbtn:not(:disabled) {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-ie-toolbtn:hover:not(:disabled) .w95-ie-toolicon,
+.w95-ie-splitbtn:hover .w95-ie-toolbtn:not(:disabled) .w95-ie-toolicon {
+  background-image: url('/ie/toolbar-color.png');
+}
+
+.w95-ie-toolbtn:active:not(:disabled) {
+  border-top-color: var(--w95-shadow);
+  border-left-color: var(--w95-shadow);
+  border-right-color: var(--w95-highlight);
+  border-bottom-color: var(--w95-highlight);
+  padding: 3px 4px 1px 6px;
+}
+
+.w95-ie-toolbtn:disabled {
+  color: var(--w95-shadow);
+  text-shadow: 1px 1px 0 var(--w95-highlight);
+  cursor: default;
+}
+
+.w95-ie-toolicon.is-disabled,
+.w95-ie-toolbtn:disabled .w95-ie-toolicon {
+  background-image: url('/ie/toolbar-disabled.png');
+}
+
+.w95-ie-splitbtn__arrow {
+  width: 11px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text);
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.w95-ie-splitbtn:hover .w95-ie-splitbtn__arrow:not(:disabled) {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-ie-splitbtn__arrow:disabled {
+  color: var(--w95-shadow);
+  text-shadow: 1px 1px 0 var(--w95-highlight);
+  cursor: default;
+}
+
+.w95-ie-navmenu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 240px;
+  max-width: 340px;
+  z-index: 60;
+  background: var(--w95-face);
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-ie-navmenu__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 3px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--w95-text);
+  font-family: inherit;
+  font-size: var(--w95-font-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.w95-ie-navmenu__item:hover {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-ie-toolsep {
+  width: 2px;
+  height: 32px;
+  margin: 0 3px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+/* Row 3: Combined Address + Links Rebar Row */
+.w95-ie-addressbar {
+  gap: 3px;
+  padding: 2px 4px 2px 0;
+}
+
+.w95-ie-bar-label {
+  color: var(--w95-text);
+  font-size: var(--w95-font-size);
+  white-space: nowrap;
+  padding: 0 3px 0 1px;
+}
+
+.w95-ie-combo {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  background: #ffffff;
+  padding-left: 3px;
+}
+
+.w95-ie-combo__icon {
+  flex: 0 0 16px;
+  margin-right: 4px;
+  image-rendering: pixelated;
+}
+
+.w95-ie-combo__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 18px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #000000;
+  font-family: inherit;
+  font-size: var(--w95-font-size);
+}
+
+.w95-ie-combo__drop {
+  width: 16px;
+  height: 18px;
+  flex: 0 0 16px;
+  margin-right: 1px;
+  padding: 0;
+  border: 0;
+  background: var(--w95-face);
+  color: var(--w95-text);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.w95-ie-combo__menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #ffffff;
+  border: 1px solid #000000;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-ie-combo__option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: #000000;
+  font-family: inherit;
+  font-size: var(--w95-font-size);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-ie-combo__option img {
+  flex: 0 0 14px;
+  image-rendering: pixelated;
+}
+
+.w95-ie-combo__option:hover,
+.w95-ie-combo__option.is-current {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
+
+.w95-ie-links-toggle {
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text);
+  font-family: inherit;
+  font-size: var(--w95-font-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w95-ie-links-toggle:hover {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-ie-links-toggle.is-open {
+  border-top-color: var(--w95-shadow);
+  border-left-color: var(--w95-shadow);
+  border-right-color: var(--w95-highlight);
+  border-bottom-color: var(--w95-highlight);
+}
+
+/* Quick Links Bar */
+.w95-ie-linksbar {
+  gap: 4px;
+  padding: 2px 4px 2px 0;
+}
+
+.w95-ie-links-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.w95-ie-quicklink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.w95-ie-quicklink img {
+  image-rendering: pixelated;
+}
+
+.w95-ie-quicklink:hover,
+.w95-ie-quicklink.is-active {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-ie-quicklink.is-active {
+  font-weight: 700;
+}
+
+/* Sunken Document Viewport */
+.w95-ie-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: #ffffff;
+  color: #000000;
+  margin: 2px 3px 0;
+  user-select: text;
+}
+
+.w95-ie-font--small {
+  font-size: 11px;
+}
+
+.w95-ie-font--medium {
+  font-size: 13px;
+}
+
+.w95-ie-font--large {
+  font-size: 15px;
+}
+
+/* Retro Page Themes */
+.w95-ie-page {
+  min-height: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  line-height: 1.5;
+  font-family: "Times New Roman", "Gulim", Georgia, serif;
+}
+
+.w95-ie-page--white {
+  background: #ffffff;
+  color: #000000;
+}
+
+.w95-ie-page--classic {
+  background: #e0e0e0;
+  color: #000000;
+}
+
+.w95-ie-page--kornet {
+  background: #f2f6ff;
+  color: #000000;
+}
+
+.w95-ie-page--geocities {
+  background-color: #000028;
+  background-image:
+    radial-gradient(#ffffff 1px, transparent 1px),
+    radial-gradient(#ffff80 1px, transparent 1px),
+    radial-gradient(#80c0ff 1px, transparent 1px);
+  background-size: 56px 56px, 84px 84px, 42px 42px;
+  background-position: 0 0, 24px 18px, 12px 32px;
+  color: #ffffcc;
+}
+
+/* Authentic 1996 Hyperlinks */
+.w95-ie-link {
+  color: #0000ee;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.w95-ie-link.is-visited {
+  color: #551a8b;
+}
+
+.w95-ie-link:active {
+  color: #ff0000;
+}
+
+.w95-ie-link--neon {
+  color: #00ffff;
+}
+
+.w95-ie-link--neon.is-visited {
+  color: #ff80ff;
+}
+
+.w95-ie-link-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #0000ee;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Typography & Layout Helpers inside Retro Pages */
+.w95-ie-center {
+  text-align: center;
+}
+
+.w95-ie-h1 {
+  font-size: 1.35em;
+  margin: 0 0 8px;
+}
+
+.w95-ie-h1-serif {
+  font-size: 1.45em;
+  margin: 0 0 8px;
+  font-family: "Times New Roman", "Batang", Georgia, serif;
+}
+
+.w95-ie-h2 {
+  font-size: 1.12em;
+  margin: 8px 0 6px;
+}
+
+.w95-ie-small {
+  font-size: 0.9em;
+}
+
+.w95-ie-muted {
+  color: #606060;
+}
+
+.w95-ie-hr {
+  border: 0;
+  border-top: 1px solid #808080;
+  border-bottom: 1px solid #ffffff;
+  margin: 10px 0;
+}
+
+.w95-ie-list {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.w95-ie-list li {
+  margin-bottom: 5px;
+}
+
+.w95-ie-two-col {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.w95-ie-box {
+  border: 2px groove #c0c0c0;
+  background: #f8f8f8;
+  padding: 8px 10px;
+}
+
+.w95-ie-box__title {
+  margin: -8px -10px 8px;
+  padding: 3px 8px;
+  background: #000080;
+  color: #ffffff;
+  font-size: 0.95em;
+  font-family: var(--w95-font-family);
+}
+
+/* Start Page Banner */
+.w95-ie-ms-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: linear-gradient(90deg, #000080 0%, #1040a0 100%);
+  color: #ffffff;
+  border: 2px outset #c0c0c0;
+}
+
+.w95-ie-ms-flag {
+  display: grid;
+  grid-template-columns: 12px 12px;
+  grid-template-rows: 12px 12px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.w95-ie-ms-title {
+  font-size: 1.25em;
+  font-weight: 700;
+  font-family: var(--w95-font-family);
+}
+
+.w95-ie-ms-title span {
+  color: #ffff00;
+}
+
+.w95-ie-ms-sub {
+  font-size: 0.88em;
+  color: #d8e8ff;
+}
+
+.w95-ie-ms-searchbox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  background: #e8e8e8;
+  border: 1px solid #808080;
+}
+
+.w95-ie-inline-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.w95-ie-html-input {
+  padding: 2px 4px;
+  border: 2px inset #c0c0c0;
+  background: #ffffff;
+  color: #000000;
+  font-family: inherit;
+  font-size: 0.95em;
+  min-width: 180px;
+}
+
+.w95-ie-html-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 4px;
+  border: 2px inset #c0c0c0;
+  background: #ffffff;
+  color: #000000;
+  font-family: inherit;
+  font-size: 0.95em;
+  resize: vertical;
+}
+
+.w95-ie-html-btn {
+  padding: 2px 10px;
+  border: 2px outset #dfdfdf;
+  background: #c0c0c0;
+  color: #000000;
+  font-family: var(--w95-font-family);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.w95-ie-html-btn:active {
+  border-style: inset;
+}
+
+/* LED Hit Counter & 90s Badges */
+.w95-ie-counter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.9em;
+}
+
+.w95-ie-led-counter {
+  display: inline-block;
+  padding: 1px 6px;
+  background: #000000;
+  color: #00ff00;
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border: 2px inset #808080;
+}
+
+.w95-ie-footer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.w95-ie-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #c0c0c0;
+  color: #000080;
+  border: 2px outset #ffffff;
+  font-family: var(--w95-font-family);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Yahoo! 1996 */
+.w95-ie-yahoo-logo {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 2.4em;
+  font-weight: 700;
+  color: #cc0000;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.w95-ie-yahoo-sub {
+  margin: 4px 0 10px;
+  font-size: 0.92em;
+}
+
+.w95-ie-yahoo-search {
+  margin-bottom: 8px;
+}
+
+.w95-ie-yahoo-dir {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.w95-ie-yahoo-dir ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.w95-ie-yahoo-dir li {
+  margin-bottom: 8px;
+}
+
+.w95-ie-url-hint {
+  color: #008000;
+  font-family: "Courier New", monospace;
+  font-size: 0.85em;
+}
+
+/* KORNET 96 */
+.w95-ie-kornet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.w95-ie-kornet-logo {
+  padding: 4px 10px;
+  background: #0040a0;
+  color: #ffff00;
+  font-family: var(--w95-font-family);
+  font-weight: 700;
+  font-size: 1.2em;
+  border: 2px outset #80a0ff;
+}
+
+.w95-ie-notice-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #ffffe0;
+  border: 1px solid #808000;
+  font-size: 0.92em;
+}
+
+/* Tables (HTML 3.2 style) */
+.w95-ie-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+
+.w95-ie-table--bordered th,
+.w95-ie-table--bordered td {
+  border: 1px solid #808080;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.w95-ie-table--bordered th {
+  background: #d8d8d8;
+}
+
+.w95-ie-table--form th {
+  text-align: right;
+  padding: 4px 8px 4px 0;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.w95-ie-table--form td {
+  padding: 4px 0;
+}
+
+/* GeoCities 90s Personal Homepage */
+.w95-ie-geo-title {
+  font-size: 1.45em;
+  font-weight: 700;
+  color: #ffff00;
+  text-shadow: 1px 1px 0 #ff0080;
+  margin-bottom: 8px;
+}
+
+.w95-ie-marquee-track {
+  overflow: hidden;
+  border: 1px solid #00ffff;
+  background: #000060;
+  padding: 3px 0;
+  margin-bottom: 10px;
+}
+
+.w95-ie-marquee-text {
+  display: inline-block;
+  white-space: nowrap;
+  color: #00ff00;
+  font-weight: 700;
+  animation: w95-ie-marquee 16s linear infinite;
+}
+
+@keyframes w95-ie-marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.w95-ie-rainbow-hr {
+  height: 4px;
+  margin: 8px 0;
+  background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0080ff, #ff00ff);
+}
+
+.w95-ie-construction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 8px;
+  margin: 8px 0 12px;
+  background: #202000;
+  border: 2px dashed #ffff00;
+  color: #ffff00;
+  font-size: 0.9em;
+}
+
+.w95-ie-hazard {
+  width: 24px;
+  height: 12px;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(-45deg, #ffff00 0 4px, #000000 4px 8px);
+}
+
+.w95-ie-geo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.w95-ie-geo-card {
+  border: 2px ridge #8080ff;
+  background: rgba(0, 0, 80, 0.7);
+  padding: 8px 10px;
+}
+
+.w95-ie-geo-card h3 {
+  margin: 0 0 6px;
+  color: #ff80ff;
+  font-size: 1em;
+}
+
+.w95-ie-geo-card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.w95-ie-geo-card li {
+  margin-bottom: 5px;
+}
+
+.w95-ie-geo-action {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #00ff80;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.w95-ie-geo-foot {
+  margin-top: 12px;
+}
+
+.w95-ie-webring {
+  margin-top: 8px;
+  padding: 4px 10px;
+  display: inline-block;
+  border: 1px solid #00ffff;
+  background: #000050;
+  font-size: 0.9em;
+}
+
+/* Guestbook */
+.w95-ie-gb-entry {
+  border: 2px groove #ffffff;
+  background: #f4f4f4;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.w95-ie-gb-entry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1px dotted #808080;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+}
+
+.w95-ie-gb-entry__date {
+  margin-left: auto;
+  font-size: 0.85em;
+  color: #606060;
+}
+
+.w95-ie-gb-entry__msg {
+  margin: 0;
+}
+
+.w95-ie-notice {
+  color: #008000;
+  font-weight: 700;
+  font-size: 0.9em;
+}
+
+/* Downloads & CNN */
+.w95-ie-dl-banner,
+.w95-ie-cnn-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  background: #000000;
+  color: #ffffff;
+  font-family: var(--w95-font-family);
+  font-weight: 700;
+}
+
+.w95-ie-dl-logo {
+  padding: 2px 6px;
+  background: #008000;
+  color: #ffff00;
+}
+
+.w95-ie-cnn-logo {
+  padding: 2px 7px;
+  background: #cc0000;
+  color: #ffffff;
+  letter-spacing: 1px;
+}
+
+.w95-ie-dl-done {
+  margin-top: 3px;
+  font-size: 0.85em;
+  color: #008000;
+}
+
+/* Local Virtual FS Browser */
+.w95-ie-fs-list {
+  font-family: "Courier New", monospace;
+  list-style: none;
+  padding-left: 4px;
+}
+
+.w95-ie-fs-list li {
+  margin-bottom: 4px;
+}
+
+.w95-ie-fs-filebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.w95-ie-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: "Courier New", monospace;
+  font-size: 0.92em;
+}
+
+.w95-ie-local-img {
+  max-width: 100%;
+  border: 1px solid #808080;
+  image-rendering: pixelated;
+}
+
+/* Error Page */
+.w95-ie-error-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.w95-ie-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: #ffff00;
+  color: #000000;
+  border: 2px solid #000000;
+  font-weight: 700;
+  font-family: var(--w95-font-family);
+}
+
+/* IE 4.0 Status Bar */
+.w95-ie-status-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-ie-status-main img {
+  flex: 0 0 14px;
+  image-rendering: pixelated;
+}
+
+.w95-ie-status-prog {
+  flex: 0 0 100px;
+  padding: 2px 3px;
+}
+
+.w95-ie-status-slot {
+  flex: 0 0 22px;
+}
+
+.w95-ie-prog-track {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  align-items: center;
+}
+
+.w95-ie-prog-block {
+  width: 8px;
+  height: 10px;
+  background: #000080;
+}
+
+.w95-ie-status-zone {
+  flex: 0 0 108px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.w95-ie-status-zone img {
+  image-rendering: pixelated;
+}
+
+/* Authentic IE 4.0 About Dialog */
+.w95-ie-about-dialog {
+  width: 416px;
+}
+
+.w95-ie-about-body {
+  padding: 0;
+  background: #ffffff;
+  color: #000000;
+}
+
+.w95-ie-about-top {
+  padding: 16px 24px 12px;
+  background: #ffffff;
+}
+
+.w95-ie-about-rule {
+  display: flex;
+  align-items: center;
+  margin-left: 44px;
+  margin-bottom: 4px;
+}
+
+.w95-ie-about-rule__elbow {
+  flex: 1 1 auto;
+  height: 16px;
+  border-top: 1px solid #000000;
+  border-left: 1px solid #000000;
+  margin-right: 4px;
+}
+
+.w95-ie-about-rule img {
+  image-rendering: pixelated;
+}
+
+.w95-ie-about-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.w95-ie-about-globe {
+  flex: 0 0 72px;
+  image-rendering: pixelated;
+}
+
+.w95-ie-about-wordmark {
+  line-height: 0.96;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000000;
+}
+
+.w95-ie-about-ms {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.w95-ie-about-ie {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  padding-left: 12px;
+}
+
+.w95-ie-about-exp {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.w95-ie-about-exp span {
+  font-weight: 400;
+  font-size: 26px;
+  margin-left: 2px;
+}
+
+.w95-ie-about-meta {
+  margin-left: 78px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.w95-ie-about-pid {
+  margin-top: 8px;
+}
+
+.w95-ie-about-copy {
+  margin-top: 4px;
+  color: #0000ff;
+}
+
+.w95-ie-about-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 14px 12px;
+  background: #ffffff;
+}
+
+/* Dialogs */
+.w95-ie-dialog {
+  width: 340px;
+}
+
+.w95-ie-dialog--wide {
+  width: 440px;
+}
+
+.w95-ie-dialog--source {
+  width: 500px;
+}
+
+.w95-ie-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-ie-dialog-desc {
+  margin: 0;
+}
+
+.w95-ie-dialog-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.w95-ie-dialog-field .w95-input {
+  flex: 1;
+}
+
+.w95-ie-dialog-url {
+  font-size: 11px;
+  color: var(--w95-shadow);
+  word-break: break-all;
+}
+
+.w95-ie-fav-list {
+  height: 190px;
+  overflow-y: auto;
+}
+
+.w95-ie-fav-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.w95-ie-fav-row__title {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-ie-fav-row__url {
+  opacity: 0.75;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-ie-source-area {
+  width: 100%;
+  height: 240px;
+  resize: none;
+  box-sizing: border-box;
+  padding: 6px;
+  background: #ffffff;
+  color: #000000;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+}
+
+.w95-ie-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.w95-ie-dialog-actions--spread {
+  justify-content: space-between;
+}

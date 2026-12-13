@@ -5,6 +5,7 @@ import { dateTimeApp } from './date-time'
 import { displayPropertiesApp } from './display-properties'
 import { findApp } from './find'
 import { helpApp } from './help'
+import { internetExplorerApp } from './internet-explorer'
 import { minesweeperApp } from './minesweeper'
 import { mousePropertiesApp } from './mouse-properties'
 import { msdosApp } from './msdos'
@@ -41,6 +42,7 @@ export const APP_MODULES = [
   soundsPropertiesApp,
   systemPropertiesApp,
   msdosApp,
+  internetExplorerApp,
 ] as const
 
 export type AppId = (typeof APP_MODULES)[number]['id']

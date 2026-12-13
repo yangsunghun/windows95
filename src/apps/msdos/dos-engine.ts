@@ -661,6 +661,11 @@ export function executeDosCommand(rawLine: string, ctx: DosExecContext): DosExec
     return { output: [] }
   }
 
+  if (cmd === 'iexplore' || cmd === 'iexplore.exe' || cmd === 'ie') {
+    openApp('internet-explorer')
+    return { output: [] }
+  }
+
   if (cmd === 'explorer' || cmd === 'explorer.exe') {
     openApp('computer', { folderId: cwdId })
     return { output: [] }
