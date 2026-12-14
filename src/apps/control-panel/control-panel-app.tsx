@@ -69,7 +69,7 @@ const ITEMS: ControlPanelItem[] = [
     id: 'system',
     labelKey: 'cp.system',
     descKey: 'cp.systemDesc',
-    iconSrc: '/icons/computer.png',
+    iconSrc: '/icons/system.png',
     targetAppId: 'system-properties',
   },
 ]

@@ -130,7 +130,7 @@
   height: 28px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 3px 2px 2px;
   background: var(--w95-face);
   box-shadow:
@@ -199,6 +199,32 @@
 .w95-start--pressed {
   outline: 1px dotted var(--w95-dark);
   outline-offset: -4px;
+}
+
+.w95-taskbar__band-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  flex-shrink: 0;
+  padding-right: 1px;
+}
+
+.w95-taskbar__divider {
+  width: 2px;
+  height: 22px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+.w95-taskbar__gripper {
+  width: 3px;
+  height: 18px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-left: 1px solid var(--w95-highlight);
+  border-right: 1px solid var(--w95-shadow);
+  border-bottom: 1px solid var(--w95-shadow);
 }
 
 .w95-taskbar__windows {

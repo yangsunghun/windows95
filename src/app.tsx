@@ -1005,6 +1005,11 @@ function App() {
           />
         </div>
 
+        <div className="w95-taskbar__band-handle" aria-hidden="true">
+          <span className="w95-taskbar__divider" />
+          <span className="w95-taskbar__gripper" />
+        </div>
+
         <div className="w95-taskbar__windows">
           {windows.map((win) => {
             const app = APPS_BY_ID[win.appId]
