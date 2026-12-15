@@ -587,6 +587,67 @@
   flex-direction: column;
 }
 
+/* Authentic Windows 95 16-color PATINVERT wireframe outline:
+ * 4px 1x1 checkerboard where brightness(2) + invert(1) reproduces exact palette-XOR:
+ * - Teal (#008080) <-> Pure Red (#FF0000)
+ * - White (#FFFFFF) <-> Pure Black (#000000)
+ * - Navy (#000080) <-> Pure Yellow (#FFFF00) */
+.w95-window-drag-outline {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+}
+
+.w95-window-drag-outline__edge {
+  position: absolute;
+  backdrop-filter: brightness(2) invert(1);
+  -webkit-backdrop-filter: brightness(2) invert(1);
+  mask-image: conic-gradient(
+    #000000 90deg,
+    transparent 90deg 180deg,
+    #000000 180deg 270deg,
+    transparent 270deg
+  );
+  -webkit-mask-image: conic-gradient(
+    #000000 90deg,
+    transparent 90deg 180deg,
+    #000000 180deg 270deg,
+    transparent 270deg
+  );
+  mask-size: 2px 2px;
+  -webkit-mask-size: 2px 2px;
+  mask-repeat: repeat;
+  -webkit-mask-repeat: repeat;
+}
+
+.w95-window-drag-outline__edge--top {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+}
+
+.w95-window-drag-outline__edge--bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+}
+
+.w95-window-drag-outline__edge--left {
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+}
+
+.w95-window-drag-outline__edge--right {
+  right: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+}
+
 .w95-window--maximized {
   padding: 2px;
 }

@@ -2,10 +2,12 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 
 type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
@@ -145,11 +147,20 @@ export function Win95Window({
   onResize,
 }: Props) {
   const windowRef = useRef<HTMLDivElement>(null)
+  const [outlineRect, setOutlineRect] = useState<{
+    x: number
+    y: number
+    width: number
+    height: number
+  } | null>(null)
   const dragRef = useRef<{
     startX: number
     startY: number
     originX: number
     originY: number
+    moved: boolean
+    nextX: number
+    nextY: number
   } | null>(null)
 
   const resizeRef = useRef<{
@@ -160,7 +171,25 @@ export function Win95Window({
     originY: number
     originW: number
     originH: number
+    moved: boolean
+    nextX: number
+    nextY: number
+    nextW: number
+    nextH: number
   } | null>(null)
+
+  // Allow pressing Escape during wireframe move/resize to cancel (authentic Win95 behavior)
+  useEffect(() => {
+    if (!outlineRect) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      dragRef.current = null
+      resizeRef.current = null
+      setOutlineRect(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [outlineRect])
 
   const onTitlePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
@@ -171,6 +200,9 @@ export function Win95Window({
         startY: event.clientY,
         originX: x,
         originY: y,
+        moved: false,
+        nextX: x,
+        nextY: y,
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
@@ -179,24 +211,37 @@ export function Win95Window({
 
   const onTitlePointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
-      if (!dragRef.current) return
-      const dx = event.clientX - dragRef.current.startX
-      const dy = event.clientY - dragRef.current.startY
+      const drag = dragRef.current
+      if (!drag) return
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+      if (!drag.moved && Math.hypot(dx, dy) < 2) return
+      drag.moved = true
       const maxX = Math.max(0, window.innerWidth - 60)
       const maxY = Math.max(0, window.innerHeight - 54)
-      const nextX = Math.max(-width + 60, Math.min(maxX, dragRef.current.originX + dx))
-      const nextY = Math.max(0, Math.min(maxY, dragRef.current.originY + dy))
-      onMove(nextX, nextY)
+      const nextX = Math.round(Math.max(-width + 60, Math.min(maxX, drag.originX + dx)))
+      const nextY = Math.round(Math.max(0, Math.min(maxY, drag.originY + dy)))
+      drag.nextX = nextX
+      drag.nextY = nextY
+      setOutlineRect({ x: nextX, y: nextY, width, height })
     },
-    [onMove, width],
+    [height, width],
   )
 
-  const onTitlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    dragRef.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }, [])
+  const onTitlePointerUp = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current
+      dragRef.current = null
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+      setOutlineRect(null)
+      if (drag?.moved) {
+        onMove(drag.nextX, drag.nextY)
+      }
+    },
+    [onMove],
+  )
 
   const onResizePointerDown = useCallback(
     (dir: ResizeDir, event: PointerEvent<HTMLDivElement>) => {
@@ -211,6 +256,11 @@ export function Win95Window({
         originY: y,
         originW: width,
         originH: height,
+        moved: false,
+        nextX: x,
+        nextY: y,
+        nextW: width,
+        nextH: height,
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
@@ -223,6 +273,8 @@ export function Win95Window({
       if (!r || !onResize) return
       const dx = event.clientX - r.startX
       const dy = event.clientY - r.startY
+      if (!r.moved && Math.hypot(dx, dy) < 2) return
+      r.moved = true
       const workspaceBottom = window.innerHeight - 28
       const maxH = Math.max(minHeight, workspaceBottom - r.originY)
 
@@ -248,17 +300,29 @@ export function Win95Window({
         nextH = Math.min(workspaceBottom, bottom - nextY)
       }
 
-      onResize(nextX, nextY, nextW, nextH)
+      r.nextX = Math.round(nextX)
+      r.nextY = Math.round(nextY)
+      r.nextW = Math.round(nextW)
+      r.nextH = Math.round(nextH)
+      setOutlineRect({ x: r.nextX, y: r.nextY, width: r.nextW, height: r.nextH })
     },
     [onResize, minWidth, minHeight],
   )
 
-  const onResizePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    resizeRef.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }, [])
+  const onResizePointerUp = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const r = resizeRef.current
+      resizeRef.current = null
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+      setOutlineRect(null)
+      if (r?.moved && onResize) {
+        onResize(r.nextX, r.nextY, r.nextW, r.nextH)
+      }
+    },
+    [onResize],
+  )
 
   useEffect(() => {
     if (!active) return
@@ -374,6 +438,26 @@ export function Win95Window({
         </div>
         {footer ? <div className="w95-footer">{footer}</div> : null}
       </div>
+      {outlineRect
+        ? createPortal(
+            <div
+              className="w95-window-drag-outline"
+              style={{
+                left: outlineRect.x,
+                top: outlineRect.y,
+                width: outlineRect.width,
+                height: outlineRect.height,
+              }}
+              aria-hidden="true"
+            >
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--top" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--bottom" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--left" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--right" />
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }
