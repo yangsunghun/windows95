@@ -116,7 +116,9 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
       <Win95Menubar menus={menus} />
       <div
         className="w95-explorer-view w95-bevel-in"
-        onMouseDown={() => setSelectedId(null)}
+        onMouseDown={(e) => {
+          if (!e.currentTarget.closest('.w95-window--inactive')) setSelectedId(null)
+        }}
         role="presentation"
       >
         <div className="w95-icon-grid">

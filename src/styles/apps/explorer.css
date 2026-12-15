@@ -10,8 +10,9 @@
 
 .w95-explorer-marquee {
   position: absolute;
-  border: 1px dotted #000000;
+  border: 1px dotted #ffffff;
   background: transparent;
+  mix-blend-mode: difference;
   pointer-events: none;
   z-index: 20;
 }
@@ -79,6 +80,21 @@
   .w95-grid-icon__label {
   background: transparent;
   border: 1px dotted #000000;
+}
+
+/* Inactive Explorer / Control Panel / Recycle Bin windows hide focus ring & selection highlight */
+.w95-window--inactive .w95-grid-icon--selected .w95-grid-icon__label,
+.w95-window--inactive .w95-grid-icon--focused .w95-grid-icon__label,
+.w95-window--inactive
+  .w95-grid-icon--focused:not(.w95-grid-icon--selected):not(.w95-grid-icon--drop-target)
+  .w95-grid-icon__label {
+  background: transparent;
+  color: var(--w95-dark);
+  border-color: transparent;
+}
+
+.w95-window--inactive .w95-grid-icon--selected .w95-icon-glyph::after {
+  display: none;
 }
 
 .w95-shell-app--drop-target .w95-explorer-view {

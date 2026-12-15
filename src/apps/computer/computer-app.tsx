@@ -391,8 +391,11 @@ export function ComputerApp({
     if (event.button !== 0) return
     const target = event.target as HTMLElement | null
     if (target?.closest('.w95-grid-icon')) return
+    const wasInactive = Boolean(shellRef.current?.closest('.w95-window--inactive'))
     shellRef.current?.focus()
-    clearSelectedKeys()
+    if (!wasInactive) {
+      clearSelectedKeys()
+    }
     const el = event.currentTarget
     const rect = el.getBoundingClientRect()
     marqueeOriginRef.current = {

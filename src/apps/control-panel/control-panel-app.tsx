@@ -167,7 +167,9 @@ export function ControlPanelApp({ close, openApp }: AppWindowProps) {
 
       <div
         className={`w95-explorer-view w95-bevel-in${viewMode === 'details' ? ' w95-explorer-view--details' : ''}`}
-        onMouseDown={() => setSelectedId(null)}
+        onMouseDown={(e) => {
+          if (!e.currentTarget.closest('.w95-window--inactive')) setSelectedId(null)
+        }}
         role="presentation"
       >
         {viewMode === 'large' ? (

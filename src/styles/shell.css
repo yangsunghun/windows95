@@ -48,6 +48,7 @@
   pointer-events: none;
   border: 1px dotted #ffffff;
   background: transparent;
+  mix-blend-mode: difference;
 }
 
 .w95-icon-glyph {
@@ -116,6 +117,21 @@
   background: transparent;
   color: #ffffff;
   border: 1px dotted #ff0000;
+}
+
+/* Desktop ListView hides selection & focus when any window / Start Menu is active */
+.w95-desktop-icons--inactive .w95-desktop-icon--selected:not(.w95-desktop-icon--drop-target)
+  .w95-desktop-icon__label,
+.w95-desktop-icons--inactive .w95-desktop-icon--focused:not(.w95-desktop-icon--drop-target)
+  .w95-desktop-icon__label {
+  background: transparent;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.w95-desktop-icons--inactive .w95-desktop-icon--selected:not(.w95-desktop-icon--drop-target)
+  .w95-icon-glyph::after {
+  display: none;
 }
 
 /* --------------------------------------------------------------------------

@@ -501,21 +501,36 @@ function App() {
   const handleWorkspacePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return
+      const wasActive = activeWindowId === null && !startOpen && !contextMenu && !volumeOpen
       blurWindows()
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
 
-      clearSelection()
-      clearFsSelection()
+      if (wasActive) {
+        clearSelection()
+        clearFsSelection()
+      }
       const rect = event.currentTarget.getBoundingClientRect()
       const startX = event.clientX - rect.left
       const startY = event.clientY - rect.top
       marqueeOriginRef.current = { x: startX, y: startY }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [blurWindows, clearFsSelection, clearSelection, closeStartMenu],
+    [
+      activeWindowId,
+      blurWindows,
+      clearFsSelection,
+      clearSelection,
+      closeStartMenu,
+      contextMenu,
+      startOpen,
+      volumeOpen,
+    ],
   )
 
   const handleWorkspacePointerMove = useCallback(
@@ -564,6 +579,9 @@ function App() {
     (nodeId: string, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
       blurWindows()
+      if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.w95-window')) {
+        document.activeElement.blur()
+      }
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -777,6 +795,9 @@ function App() {
     (appId: AppId, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
       blurWindows()
+      if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.w95-window')) {
+        document.activeElement.blur()
+      }
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -904,7 +925,7 @@ function App() {
         onContextMenu={handleWorkspaceContextMenu}
         role="presentation"
       >
-        <div className="w95-desktop-icons">
+        <div className={`w95-desktop-icons${desktopHasFocus ? '' : ' w95-desktop-icons--inactive'}`}>
           {DESKTOP_APPS.map((app) => {
             const pos = positions[app.id] ?? { x: 10, y: 10 }
             const iconSrc = app.iconSrc

@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   type CSSProperties,
   type PointerEvent,
@@ -143,6 +144,7 @@ export function Win95Window({
   onMove,
   onResize,
 }: Props) {
+  const windowRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{
     startX: number
     startY: number
@@ -258,6 +260,16 @@ export function Win95Window({
     }
   }, [])
 
+  useEffect(() => {
+    if (!active) return
+    const winEl = windowRef.current
+    if (!winEl) return
+    const current = document.activeElement
+    if (current && winEl.contains(current)) return
+    const shell = winEl.querySelector<HTMLElement>('.w95-shell-app[tabindex="-1"]')
+    shell?.focus({ preventScroll: true })
+  }, [active])
+
   const outerStyle: CSSProperties = maximized
     ? {
         left: 0,
@@ -278,7 +290,8 @@ export function Win95Window({
 
   return (
     <div
-      className={`w95-window w95-window-frame${maximized ? ' w95-window--maximized' : ''}${resizable && !maximized ? ' w95-window--resizable' : ''}`}
+      ref={windowRef}
+      className={`w95-window w95-window-frame${active ? '' : ' w95-window--inactive'}${maximized ? ' w95-window--maximized' : ''}${resizable && !maximized ? ' w95-window--resizable' : ''}`}
       style={outerStyle}
       role="presentation"
       onMouseDown={onFocus}
