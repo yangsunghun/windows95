@@ -1,9 +1,19 @@
 .w95-explorer-view {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
   margin: 0 2px;
   padding: 10px;
+  user-select: none;
+}
+
+.w95-explorer-marquee {
+  position: absolute;
+  border: 1px dotted #000000;
+  background: transparent;
+  pointer-events: none;
+  z-index: 20;
 }
 
 .w95-icon-grid {

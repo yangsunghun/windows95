@@ -36,6 +36,7 @@ import { useI18n } from './i18n/use-i18n'
 import { getAppLaunchDelay, scheduleWithBusy } from './lib/busy-cursor'
 import { DateTime } from './lib/clock'
 import { recordRecentDoc } from './lib/recent-docs'
+import { findSpatialNeighbor, isNavDirection, type SpatialItem } from './lib/spatial-nav'
 import { playSound, useAudioSettings } from './lib/sound-engine'
 import { useTaskbarSettings } from './lib/taskbar-settings'
 import { getWorkspaceBackgroundStyle } from './theme/display-settings'
@@ -92,9 +93,11 @@ function App() {
     desktopNodes,
     positions: fsIconPositions,
     selectedNodeId,
+    selectedNodeIds,
     selectNode: selectFsNode,
+    selectByRect: selectFsByRect,
     clearSelection: clearFsSelection,
-    placeNode: placeFsNode,
+    placeNodes: placeFsNodes,
   } = useDesktopFsIcons({
     occupied: Object.values(positions),
     workspaceWidth: workspaceSize.width,
@@ -134,9 +137,10 @@ function App() {
   } | null>(null)
   const fsDragRef = useRef<{
     nodeId: string
+    nodeIds: string[]
     startX: number
     startY: number
-    origin: Point
+    origins: Record<string, Point>
     moved: boolean
   } | null>(null)
 
@@ -266,25 +270,72 @@ function App() {
         !startOpen &&
         !contextMenu &&
         !volumeOpen &&
-        focusedDesktopTarget &&
-        !event.ctrlKey &&
         !event.altKey &&
         !event.metaKey
       ) {
-        if (event.key === ' ') {
+        if (isNavDirection(event.key)) {
           event.preventDefault()
-          if (focusedDesktopTarget.kind === 'app') {
-            clearFsSelection()
-            selectSingle(focusedDesktopTarget.id, false)
-          } else {
-            clearSelection()
-            selectFsNode(focusedDesktopTarget.id, false)
+          type DesktopTarget = { kind: 'app'; id: AppId } | { kind: 'fs'; id: string }
+          const items: SpatialItem<DesktopTarget>[] = [
+            ...DESKTOP_APPS.map((app) => {
+              const p = positions[app.id] ?? { x: 10, y: 10 }
+              return {
+                id: { kind: 'app', id: app.id } as DesktopTarget,
+                cx: p.x + DESKTOP_ICON_WIDTH / 2,
+                cy: p.y + DESKTOP_ICON_HEIGHT / 2,
+              }
+            }),
+            ...desktopNodes.map((node) => {
+              const p = fsIconPositions[node.id] ?? { x: 10, y: 10 }
+              return {
+                id: { kind: 'fs', id: node.id } as DesktopTarget,
+                cx: p.x + DESKTOP_ICON_WIDTH / 2,
+                cy: p.y + DESKTOP_ICON_HEIGHT / 2,
+              }
+            }),
+          ]
+          const next = findSpatialNeighbor(
+            items,
+            focusedDesktopTarget,
+            event.key,
+            (a, b) => a.kind === b.kind && a.id === b.id,
+          )
+          if (next) {
+            setFocusedDesktopTarget(next)
+            if (!event.ctrlKey) {
+              if (next.kind === 'app') {
+                clearFsSelection()
+                selectSingle(next.id, false)
+              } else {
+                clearSelection()
+                selectFsNode(next.id, false)
+              }
+            }
           }
           return
         }
-        if (event.key === 'Enter') {
+
+        if (focusedDesktopTarget && event.key === ' ') {
           event.preventDefault()
+          const additive = event.ctrlKey
           if (focusedDesktopTarget.kind === 'app') {
+            if (!additive) clearFsSelection()
+            selectSingle(focusedDesktopTarget.id, additive)
+          } else {
+            if (!additive) clearSelection()
+            selectFsNode(focusedDesktopTarget.id, additive)
+          }
+          return
+        }
+
+        if (focusedDesktopTarget && !event.ctrlKey && event.key === 'Enter') {
+          event.preventDefault()
+          const openedApps = Array.from(selectedIds)
+          const openedFs = Array.from(selectedNodeIds)
+          if (openedApps.length > 0 || openedFs.length > 0) {
+            for (const id of openedApps) handleOpenApp(id)
+            for (const id of openedFs) handleOpenFsNode(id)
+          } else if (focusedDesktopTarget.kind === 'app') {
             handleOpenApp(focusedDesktopTarget.id)
           } else {
             handleOpenFsNode(focusedDesktopTarget.id)
@@ -293,13 +344,22 @@ function App() {
         }
       }
 
-      if (selectedNodeId && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (
+        activeWindowId === null &&
+        selectedNodeIds.size > 0 &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey
+      ) {
         if (event.key === 'Delete') {
-          moveToTrash(selectedNodeId)
+          for (const id of selectedNodeIds) {
+            moveToTrash(id)
+          }
+          playSound('chimes')
           clearFsSelection()
           return
         }
-        if (event.key === 'F2') {
+        if (event.key === 'F2' && selectedNodeIds.size === 1 && selectedNodeId) {
           const node = readNode(selectedNodeId)
           const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')
           if (next) renameNode(selectedNodeId, next)
@@ -383,15 +443,20 @@ function App() {
     clearFsSelection,
     clearSelection,
     contextMenu,
+    desktopNodes,
     focusedDesktopTarget,
+    fsIconPositions,
     handleOpenApp,
     handleOpenFsNode,
     moveToTrash,
+    positions,
     readNode,
     renameNode,
     selectFsNode,
     selectSingle,
+    selectedIds,
     selectedNodeId,
+    selectedNodeIds,
     startOpen,
     t,
     volumeOpen,
@@ -469,8 +534,9 @@ function App() {
       const nextRect: Rect = { x, y, width, height }
       setMarquee(nextRect)
       selectByRect(nextRect)
+      selectFsByRect(nextRect)
     },
-    [selectByRect],
+    [selectByRect, selectFsByRect],
   )
 
   const handleWorkspacePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
@@ -502,20 +568,36 @@ function App() {
       setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
-      clearSelection()
       setFocusedDesktopTarget({ kind: 'fs', id: nodeId })
-      selectFsNode(nodeId, event.ctrlKey || event.metaKey)
-      const origin = fsIconPositions[nodeId] ?? { x: 10, y: 10 }
+
+      const additive = event.ctrlKey || event.metaKey
+      if (additive) {
+        selectFsNode(nodeId, true)
+        return
+      }
+
+      const alreadySelected = selectedNodeIds.has(nodeId)
+      if (!alreadySelected) {
+        clearSelection()
+        selectFsNode(nodeId, false)
+      }
+
+      const dragIds = alreadySelected ? Array.from(selectedNodeIds) : [nodeId]
+      const origins: Record<string, Point> = {}
+      for (const id of dragIds) {
+        origins[id] = fsIconPositions[id] ?? { x: 10, y: 10 }
+      }
       fsDragRef.current = {
         nodeId,
+        nodeIds: dragIds,
         startX: event.clientX,
         startY: event.clientY,
-        origin,
+        origins,
         moved: false,
       }
       event.currentTarget.setPointerCapture(event.pointerId)
     },
-    [blurWindows, clearSelection, closeStartMenu, fsIconPositions, selectFsNode],
+    [blurWindows, clearSelection, closeStartMenu, fsIconPositions, selectFsNode, selectedNodeIds],
   )
 
   const findFsDropTarget = useCallback(
@@ -559,17 +641,23 @@ function App() {
       if (!drag.moved && Math.hypot(dx, dy) < 4) return
       drag.moved = true
       const board = workspaceRef.current?.getBoundingClientRect()
-      const node = desktopNodes.find((item) => item.id === drag.nodeId)
-      if (board && node) {
-        setDragGhosts([
-          {
-            key: drag.nodeId,
-            iconSrc: iconSrcForFsNode(node),
-            name: node.name,
-            x: board.left + drag.origin.x + dx,
-            y: board.top + drag.origin.y + dy,
-          },
-        ])
+      if (board) {
+        setDragGhosts(
+          drag.nodeIds.flatMap((id) => {
+            const node = desktopNodes.find((item) => item.id === id)
+            const origin = drag.origins[id]
+            if (!node || !origin) return []
+            return [
+              {
+                key: id,
+                iconSrc: iconSrcForFsNode(node),
+                name: node.name,
+                x: board.left + origin.x + dx,
+                y: board.top + origin.y + dy,
+              },
+            ]
+          }),
+        )
       }
       const nextHover = findFsDropTarget(event.clientX, event.clientY, drag.nodeId)
       setDropHover((prev) => (prev === nextHover ? prev : nextHover))
@@ -600,9 +688,19 @@ function App() {
       setDropHover(null)
       clearFsDropHighlight()
       setDragGhosts([])
-      if (!drag?.moved) return
+      if (!drag?.moved) {
+        if (drag && !(event.ctrlKey || event.metaKey)) {
+          clearSelection()
+          selectFsNode(drag.nodeId, false)
+        }
+        return
+      }
       if (hover === 'recycle') {
-        moveToTrash(drag.nodeId)
+        for (const id of drag.nodeIds) {
+          moveToTrash(id)
+        }
+        playSound('chimes')
+        clearFsSelection()
         return
       }
       if (hover === 'self') {
@@ -612,28 +710,50 @@ function App() {
       }
       if (hover?.startsWith('folder:')) {
         const parentId = hover.slice('folder:'.length)
-        const node = readNode(drag.nodeId)
-        if (node && (node.id === parentId || node.parentId === parentId)) {
-          setMoveErrorName(node.name)
+        let movedAny = false
+        for (const id of drag.nodeIds) {
+          const node = readNode(id)
+          if (!node) continue
+          if (node.id === parentId || node.parentId === parentId) {
+            if (drag.nodeIds.length === 1) {
+              setMoveErrorName(node.name)
+              return
+            }
+            continue
+          }
+          if (moveFsNode(id, parentId)) movedAny = true
+        }
+        if (movedAny) {
+          clearFsSelection()
           return
         }
-        if (moveFsNode(drag.nodeId, parentId)) return
       }
       const { width, height } = getWorkspaceSize()
-      placeFsNode(
-        drag.nodeId,
-        clampDesktopPoint(
-          {
-            x: drag.origin.x + (event.clientX - drag.startX),
-            y: drag.origin.y + (event.clientY - drag.startY),
-          },
+      const dx = event.clientX - drag.startX
+      const dy = event.clientY - drag.startY
+      const nextPositions: Record<string, Point> = {}
+      for (const id of drag.nodeIds) {
+        const origin = drag.origins[id]
+        if (!origin) continue
+        nextPositions[id] = clampDesktopPoint(
+          { x: origin.x + dx, y: origin.y + dy },
           width,
           height,
-        ),
-        true,
-      )
+        )
+      }
+      placeFsNodes(nextPositions, true)
     },
-    [findFsDropTarget, getWorkspaceSize, moveFsNode, moveToTrash, placeFsNode, readNode],
+    [
+      clearFsSelection,
+      clearSelection,
+      findFsDropTarget,
+      getWorkspaceSize,
+      moveFsNode,
+      moveToTrash,
+      placeFsNodes,
+      readNode,
+      selectFsNode,
+    ],
   )
 
   const handleFsIconContextMenu = useCallback(
@@ -643,19 +763,20 @@ function App() {
       blurWindows()
       setVolumeOpen(false)
       closeStartMenu()
-      clearSelection()
       setFocusedDesktopTarget({ kind: 'fs', id: nodeId })
-      selectFsNode(nodeId, false)
+      if (!selectedNodeIds.has(nodeId)) {
+        clearSelection()
+        selectFsNode(nodeId, false)
+      }
       setContextMenu({ kind: 'fs', nodeId, x: event.clientX, y: event.clientY })
     },
-    [blurWindows, clearSelection, closeStartMenu, selectFsNode],
+    [blurWindows, clearSelection, closeStartMenu, selectFsNode, selectedNodeIds],
   )
 
   const handleIconPointerDown = useCallback(
     (appId: AppId, event: PointerEvent<HTMLButtonElement>) => {
       event.stopPropagation()
       blurWindows()
-      clearFsSelection()
       setContextMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
@@ -668,6 +789,7 @@ function App() {
         return
       }
 
+      clearFsSelection()
       const alreadySelected = selectedIds.has(appId)
       if (!alreadySelected) {
         selectSingle(appId, false)
@@ -825,7 +947,7 @@ function App() {
                 iconSrc={iconSrcForFsNode(node)}
                 x={pos.x}
                 y={pos.y}
-                selected={selectedNodeId === node.id}
+                selected={selectedNodeIds.has(node.id)}
                 focused={isFocused}
                 dropTarget={dropHover === `folder:${node.id}`}
                 dropKind={node.kind === 'folder' ? 'folder' : undefined}
@@ -950,7 +1072,12 @@ function App() {
         }}
         onOpenApp={(id) => handleOpenApp(id)}
         onOpenFsNode={handleOpenFsNode}
-        onFsDelete={(nodeId) => moveToTrash(nodeId)}
+        onFsDelete={(nodeId) => {
+          const targets = selectedNodeIds.has(nodeId) ? Array.from(selectedNodeIds) : [nodeId]
+          for (const id of targets) moveToTrash(id)
+          playSound('chimes')
+          clearFsSelection()
+        }}
         onFsRename={(nodeId) => {
           const node = readNode(nodeId)
           const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')

@@ -9,7 +9,17 @@ import {
   DESKTOP_ICON_HEIGHT,
   DESKTOP_ICON_WIDTH,
   type Point,
+  type Rect,
 } from './use-desktop-icons'
+
+function rectsIntersect(a: Rect, b: Rect): boolean {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  )
+}
 
 export function clampDesktopPoint(
   point: Point,
@@ -147,7 +157,7 @@ export function useDesktopFsIcons({
 
   const [positions, setPositions] = useState(loadPositions)
   const [syncedKey, setSyncedKey] = useState('')
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(() => new Set())
 
   if (desktopKey !== syncedKey) {
     const relocateOverlaps = syncedKey === ''
@@ -174,22 +184,66 @@ export function useDesktopFsIcons({
     })
   }, [])
 
-  const clearSelection = useCallback(() => setSelectedNodeId(null), [])
-
-  const selectNode = useCallback((nodeId: string, additive = false) => {
-    setSelectedNodeId((prev) => {
-      if (!additive) return nodeId
-      return prev === nodeId ? null : nodeId
+  const placeNodes = useCallback((updates: Record<string, Point>, commit: boolean) => {
+    setPositions((prev) => {
+      const next = { ...prev, ...updates }
+      if (commit) savePositions(next)
+      return next
     })
   }, [])
+
+  const clearSelection = useCallback(() => {
+    setSelectedNodeIds((prev) => (prev.size === 0 ? prev : new Set()))
+  }, [])
+
+  const selectNode = useCallback((nodeId: string, additive = false) => {
+    setSelectedNodeIds((prev) => {
+      if (!additive) return new Set([nodeId])
+      const next = new Set(prev)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
+      return next
+    })
+  }, [])
+
+  const selectByRect = useCallback(
+    (rect: Rect) => {
+      const next = new Set<string>()
+      for (const node of desktopNodes) {
+        const pos = positions[node.id]
+        if (!pos) continue
+        const iconRect: Rect = {
+          x: pos.x,
+          y: pos.y,
+          width: DESKTOP_ICON_WIDTH,
+          height: DESKTOP_ICON_HEIGHT,
+        }
+        if (rectsIntersect(rect, iconRect)) {
+          next.add(node.id)
+        }
+      }
+      setSelectedNodeIds(next)
+    },
+    [desktopNodes, positions],
+  )
+
+  const selectedNodeId = useMemo(() => {
+    if (selectedNodeIds.size === 0) return null
+    for (const id of selectedNodeIds) {
+      if (desktopNodes.some((node) => node.id === id)) return id
+    }
+    return null
+  }, [desktopNodes, selectedNodeIds])
 
   return {
     desktopNodes,
     positions,
     selectedNodeId,
+    selectedNodeIds,
     selectNode,
+    selectByRect,
     clearSelection,
     placeNode,
-    setSelectedNodeId,
+    placeNodes,
   }
 }

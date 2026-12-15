@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
 import { Win95Button } from '../../components/win95-button'
@@ -13,6 +23,7 @@ import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { pulseBusy, scheduleWithBusy } from '../../lib/busy-cursor'
 import { playSound } from '../../lib/sound-engine'
+import { findSpatialNeighbor, isNavDirection, type SpatialItem } from '../../lib/spatial-nav'
 import type { FsNode } from '../../fs/types'
 import type { AppWindowProps } from '../types'
 import {
@@ -71,7 +82,7 @@ export function ComputerApp({
   const { t } = useI18n()
   const { listChildren, nodes, readNode, moveNode, moveToTrash, renameNode } = useFs()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showStatusBar, setShowStatusBar] = useState(true)
@@ -80,24 +91,69 @@ export function ComputerApp({
   const shellRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
+  const marqueeOriginRef = useRef<{ x: number; y: number } | null>(null)
+  const [viewMarquee, setViewMarquee] = useState<{
+    x: number
+    y: number
+    width: number
+    height: number
+  } | null>(null)
   const explorerDragRef = useRef<{
     nodeId: string
+    nodeIds: string[]
     startX: number
     startY: number
     offsetX: number
     offsetY: number
+    ghostOffsets: Record<string, { x: number; y: number }>
     moved: boolean
   } | null>(null)
-  const [dragGhost, setDragGhost] = useState<{
-    iconSrc: string
-    name: string
-    x: number
-    y: number
-  } | null>(null)
+  const [dragGhosts, setDragGhosts] = useState<
+    { key: string; iconSrc: string; name: string; x: number; y: number }[]
+  >([])
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
   const [floppyErrorOpen, setFloppyErrorOpen] = useState(false)
   const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
   const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
+
+  const resolvedPositions = useMemo<Record<string, IconPoint>>(() => {
+    if (!folderId || viewMode !== 'large') return {}
+    const width = viewWidth || 280
+    const ids = fsEntries.map((entry) => entry.id)
+    const slot = iconLayout[folderId] ?? { autoArrange: false, positions: {} }
+    const idSet = new Set(ids)
+    const kept: Record<string, IconPoint> = {}
+    for (const [id, point] of Object.entries(slot.positions)) {
+      if (idSet.has(id)) kept[id] = point
+    }
+    if (slot.autoArrange) {
+      return gridPositions(orderByPosition(ids, kept), width)
+    }
+    const positions: Record<string, IconPoint> = { ...kept }
+    const used = Object.values(positions)
+    for (const id of ids) {
+      if (!positions[id]) {
+        const point = nextFreePoint(used, width)
+        positions[id] = point
+        used.push(point)
+      }
+    }
+    return positions
+  }, [folderId, fsEntries, iconLayout, viewMode, viewWidth])
+
+  const clearSelectedKeys = useCallback(() => {
+    setSelectedKeys((prev) => (prev.size === 0 ? prev : new Set()))
+  }, [])
+
+  const selectSingleKey = useCallback((key: string, additive = false) => {
+    setSelectedKeys((prev) => {
+      if (!additive) return new Set([key])
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
 
   const clearDesktopDropHover = () => {
     clearFsDropHighlight()
@@ -127,7 +183,14 @@ export function ComputerApp({
   const placeInsideFolder = (
     clientX: number,
     clientY: number,
-    drag: { nodeId: string; offsetX: number; offsetY: number },
+    drag: {
+      nodeId: string
+      nodeIds: string[]
+      startX: number
+      startY: number
+      offsetX: number
+      offsetY: number
+    },
   ): boolean => {
     if (!folderId || viewMode !== 'large') return false
     const view = viewRef.current
@@ -136,6 +199,8 @@ export function ComputerApp({
     const hit = document.elementFromPoint(clientX, clientY)
     if (!hit || !view.contains(hit)) return false
     const rect = canvas.getBoundingClientRect()
+    const dx = clientX - drag.startX
+    const dy = clientY - drag.startY
     const point: IconPoint = {
       x: Math.min(2000, Math.max(0, Math.round(clientX - drag.offsetX - rect.left))),
       y: Math.min(2000, Math.max(0, Math.round(clientY - drag.offsetY - rect.top))),
@@ -143,18 +208,30 @@ export function ComputerApp({
     const width = viewWidth || view.clientWidth
     setIconLayout((prev) => {
       const current = prev[folderId] ?? { autoArrange: false, positions: {} }
-      const positions = current.autoArrange
-        ? gridPositions(
-            reorderToCell(
-              fsEntries.map((entry) => entry.id),
-              current.positions,
-              drag.nodeId,
-              point,
-              width,
-            ),
+      let positions: Record<string, IconPoint>
+      if (current.autoArrange) {
+        positions = gridPositions(
+          reorderToCell(
+            fsEntries.map((entry) => entry.id),
+            current.positions,
+            drag.nodeId,
+            point,
             width,
-          )
-        : { ...current.positions, [drag.nodeId]: point }
+          ),
+          width,
+        )
+      } else if (drag.nodeIds.length > 1) {
+        positions = { ...current.positions }
+        for (const id of drag.nodeIds) {
+          const orig = current.positions[id] ?? resolvedPositions[id] ?? { x: 0, y: 0 }
+          positions[id] = {
+            x: Math.min(2000, Math.max(0, Math.round(orig.x + dx))),
+            y: Math.min(2000, Math.max(0, Math.round(orig.y + dy))),
+          }
+        }
+      } else {
+        positions = { ...current.positions, [drag.nodeId]: point }
+      }
       const next = { ...prev, [folderId]: { ...current, positions } }
       saveIconLayout(next)
       return next
@@ -162,12 +239,17 @@ export function ComputerApp({
     return true
   }
 
-  const finishExplorerDrag = (clientX: number, clientY: number) => {
+  const finishExplorerDrag = (clientX: number, clientY: number, additive: boolean) => {
     const drag = explorerDragRef.current
     explorerDragRef.current = null
     clearDesktopDropHover()
-    setDragGhost(null)
-    if (!drag?.moved) return
+    setDragGhosts([])
+    if (!drag?.moved) {
+      if (drag && !additive) {
+        selectSingleKey(drag.nodeId, false)
+      }
+      return
+    }
 
     const drop = readFsPointerDrop(clientX, clientY, drag.nodeId)
     const showSameFolderError = () => {
@@ -179,17 +261,26 @@ export function ComputerApp({
       return
     }
     if (drop.kind === 'recycle') {
-      moveToTrash(drag.nodeId)
-      setSelectedKey(null)
+      for (const id of drag.nodeIds) moveToTrash(id)
+      playSound('chimes')
+      clearSelectedKeys()
       return
     }
     if (drop.kind === 'folder' && drop.id !== folderId) {
-      const node = readNode(drag.nodeId)
-      if (node && (drop.id === node.id || drop.id === node.parentId)) {
-        showSameFolderError()
-        return
+      let movedAny = false
+      for (const id of drag.nodeIds) {
+        const node = readNode(id)
+        if (!node) continue
+        if (drop.id === node.id || drop.id === node.parentId) {
+          if (drag.nodeIds.length === 1) {
+            showSameFolderError()
+            return
+          }
+          continue
+        }
+        if (moveNode(id, drop.id)) movedAny = true
       }
-      if (moveNode(drag.nodeId, drop.id)) setSelectedKey(null)
+      if (movedAny) clearSelectedKeys()
       return
     }
 
@@ -204,22 +295,52 @@ export function ComputerApp({
 
     const hit = document.elementFromPoint(clientX, clientY)
     if (hit?.closest('.w95-workspace') && !hit.closest('.w95-window')) {
-      if (moveNode(drag.nodeId, FS_FOLDER_ID.DESKTOP)) setSelectedKey(null)
+      let movedAny = false
+      for (const id of drag.nodeIds) {
+        if (moveNode(id, FS_FOLDER_ID.DESKTOP)) movedAny = true
+      }
+      if (movedAny) clearSelectedKeys()
     }
   }
 
   const handleFsPointerDown = (node: FsNode, event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    setSelectedKey(node.id)
     setFocusedKey(node.id)
+    const additive = event.ctrlKey || event.metaKey
+    if (additive) {
+      selectSingleKey(node.id, true)
+      return
+    }
+    const alreadySelected = selectedKeys.has(node.id)
+    if (!alreadySelected) {
+      selectSingleKey(node.id, false)
+    }
+    const dragIds = alreadySelected
+      ? fsEntries.filter((e) => selectedKeys.has(e.id)).map((e) => e.id)
+      : [node.id]
+
     const rect = event.currentTarget.getBoundingClientRect()
+    const ghostOffsets: Record<string, { x: number; y: number }> = {}
+    const viewEl = viewRef.current
+    if (viewEl) {
+      for (const id of dragIds) {
+        const btn = viewEl.querySelector<HTMLElement>(`.w95-grid-icon[data-item-key="${CSS.escape(id)}"]`)
+        const r = btn?.getBoundingClientRect() ?? rect
+        ghostOffsets[id] = { x: r.left - event.clientX, y: r.top - event.clientY }
+      }
+    } else {
+      ghostOffsets[node.id] = { x: rect.left - event.clientX, y: rect.top - event.clientY }
+    }
+
     explorerDragRef.current = {
       nodeId: node.id,
+      nodeIds: dragIds,
       startX: event.clientX,
       startY: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
+      ghostOffsets,
       moved: false,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -232,12 +353,22 @@ export function ComputerApp({
     const dy = event.clientY - drag.startY
     if (!drag.moved && Math.hypot(dx, dy) < 4) return
     drag.moved = true
-    setDragGhost({
-      iconSrc: iconSrcForFsNode(node),
-      name: node.name,
-      x: event.clientX - drag.offsetX,
-      y: event.clientY - drag.offsetY,
-    })
+    setDragGhosts(
+      drag.nodeIds.flatMap((id) => {
+        const entry = fsEntries.find((item) => item.id === id)
+        if (!entry) return []
+        const off = drag.ghostOffsets[id] ?? { x: -drag.offsetX, y: -drag.offsetY }
+        return [
+          {
+            key: id,
+            iconSrc: iconSrcForFsNode(entry),
+            name: entry.name,
+            x: event.clientX + off.x,
+            y: event.clientY + off.y,
+          },
+        ]
+      }),
+    )
     paintDesktopDropHover(event.clientX, event.clientY, drag.nodeId)
     if (folderId) {
       const drop = readFsPointerDrop(event.clientX, event.clientY, drag.nodeId)
@@ -253,7 +384,60 @@ export function ComputerApp({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    finishExplorerDrag(event.clientX, event.clientY)
+    finishExplorerDrag(event.clientX, event.clientY, event.ctrlKey || event.metaKey)
+  }
+
+  const handleViewPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('.w95-grid-icon')) return
+    shellRef.current?.focus()
+    clearSelectedKeys()
+    const el = event.currentTarget
+    const rect = el.getBoundingClientRect()
+    marqueeOriginRef.current = {
+      x: event.clientX - rect.left + el.scrollLeft,
+      y: event.clientY - rect.top + el.scrollTop,
+    }
+    el.setPointerCapture(event.pointerId)
+  }
+
+  const handleViewPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const origin = marqueeOriginRef.current
+    if (!origin) return
+    const el = event.currentTarget
+    const rect = el.getBoundingClientRect()
+    const curX = Math.max(0, Math.min(el.scrollWidth, event.clientX - rect.left + el.scrollLeft))
+    const curY = Math.max(0, Math.min(el.scrollHeight, event.clientY - rect.top + el.scrollTop))
+    const x = Math.min(origin.x, curX)
+    const y = Math.min(origin.y, curY)
+    const width = Math.abs(curX - origin.x)
+    const height = Math.abs(curY - origin.y)
+    if (width < 3 && height < 3) return
+
+    setViewMarquee({ x, y, width, height })
+
+    const next = new Set<string>()
+    const buttons = el.querySelectorAll<HTMLElement>('.w95-grid-icon[data-item-key]')
+    for (const btn of buttons) {
+      const key = btn.dataset.itemKey
+      if (!key) continue
+      const br = btn.getBoundingClientRect()
+      const bx = br.left - rect.left + el.scrollLeft
+      const by = br.top - rect.top + el.scrollTop
+      if (bx < x + width && bx + br.width > x && by < y + height && by + br.height > y) {
+        next.add(key)
+      }
+    }
+    setSelectedKeys(next)
+  }
+
+  const handleViewPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    marqueeOriginRef.current = null
+    setViewMarquee(null)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
   }
 
   useEffect(() => {
@@ -281,31 +465,6 @@ export function ComputerApp({
     observer.observe(el)
     return () => observer.disconnect()
   }, [folderId, viewMode])
-
-  const resolvedPositions = useMemo<Record<string, IconPoint>>(() => {
-    if (!folderId || viewMode !== 'large') return {}
-    const width = viewWidth || 280
-    const ids = fsEntries.map((entry) => entry.id)
-    const slot = iconLayout[folderId] ?? { autoArrange: false, positions: {} }
-    const idSet = new Set(ids)
-    const kept: Record<string, IconPoint> = {}
-    for (const [id, point] of Object.entries(slot.positions)) {
-      if (idSet.has(id)) kept[id] = point
-    }
-    if (slot.autoArrange) {
-      return gridPositions(orderByPosition(ids, kept), width)
-    }
-    const positions: Record<string, IconPoint> = { ...kept }
-    const used = Object.values(positions)
-    for (const id of ids) {
-      if (!positions[id]) {
-        const point = nextFreePoint(used, width)
-        positions[id] = point
-        used.push(point)
-      }
-    }
-    return positions
-  }, [folderId, fsEntries, iconLayout, viewMode, viewWidth])
 
   useEffect(() => {
     if (!folderId || viewMode !== 'large' || viewWidth <= 0) return
@@ -367,12 +526,12 @@ export function ComputerApp({
     const folder = readNode(folderId)
     if (!folder?.parentId) {
       setFolderId(null)
-      setSelectedKey(null)
+      clearSelectedKeys()
       return
     }
     setFolderId(folder.parentId)
-    setSelectedKey(null)
-  }, [folderId, readNode])
+    clearSelectedKeys()
+  }, [clearSelectedKeys, folderId, readNode])
 
   const openRootItem = useCallback(
     (item: ComputerRootItem) => {
@@ -387,13 +546,13 @@ export function ComputerApp({
         const targetFolder = item.folderId
         scheduleWithBusy('wait', 280, () => {
           setFolderId(targetFolder)
-          setSelectedKey(null)
+          clearSelectedKeys()
         })
         return
       }
       if (item.targetAppId) openApp(item.targetAppId)
     },
-    [openApp, setFloppyErrorOpen],
+    [clearSelectedKeys, openApp, setFloppyErrorOpen],
   )
 
   const openFsEntry = useCallback(
@@ -401,32 +560,135 @@ export function ComputerApp({
       if (node.kind === 'folder') {
         pulseBusy('appstarting', 150)
         setFolderId(node.id)
-        setSelectedKey(node.id)
+        clearSelectedKeys()
         return
       }
       openFsNode(node.id)
     },
-    [openFsNode],
+    [clearSelectedKeys, openFsNode],
   )
 
-  const selectedRoot =
-    folderId === null ? (ROOT_ITEMS.find((item) => item.id === selectedKey) ?? null) : null
-  const selectedFs = folderId
-    ? (fsEntries.find((node) => node.id === selectedKey) ?? null)
-    : null
+  const selectedRoots = useMemo(
+    () => (folderId === null ? ROOT_ITEMS.filter((item) => selectedKeys.has(item.id)) : []),
+    [folderId, selectedKeys],
+  )
+  const selectedFsEntries = useMemo(
+    () => (folderId ? fsEntries.filter((node) => selectedKeys.has(node.id)) : []),
+    [folderId, fsEntries, selectedKeys],
+  )
+  const selectedRoot = selectedRoots[0] ?? null
+  const selectedFs = selectedFsEntries[0] ?? null
 
   const deleteSelected = useCallback(() => {
-    if (!selectedFs) return
-    moveToTrash(selectedFs.id)
-    setSelectedKey(null)
-  }, [moveToTrash, selectedFs])
+    if (selectedFsEntries.length === 0) return
+    for (const entry of selectedFsEntries) {
+      moveToTrash(entry.id)
+    }
+    playSound('chimes')
+    clearSelectedKeys()
+  }, [clearSelectedKeys, moveToTrash, selectedFsEntries])
 
   const renameSelected = useCallback(() => {
-    if (!selectedFs) return
+    if (selectedFsEntries.length !== 1 || !selectedFs) return
     const next = window.prompt(t('explorer.renamePrompt'), selectedFs.name)
     if (!next) return
     renameNode(selectedFs.id, next)
-  }, [renameNode, selectedFs, t])
+  }, [renameNode, selectedFs, selectedFsEntries.length, t])
+
+  const selectAllItems = useCallback(() => {
+    if (folderId) {
+      setSelectedKeys(new Set(fsEntries.map((entry) => entry.id)))
+    } else {
+      setSelectedKeys(new Set(ROOT_ITEMS.map((item) => item.id)))
+    }
+  }, [folderId, fsEntries])
+
+  const handleShellKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault()
+        selectAllItems()
+        return
+      }
+      if (!event.altKey && !event.metaKey && isNavDirection(event.key)) {
+        const el = viewRef.current
+        if (!el) return
+        event.preventDefault()
+        const viewRect = el.getBoundingClientRect()
+        const buttons = Array.from(el.querySelectorAll<HTMLElement>('.w95-grid-icon[data-item-key]'))
+        const items: SpatialItem<string>[] = []
+        for (const btn of buttons) {
+          const key = btn.dataset.itemKey
+          if (!key) continue
+          const br = btn.getBoundingClientRect()
+          items.push({
+            id: key,
+            cx: br.left - viewRect.left + el.scrollLeft + br.width / 2,
+            cy: br.top - viewRect.top + el.scrollTop + br.height / 2,
+          })
+        }
+        const nextKey = findSpatialNeighbor(items, focusedKey, event.key)
+        if (nextKey) {
+          setFocusedKey(nextKey)
+          if (!event.ctrlKey) {
+            selectSingleKey(nextKey, false)
+          }
+          const targetBtn = el.querySelector<HTMLElement>(
+            `.w95-grid-icon[data-item-key="${CSS.escape(nextKey)}"]`,
+          )
+          targetBtn?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+        return
+      }
+      if (!event.altKey && !event.metaKey && event.key === ' ' && focusedKey) {
+        event.preventDefault()
+        selectSingleKey(focusedKey, event.ctrlKey)
+        return
+      }
+      if (event.ctrlKey || event.altKey || event.metaKey) return
+      if (event.key === 'Delete' && selectedFsEntries.length > 0) {
+        event.preventDefault()
+        deleteSelected()
+        return
+      }
+      if (event.key === 'F2' && selectedFsEntries.length === 1) {
+        event.preventDefault()
+        renameSelected()
+        return
+      }
+      if (event.key === 'Enter') {
+        if (folderId && selectedFsEntries.length > 0) {
+          event.preventDefault()
+          for (const entry of selectedFsEntries) openFsEntry(entry)
+        } else if (!folderId && selectedRoots.length > 0) {
+          event.preventDefault()
+          for (const item of selectedRoots) openRootItem(item)
+        } else if (focusedKey) {
+          event.preventDefault()
+          if (folderId) {
+            const entry = fsEntries.find((n) => n.id === focusedKey)
+            if (entry) openFsEntry(entry)
+          } else {
+            const item = ROOT_ITEMS.find((r) => r.id === focusedKey)
+            if (item) openRootItem(item)
+          }
+        }
+      }
+    },
+    [
+      deleteSelected,
+      focusedKey,
+      folderId,
+      fsEntries,
+      openFsEntry,
+      openRootItem,
+      renameSelected,
+      selectAllItems,
+      selectSingleKey,
+      selectedFsEntries,
+      selectedRoots,
+    ],
+  )
 
   const menus = useMemo<MenubarMenu[]>(
     () => [
@@ -436,9 +698,7 @@ export function ComputerApp({
         items: [
           {
             label: t('menu.open'),
-            disabled: folderId
-              ? !selectedFs
-              : !selectedRoot,
+            disabled: folderId ? selectedFsEntries.length === 0 : selectedRoots.length === 0,
             onSelect: () => {
               if (folderId && selectedFs) openFsEntry(selectedFs)
               else if (selectedRoot) openRootItem(selectedRoot)
@@ -459,23 +719,20 @@ export function ComputerApp({
           {
             label: t('ctx.delete'),
             shortcut: 'Del',
-            disabled: !selectedFs,
+            disabled: selectedFsEntries.length === 0,
             onSelect: deleteSelected,
           },
           {
             label: t('ctx.rename'),
             shortcut: 'F2',
-            disabled: !selectedFs,
+            disabled: selectedFsEntries.length !== 1,
             onSelect: renameSelected,
           },
           { type: 'divider' },
           {
             label: t('menu.selectAll'),
             shortcut: 'Ctrl+A',
-            onSelect: () => {
-              if (folderId && fsEntries[0]) setSelectedKey(fsEntries[0].id)
-              else if (ROOT_ITEMS[0]) setSelectedKey(ROOT_ITEMS[0].id)
-            },
+            onSelect: selectAllItems,
           },
         ],
       },
@@ -530,7 +787,7 @@ export function ComputerApp({
           {
             label: t('menu.refresh'),
             shortcut: 'F5',
-            onSelect: () => setSelectedKey(null),
+            onSelect: clearSelectedKeys,
           },
         ],
       },
@@ -547,9 +804,9 @@ export function ComputerApp({
     [
       arrangeByName,
       autoArrange,
+      clearSelectedKeys,
       close,
       folderId,
-      fsEntries,
       lineUpIcons,
       openApp,
       deleteSelected,
@@ -557,8 +814,11 @@ export function ComputerApp({
       openFsEntry,
       openRootItem,
       renameSelected,
+      selectAllItems,
       selectedFs,
+      selectedFsEntries.length,
       selectedRoot,
+      selectedRoots.length,
       showStatusBar,
       t,
       toggleAutoArrange,
@@ -572,10 +832,12 @@ export function ComputerApp({
         <button
           key={item.id}
           type="button"
-          className={`w95-grid-icon${selectedKey === item.id ? ' w95-grid-icon--selected' : ''}${focusedKey === item.id ? ' w95-grid-icon--focused' : ''}`}
+          data-item-key={item.id}
+          className={`w95-grid-icon${selectedKeys.has(item.id) ? ' w95-grid-icon--selected' : ''}${focusedKey === item.id ? ' w95-grid-icon--focused' : ''}`}
           onMouseDown={(e) => {
             e.stopPropagation()
-            setSelectedKey(item.id)
+            shellRef.current?.focus()
+            selectSingleKey(item.id, e.ctrlKey || e.metaKey)
             setFocusedKey(item.id)
           }}
           onDoubleClick={() => openRootItem(item)}
@@ -596,16 +858,15 @@ export function ComputerApp({
     <button
       key={node.id}
       type="button"
-      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKey === node.id ? ' w95-grid-icon--selected' : ''}${focusedKey === node.id ? ' w95-grid-icon--focused' : ''}`}
+      data-item-key={node.id}
+      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKeys.has(node.id) ? ' w95-grid-icon--selected' : ''}${focusedKey === node.id ? ' w95-grid-icon--focused' : ''}`}
       style={style}
       data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
       data-fs-id={node.kind === 'folder' ? node.id : undefined}
-      onMouseDown={(e) => {
-        e.stopPropagation()
-        setSelectedKey(node.id)
-        setFocusedKey(node.id)
+      onPointerDown={(e) => {
+        shellRef.current?.focus()
+        handleFsPointerDown(node, e)
       }}
-      onPointerDown={(e) => handleFsPointerDown(node, e)}
       onPointerMove={(e) => handleFsPointerMove(node, e)}
       onPointerUp={(e) => handleFsPointerUp(node, e)}
       onPointerCancel={(e) => handleFsPointerUp(node, e)}
@@ -637,13 +898,22 @@ export function ComputerApp({
   }
 
   return (
-    <div ref={shellRef} className="w95-shell-app">
+    <div
+      ref={shellRef}
+      className="w95-shell-app"
+      tabIndex={-1}
+      style={{ outline: 'none' }}
+      onKeyDown={handleShellKeyDown}
+    >
       <Win95Menubar menus={menus} />
 
       <div
         ref={viewRef}
         className={`w95-explorer-view w95-bevel-in${viewMode === 'details' ? ' w95-explorer-view--details' : ''}`}
-        onMouseDown={() => setSelectedKey(null)}
+        onPointerDown={handleViewPointerDown}
+        onPointerMove={handleViewPointerMove}
+        onPointerUp={handleViewPointerUp}
+        onPointerCancel={handleViewPointerUp}
         role="presentation"
       >
         {folderId === null
@@ -653,6 +923,18 @@ export function ComputerApp({
           : viewMode === 'large'
             ? renderFsLarge()
             : renderFsLarge()}
+        {viewMarquee ? (
+          <div
+            className="w95-explorer-marquee"
+            style={{
+              left: viewMarquee.x,
+              top: viewMarquee.y,
+              width: viewMarquee.width,
+              height: viewMarquee.height,
+            }}
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
 
       {showStatusBar ? (
@@ -662,12 +944,20 @@ export function ComputerApp({
           </div>
         </div>
       ) : null}
-      {dragGhost
+      {dragGhosts.length > 0
         ? createPortal(
-            <div className="w95-drag-ghost" style={{ left: dragGhost.x, top: dragGhost.y }}>
-              <img src={dragGhost.iconSrc} alt="" draggable={false} />
-              <span>{dragGhost.name}</span>
-            </div>,
+            <>
+              {dragGhosts.map((ghost) => (
+                <div
+                  key={ghost.key}
+                  className="w95-drag-ghost"
+                  style={{ left: ghost.x, top: ghost.y }}
+                >
+                  <img src={ghost.iconSrc} alt="" draggable={false} />
+                  <span>{ghost.name}</span>
+                </div>
+              ))}
+            </>,
             document.body,
           )
         : null}
