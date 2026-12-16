@@ -251,36 +251,55 @@ export function useWindowManager() {
   }, [])
 
   const moveWindow = useCallback((windowId: string, x: number, y: number) => {
-    setWindows((prev) =>
-      prev.map((w) =>
+    setWindows((prev) => {
+      const target = prev.find((w) => w.windowId === windowId)
+      if (!target || (target.x === x && target.y === y && !target.maximized)) return prev
+      return prev.map((w) =>
         w.windowId === windowId ? { ...w, x, y, maximized: false } : w,
-      ),
-    )
+      )
+    })
   }, [])
 
   const resizeWindow = useCallback((windowId: string, width: number, height: number) => {
-    setWindows((prev) =>
-      prev.map((w) =>
+    setWindows((prev) => {
+      const target = prev.find((w) => w.windowId === windowId)
+      if (!target || (target.width === width && target.height === height && !target.maximized)) {
+        return prev
+      }
+      return prev.map((w) =>
         w.windowId === windowId ? { ...w, width, height, maximized: false } : w,
-      ),
-    )
+      )
+    })
   }, [])
 
   const setWindowRect = useCallback(
     (windowId: string, x: number, y: number, width: number, height: number) => {
-      setWindows((prev) =>
-        prev.map((w) =>
+      setWindows((prev) => {
+        const target = prev.find((w) => w.windowId === windowId)
+        if (
+          !target ||
+          (target.x === x &&
+            target.y === y &&
+            target.width === width &&
+            target.height === height &&
+            !target.maximized)
+        ) {
+          return prev
+        }
+        return prev.map((w) =>
           w.windowId === windowId ? { ...w, x, y, width, height, maximized: false } : w,
-        ),
-      )
+        )
+      })
     },
     [],
   )
 
   const setWindowTitle = useCallback((windowId: string, title: string) => {
-    setWindows((prev) =>
-      prev.map((w) => (w.windowId === windowId ? { ...w, customTitle: title } : w)),
-    )
+    setWindows((prev) => {
+      const target = prev.find((w) => w.windowId === windowId)
+      if (!target || target.customTitle === title) return prev
+      return prev.map((w) => (w.windowId === windowId ? { ...w, customTitle: title } : w))
+    })
   }, [])
 
   const activeWindowId = useMemo(() => {

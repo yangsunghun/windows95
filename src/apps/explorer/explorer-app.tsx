@@ -12,9 +12,18 @@ import {
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
 import { Win95IconLabel } from '../../components/win95-icon-label'
-import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
-import { Win95Select } from '../../components/win95-select'
+import { type MenubarMenu } from '../../components/win95-menubar'
+import {
+  Win95DropdownArrow,
+  Win95RebarMenubarRow,
+  Win95RebarSeparator,
+  Win95RebarSplitButton,
+  Win95RebarToolbarRow,
+  Win95RebarToolButton,
+  type RebarMenuItem,
+} from '../../components/win95-rebar'
 import { FS_FOLDER_ID } from '../../fs'
+import { formatPathLabel } from '../../fs/fs-path'
 import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
 import {
   clearFsClipboard,
@@ -37,6 +46,8 @@ type VirtualNodeId = 'desktop' | 'computer' | 'floppy' | 'control-panel' | 'prin
 type TreeNodeId = VirtualNodeId | string
 
 type TreeRow = {
+  /** Globally unique React key (since C:\Desktop subfolders appear under both Desktop root and C:\Desktop) */
+  rowKey: string
   id: TreeNodeId
   label: string
   iconSrc: string
@@ -73,15 +84,51 @@ type ContextMenuState = {
   targetNodeId: string | null
 }
 
-function ExplorerToolIcon({ src }: { src: string }) {
+type ExplorerToolbarIconName =
+  | 'back'
+  | 'forward'
+  | 'up'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'undo'
+  | 'delete'
+  | 'properties'
+  | 'views'
+
+const EXPLORER_TOOL_INDEX: Record<ExplorerToolbarIconName, number> = {
+  back: 0,
+  forward: 1,
+  up: 2,
+  cut: 3,
+  copy: 4,
+  paste: 5,
+  undo: 6,
+  delete: 7,
+  properties: 8,
+  views: 9,
+}
+
+function ExplorerToolSprite({ name }: { name: ExplorerToolbarIconName }) {
+  const idx = EXPLORER_TOOL_INDEX[name]
   return (
     <span
-      className="w95-exp-toolbtn__icon"
-      style={{ '--w95-tool-mask': `url("${src}")` } as CSSProperties}
+      className="w95-exp-toolbtn__sprite"
+      style={{ backgroundPosition: `${-idx * 22}px 0px` }}
       aria-hidden="true"
-    >
-      <img src={src} alt="" width={16} height={16} draggable={false} />
-    </span>
+    />
+  )
+}
+
+/** Authentic Win95 SysTreeView32 9x9 pixel-exact +/- button */
+function TreeToggleGlyph({ expanded }: { expanded: boolean }) {
+  return (
+    <svg width="9" height="9" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="0" y="0" width="9" height="9" fill="#808080" />
+      <rect x="1" y="1" width="7" height="7" fill="#ffffff" />
+      <rect x="2" y="4" width="5" height="1" fill="#000000" />
+      {!expanded ? <rect x="4" y="2" width="1" height="5" fill="#000000" /> : null}
+    </svg>
   )
 }
 
@@ -141,14 +188,21 @@ export function ExplorerApp({
   const [selectedTreeId, setSelectedTreeId] = useState<TreeNodeId>(
     () => launchParams?.folderId ?? FS_FOLDER_ID.C_DRIVE,
   )
-  const [expandedIds, setExpandedIds] = useState<Set<TreeNodeId>>(
-    () => new Set<TreeNodeId>(['desktop', 'computer', FS_FOLDER_ID.C_DRIVE]),
+  const [navHistory, setNavHistory] = useState<{ stack: TreeNodeId[]; index: number }>(() => ({
+    stack: [launchParams?.folderId ?? FS_FOLDER_ID.C_DRIVE],
+    index: 0,
+  }))
+  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
+    () => new Set<string>(['root:desktop', 'root:computer', `branch:${FS_FOLDER_ID.C_DRIVE}`]),
   )
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
   const [showToolbar, setShowToolbar] = useState(true)
+  const [showAddressBar, setShowAddressBar] = useState(true)
+  const [showAllFolders, setShowAllFolders] = useState(true)
   const [showStatusBar, setShowStatusBar] = useState(true)
+  const [addressMenuOpen, setAddressMenuOpen] = useState(false)
   const [treeWidth, setTreeWidth] = useState(196)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
@@ -207,10 +261,16 @@ export function ExplorerApp({
   }, [getTreeLabel, selectedTreeId, setTitle, t])
 
   useEffect(() => {
-    if (!contextMenu) return
-    const onPointerDown = () => setContextMenu(null)
+    if (!contextMenu && !addressMenuOpen) return
+    const onPointerDown = () => {
+      setContextMenu(null)
+      setAddressMenuOpen(false)
+    }
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setContextMenu(null)
+      if (e.key === 'Escape') {
+        setContextMenu(null)
+        setAddressMenuOpen(false)
+      }
     }
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
@@ -218,7 +278,7 @@ export function ExplorerApp({
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [contextMenu])
+  }, [addressMenuOpen, contextMenu])
 
   const getChildFolders = useCallback(
     (folderId: string): FsNode[] =>
@@ -230,13 +290,22 @@ export function ExplorerApp({
   const treeRows = useMemo<TreeRow[]>(() => {
     const rows: TreeRow[] = []
 
-    const pushFsSubfolders = (parentId: string, depth: number, ancestorHasNext: boolean[]) => {
+    const pushFsSubfolders = (
+      parentId: string,
+      branchPrefix: string,
+      depth: number,
+      ancestorHasNext: boolean[],
+      visited: Set<string>,
+    ) => {
       const subfolders = getChildFolders(parentId)
       subfolders.forEach((folder, idx) => {
+        if (visited.has(folder.id)) return
         const isLast = idx === subfolders.length - 1
         const subChildren = getChildFolders(folder.id)
-        const expanded = expandedIds.has(folder.id)
+        const rowKey = `${branchPrefix}:${folder.id}`
+        const expanded = expandedKeys.has(rowKey)
         rows.push({
+          rowKey,
           id: folder.id,
           label: folder.name,
           iconSrc: '/icons/folder.png',
@@ -248,14 +317,17 @@ export function ExplorerApp({
           realFolderId: folder.id,
         })
         if (expanded && subChildren.length > 0) {
-          pushFsSubfolders(folder.id, depth + 1, [...ancestorHasNext, !isLast])
+          const nextVisited = new Set(visited)
+          nextVisited.add(folder.id)
+          pushFsSubfolders(folder.id, branchPrefix, depth + 1, [...ancestorHasNext, !isLast], nextVisited)
         }
       })
     }
 
     const desktopSubfolders = getChildFolders(FS_FOLDER_ID.DESKTOP)
-    const desktopExpanded = expandedIds.has('desktop')
+    const desktopExpanded = expandedKeys.has('root:desktop')
     rows.push({
+      rowKey: 'root:desktop',
       id: 'desktop',
       label: getTreeLabel('desktop'),
       iconSrc: '/icons/computer-display-small.png',
@@ -269,8 +341,9 @@ export function ExplorerApp({
 
     if (desktopExpanded) {
       const desktopTopCount = 2 + desktopSubfolders.length
-      const computerExpanded = expandedIds.has('computer')
+      const computerExpanded = expandedKeys.has('root:computer')
       rows.push({
+        rowKey: 'root:computer',
         id: 'computer',
         label: getTreeLabel('computer'),
         iconSrc: '/icons/computer-small.png',
@@ -283,9 +356,11 @@ export function ExplorerApp({
 
       if (computerExpanded) {
         const cChildren = getChildFolders(FS_FOLDER_ID.C_DRIVE)
-        const cExpanded = expandedIds.has(FS_FOLDER_ID.C_DRIVE)
+        const cRowKey = `branch:${FS_FOLDER_ID.C_DRIVE}`
+        const cExpanded = expandedKeys.has(cRowKey)
 
         rows.push({
+          rowKey: 'root:floppy',
           id: 'floppy',
           label: getTreeLabel('floppy'),
           iconSrc: '/icons/diskette.png',
@@ -297,6 +372,7 @@ export function ExplorerApp({
         })
 
         rows.push({
+          rowKey: cRowKey,
           id: FS_FOLDER_ID.C_DRIVE,
           label: getTreeLabel(FS_FOLDER_ID.C_DRIVE),
           iconSrc: '/icons/disk.png',
@@ -309,10 +385,17 @@ export function ExplorerApp({
         })
 
         if (cExpanded && cChildren.length > 0) {
-          pushFsSubfolders(FS_FOLDER_ID.C_DRIVE, 3, [false, true, true])
+          pushFsSubfolders(
+            FS_FOLDER_ID.C_DRIVE,
+            'c',
+            3,
+            [false, true, true],
+            new Set([FS_FOLDER_ID.C_DRIVE]),
+          )
         }
 
         rows.push({
+          rowKey: 'root:control-panel',
           id: 'control-panel',
           label: getTreeLabel('control-panel'),
           iconSrc: '/icons/control-panel.png',
@@ -324,6 +407,7 @@ export function ExplorerApp({
         })
 
         rows.push({
+          rowKey: 'root:printers',
           id: 'printers',
           label: getTreeLabel('printers'),
           iconSrc: '/icons/folder-printers-small.png',
@@ -337,6 +421,7 @@ export function ExplorerApp({
 
       const trashIsLast = desktopSubfolders.length === 0
       rows.push({
+        rowKey: 'root:trash',
         id: FS_FOLDER_ID.TRASH,
         label: getTreeLabel(FS_FOLDER_ID.TRASH),
         iconSrc: '/icons/recycle-bin-small.png',
@@ -351,8 +436,10 @@ export function ExplorerApp({
       desktopSubfolders.forEach((folder, idx) => {
         const isLast = idx + 2 === desktopTopCount - 1
         const subChildren = getChildFolders(folder.id)
-        const expanded = expandedIds.has(folder.id)
+        const rowKey = `desk:${folder.id}`
+        const expanded = expandedKeys.has(rowKey)
         rows.push({
+          rowKey,
           id: folder.id,
           label: folder.name,
           iconSrc: '/icons/folder.png',
@@ -364,13 +451,13 @@ export function ExplorerApp({
           realFolderId: folder.id,
         })
         if (expanded && subChildren.length > 0) {
-          pushFsSubfolders(folder.id, 2, [false, !isLast])
+          pushFsSubfolders(folder.id, 'desk', 2, [false, !isLast], new Set([folder.id]))
         }
       })
     }
 
     return rows
-  }, [expandedIds, getChildFolders, getTreeLabel])
+  }, [expandedKeys, getChildFolders, getTreeLabel])
 
   const typeLabelForNode = useCallback(
     (node: FsNode): string => {
@@ -482,45 +569,146 @@ export function ExplorerApp({
     [rightEntries, selectedKeys],
   )
 
-  const navigateToTree = useCallback((targetId: TreeNodeId) => {
-    if (targetId === 'floppy') {
-      playSound('chord')
-      return
-    }
-    setSelectedTreeId(targetId)
-    setSelectedKeys(new Set())
-    setFocusedKey(null)
-    setContextMenu(null)
-    // Auto-expand ancestor path in tree
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
-      next.add('desktop')
-      if (
-        targetId === 'computer' ||
-        targetId === 'control-panel' ||
-        targetId === 'printers' ||
-        targetId === FS_FOLDER_ID.C_DRIVE
-      ) {
-        next.add('computer')
-      }
-      if (nodes[targetId]) {
-        next.add('computer')
-        next.add(FS_FOLDER_ID.C_DRIVE)
-        let cursor = nodes[targetId]?.parentId ?? null
-        while (cursor) {
-          next.add(cursor)
-          cursor = nodes[cursor]?.parentId ?? null
+  const applyTreeSelection = useCallback(
+    (targetId: TreeNodeId) => {
+      setSelectedTreeId(targetId)
+      setSelectedKeys(new Set())
+      setFocusedKey(null)
+      setContextMenu(null)
+      setAddressMenuOpen(false)
+      // Auto-expand ancestor path in tree
+      setExpandedKeys((prev) => {
+        const next = new Set(prev)
+        next.add('root:desktop')
+        if (
+          targetId === 'computer' ||
+          targetId === 'control-panel' ||
+          targetId === 'printers' ||
+          targetId === FS_FOLDER_ID.C_DRIVE
+        ) {
+          next.add('root:computer')
         }
-      }
-      return next
-    })
-  }, [nodes])
+        if (nodes[targetId]) {
+          next.add('root:computer')
+          next.add(`branch:${FS_FOLDER_ID.C_DRIVE}`)
+          let cursor = nodes[targetId]?.parentId ?? null
+          while (cursor) {
+            next.add(`c:${cursor}`)
+            cursor = nodes[cursor]?.parentId ?? null
+          }
+        }
+        return next
+      })
+    },
+    [nodes],
+  )
 
-  const toggleExpand = useCallback((id: TreeNodeId) => {
-    setExpandedIds((prev) => {
+  const navigateToTree = useCallback(
+    (targetId: TreeNodeId) => {
+      if (targetId === 'floppy') {
+        playSound('chord')
+        return
+      }
+      applyTreeSelection(targetId)
+      setNavHistory((prev) => {
+        if (prev.stack[prev.index] === targetId) return prev
+        const nextStack = [...prev.stack.slice(0, prev.index + 1), targetId]
+        return { stack: nextStack, index: nextStack.length - 1 }
+      })
+    },
+    [applyTreeSelection],
+  )
+
+  const canGoBack = navHistory.index > 0
+  const canGoForward = navHistory.index < navHistory.stack.length - 1
+
+  const jumpToHistoryIndex = useCallback(
+    (nextIdx: number) => {
+      const target = navHistory.stack[nextIdx]
+      if (!target) return
+      setNavHistory((prev) => ({ ...prev, index: nextIdx }))
+      applyTreeSelection(target)
+    },
+    [applyTreeSelection, navHistory.stack],
+  )
+
+  const goBack = useCallback(() => {
+    if (!canGoBack) return
+    jumpToHistoryIndex(navHistory.index - 1)
+  }, [canGoBack, jumpToHistoryIndex, navHistory.index])
+
+  const goForward = useCallback(() => {
+    if (!canGoForward) return
+    jumpToHistoryIndex(navHistory.index + 1)
+  }, [canGoForward, jumpToHistoryIndex, navHistory.index])
+
+  const backMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      navHistory.stack
+        .slice(0, navHistory.index)
+        .map((id, idx) => ({
+          key: `back-${idx}-${id}`,
+          label: getTreeLabel(id),
+          onSelect: () => jumpToHistoryIndex(idx),
+        }))
+        .reverse(),
+    [getTreeLabel, jumpToHistoryIndex, navHistory.index, navHistory.stack],
+  )
+
+  const forwardMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      navHistory.stack.slice(navHistory.index + 1).map((id, offset) => {
+        const idx = navHistory.index + 1 + offset
+        return {
+          key: `fwd-${idx}-${id}`,
+          label: getTreeLabel(id),
+          onSelect: () => jumpToHistoryIndex(idx),
+        }
+      }),
+    [getTreeLabel, jumpToHistoryIndex, navHistory.index, navHistory.stack],
+  )
+
+  const viewsMenuItems = useMemo<RebarMenuItem[]>(
+    () => [
+      {
+        key: 'large',
+        label: t('menu.largeIcons'),
+        radio: viewMode === 'large',
+        onSelect: () => setViewMode('large'),
+      },
+      {
+        key: 'small',
+        label: t('menu.smallIcons'),
+        radio: viewMode === 'small',
+        onSelect: () => setViewMode('small'),
+      },
+      {
+        key: 'details',
+        label: t('menu.details'),
+        radio: viewMode === 'details',
+        onSelect: () => setViewMode('details'),
+      },
+    ],
+    [t, viewMode],
+  )
+
+  const cycleViewMode = useCallback(() => {
+    setViewMode((prev) => (prev === 'large' ? 'small' : prev === 'small' ? 'details' : 'large'))
+  }, [])
+
+  const openProperties = useCallback(() => {
+    if (selectedTreeId === 'desktop') {
+      openApp('display-properties')
+    } else {
+      openApp('system-properties')
+    }
+  }, [openApp, selectedTreeId])
+
+  const toggleExpand = useCallback((rowKey: string) => {
+    setExpandedKeys((prev) => {
       const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
+      if (next.has(rowKey)) next.delete(rowKey)
+      else next.add(rowKey)
       return next
     })
   }, [])
@@ -951,26 +1139,82 @@ export function ExplorerApp({
     setContextMenu({ x: event.clientX, y: event.clientY, targetNodeId })
   }
 
+  const getTreeIcon = useCallback(
+    (id: TreeNodeId): string => {
+      if (id === 'desktop') return '/icons/computer-display-small.png'
+      if (id === 'computer') return '/icons/computer-small.png'
+      if (id === 'floppy') return '/icons/diskette.png'
+      if (id === 'control-panel') return '/icons/control-panel.png'
+      if (id === 'printers') return '/icons/folder-printers-small.png'
+      if (id === FS_FOLDER_ID.TRASH) return '/icons/recycle-bin.png'
+      if (id === FS_FOLDER_ID.C_DRIVE) return '/icons/disk.png'
+      return '/icons/folder.png'
+    },
+    [],
+  )
+
+  const getAddressDisplay = useCallback(
+    (id: TreeNodeId): string => {
+      if (id === 'desktop') return getTreeLabel('desktop')
+      if (id === 'computer') return getTreeLabel('computer')
+      if (id === 'control-panel') return getTreeLabel('control-panel')
+      if (id === 'printers') return getTreeLabel('printers')
+      if (id === FS_FOLDER_ID.TRASH) return getTreeLabel(FS_FOLDER_ID.TRASH)
+      if (id === FS_FOLDER_ID.C_DRIVE) return 'C:\\'
+      if (nodes[id]) return formatPathLabel(id, nodes)
+      return getTreeLabel(id)
+    },
+    [getTreeLabel, nodes],
+  )
+
   const toolbarLocations = useMemo(
     () => [
-      { value: 'desktop', label: getTreeLabel('desktop') },
-      { value: 'computer', label: getTreeLabel('computer') },
-      { value: FS_FOLDER_ID.C_DRIVE, label: getTreeLabel(FS_FOLDER_ID.C_DRIVE) },
-      { value: FS_FOLDER_ID.MY_DOCUMENTS, label: getTreeLabel(FS_FOLDER_ID.MY_DOCUMENTS) },
-      { value: FS_FOLDER_ID.WINDOWS, label: getTreeLabel(FS_FOLDER_ID.WINDOWS) },
-      { value: FS_FOLDER_ID.TRASH, label: getTreeLabel(FS_FOLDER_ID.TRASH) },
+      { value: 'desktop', label: getTreeLabel('desktop'), iconSrc: getTreeIcon('desktop') },
+      { value: 'computer', label: getTreeLabel('computer'), iconSrc: getTreeIcon('computer') },
+      {
+        value: FS_FOLDER_ID.C_DRIVE,
+        label: 'C:\\',
+        iconSrc: getTreeIcon(FS_FOLDER_ID.C_DRIVE),
+      },
+      {
+        value: FS_FOLDER_ID.MY_DOCUMENTS,
+        label: formatPathLabel(FS_FOLDER_ID.MY_DOCUMENTS, nodes),
+        iconSrc: getTreeIcon(FS_FOLDER_ID.MY_DOCUMENTS),
+      },
+      {
+        value: FS_FOLDER_ID.WINDOWS,
+        label: formatPathLabel(FS_FOLDER_ID.WINDOWS, nodes),
+        iconSrc: getTreeIcon(FS_FOLDER_ID.WINDOWS),
+      },
+      {
+        value: 'control-panel',
+        label: getTreeLabel('control-panel'),
+        iconSrc: getTreeIcon('control-panel'),
+      },
+      {
+        value: FS_FOLDER_ID.TRASH,
+        label: getTreeLabel(FS_FOLDER_ID.TRASH),
+        iconSrc: getTreeIcon(FS_FOLDER_ID.TRASH),
+      },
       ...(![
         'desktop',
         'computer',
         FS_FOLDER_ID.C_DRIVE,
         FS_FOLDER_ID.MY_DOCUMENTS,
         FS_FOLDER_ID.WINDOWS,
+        'control-panel',
         FS_FOLDER_ID.TRASH,
       ].includes(selectedTreeId)
-        ? [{ value: selectedTreeId, label: getTreeLabel(selectedTreeId) }]
+        ? [
+            {
+              value: selectedTreeId,
+              label: getAddressDisplay(selectedTreeId),
+              iconSrc: getTreeIcon(selectedTreeId),
+            },
+          ]
         : []),
     ],
-    [getTreeLabel, selectedTreeId],
+    [getAddressDisplay, getTreeIcon, getTreeLabel, nodes, selectedTreeId],
   )
 
   const menus = useMemo<MenubarMenu[]>(
@@ -1051,6 +1295,16 @@ export function ExplorerApp({
             onSelect: () => setShowToolbar((v) => !v),
           },
           {
+            label: t('explorer.addressBar'),
+            checked: showAddressBar,
+            onSelect: () => setShowAddressBar((v) => !v),
+          },
+          {
+            label: t('explorer.allFolders'),
+            checked: showAllFolders,
+            onSelect: () => setShowAllFolders((v) => !v),
+          },
+          {
             label: t('menu.statusBar'),
             checked: showStatusBar,
             onSelect: () => setShowStatusBar((v) => !v),
@@ -1073,14 +1327,45 @@ export function ExplorerApp({
           },
           { type: 'divider' },
           {
+            label: t('menu.refresh'),
+            shortcut: 'F5',
+            onSelect: () => setSelectedKeys(new Set()),
+          },
+        ],
+      },
+      {
+        id: 'go',
+        label: t('explorer.menuGo'),
+        items: [
+          { label: t('explorer.tbBack'), disabled: !canGoBack, onSelect: goBack },
+          { label: t('explorer.tbForward'), disabled: !canGoForward, onSelect: goForward },
+          {
             label: t('menu.upOneLevel'),
             disabled: selectedTreeId === 'desktop',
             onSelect: goUp,
           },
+          { type: 'divider' },
           {
-            label: t('menu.refresh'),
-            shortcut: 'F5',
-            onSelect: () => setSelectedKeys(new Set()),
+            label: t('app.computer.title'),
+            onSelect: () => navigateToTree('computer'),
+          },
+          {
+            label: t('explorer.tree.desktop'),
+            onSelect: () => navigateToTree('desktop'),
+          },
+        ],
+      },
+      {
+        id: 'favorites',
+        label: t('explorer.menuFavorites'),
+        items: [
+          {
+            label: t('app.ie.title'),
+            onSelect: () => openApp('internet-explorer'),
+          },
+          {
+            label: formatPathLabel(FS_FOLDER_ID.MY_DOCUMENTS, nodes),
+            onSelect: () => navigateToTree(FS_FOLDER_ID.MY_DOCUMENTS),
           },
         ],
       },
@@ -1106,8 +1391,12 @@ export function ExplorerApp({
     ],
     [
       activeRealFolderId,
+      canGoBack,
+      canGoForward,
       canPaste,
       close,
+      goBack,
+      goForward,
       goUp,
       handleCopy,
       handleCut,
@@ -1117,6 +1406,8 @@ export function ExplorerApp({
       handlePaste,
       handleRename,
       invertSelection,
+      navigateToTree,
+      nodes,
       openApp,
       openEntry,
       rightEntries,
@@ -1124,6 +1415,8 @@ export function ExplorerApp({
       selectedFsNodes.length,
       selectedKeys,
       selectedTreeId,
+      showAddressBar,
+      showAllFolders,
       showStatusBar,
       showToolbar,
       t,
@@ -1141,7 +1434,8 @@ export function ExplorerApp({
     return target.reduce((sum, n) => sum + (n.kind === 'folder' ? 0 : n.size), 0)
   }, [rightEntries, selectedFsNodes])
 
-  const activeLabel = getTreeLabel(selectedTreeId)
+  const currentAddressText = getAddressDisplay(selectedTreeId)
+  const currentAddressIcon = getTreeIcon(selectedTreeId)
 
   return (
     <div
@@ -1151,221 +1445,267 @@ export function ExplorerApp({
       style={{ outline: 'none' }}
       onKeyDown={handleKeyDown}
     >
-      <Win95Menubar menus={menus} />
+      {/* Row 1: Shared IE 4.01 Menu Bar + Black 'e' Throbber */}
+      <Win95RebarMenubarRow menus={menus} />
 
+      {/* Row 2: Shared IE 4.01 Desktop Update Standard Buttons Toolbar */}
       {showToolbar ? (
-        <div className="w95-exp-toolbar">
-          <div className="w95-exp-toolbar__location">
-            <Win95Select
-              aria-label={t('explorer.allFolders')}
-              width={160}
-              value={selectedTreeId}
-              options={toolbarLocations}
-              onChange={(val) => navigateToTree(val)}
-            />
-          </div>
-
-          <button
-            type="button"
-            className="w95-exp-toolbtn w95-bevel-out"
+        <Win95RebarToolbarRow>
+          <Win95RebarSplitButton
+            icon={<ExplorerToolSprite name="back" />}
+            label={t('explorer.tbBack')}
+            disabled={!canGoBack}
+            menuItems={backMenuItems}
+            menuMaxWidth={240}
+            onClick={goBack}
+          />
+          <Win95RebarSplitButton
+            icon={<ExplorerToolSprite name="forward" />}
+            label={t('explorer.tbForward')}
+            disabled={!canGoForward}
+            menuItems={forwardMenuItems}
+            menuMaxWidth={240}
+            onClick={goForward}
+          />
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="up" />}
+            label={t('explorer.tbUp')}
             title={t('menu.upOneLevel')}
-            aria-label={t('menu.upOneLevel')}
             disabled={selectedTreeId === 'desktop'}
             onClick={goUp}
-          >
-            <ExplorerToolIcon src="/explorer/up.png" />
-          </button>
+          />
 
-          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+          <Win95RebarSeparator />
 
-          <button
-            type="button"
-            className="w95-exp-toolbtn w95-bevel-out"
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="cut" />}
+            label={t('explorer.tbCut')}
             title={t('menu.cut')}
-            aria-label={t('menu.cut')}
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCut}
-          >
-            <ExplorerToolIcon src="/explorer/cut.png" />
-          </button>
-          <button
-            type="button"
-            className="w95-exp-toolbtn w95-bevel-out"
+          />
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="copy" />}
+            label={t('explorer.tbCopy')}
             title={t('menu.copy')}
-            aria-label={t('menu.copy')}
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCopy}
-          >
-            <ExplorerToolIcon src="/explorer/copy.png" />
-          </button>
-          <button
-            type="button"
-            className="w95-exp-toolbtn w95-bevel-out"
+          />
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="paste" />}
+            label={t('explorer.tbPaste')}
             title={t('menu.paste')}
-            aria-label={t('menu.paste')}
             disabled={!canPaste}
             onClick={handlePaste}
-          >
-            <ExplorerToolIcon src="/explorer/paste.png" />
-          </button>
+          />
 
-          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+          <Win95RebarSeparator />
 
-          <button
-            type="button"
-            className="w95-exp-toolbtn w95-bevel-out"
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="undo" />}
+            label={t('explorer.tbUndo')}
+            disabled
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="delete" />}
+            label={t('explorer.tbDelete')}
             title={t('ctx.delete')}
-            aria-label={t('ctx.delete')}
             disabled={selectedFsNodes.length === 0}
             onClick={handleDelete}
-          >
-            <ExplorerToolIcon src="/explorer/delete.png" />
-          </button>
+          />
+          <Win95RebarToolButton
+            icon={<ExplorerToolSprite name="properties" />}
+            label={t('explorer.tbProperties')}
+            onClick={openProperties}
+          />
 
-          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+          <Win95RebarSeparator />
 
-          <button
-            type="button"
-            className={`w95-exp-toolbtn ${viewMode === 'large' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
-            title={t('menu.largeIcons')}
-            aria-label={t('menu.largeIcons')}
-            onClick={() => setViewMode('large')}
+          <Win95RebarSplitButton
+            icon={<ExplorerToolSprite name="views" />}
+            label={t('explorer.tbViews')}
+            menuItems={viewsMenuItems}
+            showCheckColumn
+            menuMinWidth={118}
+            onClick={cycleViewMode}
+          />
+        </Win95RebarToolbarRow>
+      ) : null}
+
+      {/* Row 3: Shared IE 4.01 Address Bar Band */}
+      {showAddressBar ? (
+        <div className="w95-rebar__row w95-rebar__address-row">
+          <span className="w95-rebar__gripper" aria-hidden="true" />
+          <span className="w95-rebar__address-label">{t('explorer.address')}</span>
+          <div
+            className="w95-rebar__combo w95-bevel-in"
+            onPointerDown={(e) => e.stopPropagation()}
           >
-            <ExplorerToolIcon src="/explorer/view-large.png" />
-          </button>
-          <button
-            type="button"
-            className={`w95-exp-toolbtn ${viewMode === 'small' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
-            title={t('menu.smallIcons')}
-            aria-label={t('menu.smallIcons')}
-            onClick={() => setViewMode('small')}
-          >
-            <ExplorerToolIcon src="/explorer/view-small.png" />
-          </button>
-          <button
-            type="button"
-            className={`w95-exp-toolbtn ${viewMode === 'details' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
-            title={t('menu.details')}
-            aria-label={t('menu.details')}
-            onClick={() => setViewMode('details')}
-          >
-            <ExplorerToolIcon src="/explorer/view-details.png" />
-          </button>
+            <img
+              className="w95-rebar__combo-icon"
+              src={currentAddressIcon}
+              alt=""
+              width={16}
+              height={16}
+              draggable={false}
+            />
+            <span className="w95-rebar__combo-text">{currentAddressText}</span>
+            <button
+              type="button"
+              className="w95-rebar__combo-drop w95-bevel-out"
+              aria-label={t('explorer.address')}
+              onClick={() => setAddressMenuOpen((o) => !o)}
+            >
+              <Win95DropdownArrow />
+            </button>
+            {addressMenuOpen ? (
+              <div className="w95-rebar__combo-menu" role="listbox">
+                {toolbarLocations.map((loc) => (
+                  <button
+                    key={loc.value}
+                    type="button"
+                    role="option"
+                    aria-selected={loc.value === selectedTreeId}
+                    className={`w95-rebar__combo-option${loc.value === selectedTreeId ? ' w95-rebar__combo-option--active' : ''}`}
+                    onClick={() => navigateToTree(loc.value)}
+                  >
+                    <img src={loc.iconSrc} alt="" width={16} height={16} draggable={false} />
+                    <span>{loc.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
       <div ref={splitRef} className="w95-exp-split">
         {/* Left Tree Pane */}
-        <div className="w95-exp-pane w95-exp-pane--left" style={{ width: treeWidth }}>
-          <div className="w95-exp-pane__header w95-tray">{t('explorer.allFolders')}</div>
-          <div className="w95-exp-frame w95-bevel-in">
-            <div className="w95-exp-tree" role="tree" aria-label={t('explorer.allFolders')}>
-            {treeRows.map((row) => {
-              const isSelected = row.id === selectedTreeId
-              return (
-                <div
-                  key={row.id}
-                  role="treeitem"
-                  aria-selected={isSelected}
-                  aria-expanded={row.hasChildren ? row.expanded : undefined}
-                  className={`w95-tree-row${isSelected ? ' w95-tree-row--selected' : ''}`}
-                  data-desktop-drop={
-                    row.isTrash ? 'recycle' : row.realFolderId ? 'folder' : undefined
-                  }
-                  data-fs-id={row.realFolderId}
-                  onClick={() => navigateToTree(row.id)}
-                  onDoubleClick={() => {
-                    if (row.hasChildren) toggleExpand(row.id)
-                  }}
+        {showAllFolders ? (
+          <>
+            <div className="w95-exp-pane w95-exp-pane--left" style={{ width: treeWidth }}>
+              <div className="w95-exp-pane__header w95-tray">
+                <span>{t('explorer.allFolders')}</span>
+                <button
+                  type="button"
+                  className="w95-exp-pane__close"
+                  aria-label={t('common.close')}
+                  onClick={() => setShowAllFolders(false)}
                 >
-                  {row.depth > 0
-                    ? row.ancestorHasNext.slice(1).map((hasLine, idx) => (
-                        <span
-                          key={idx}
-                          className={`w95-tree-row__indent${hasLine ? ' w95-tree-row__indent--line' : ''}`}
-                          aria-hidden="true"
-                        />
-                      ))
-                    : null}
-
-                  {row.depth > 0 ? (
-                    <span
-                      className={`w95-tree-row__joint${row.isLast ? ' w95-tree-row__joint--last' : ''}`}
-                      aria-hidden="true"
+                  ×
+                </button>
+              </div>
+              <div className="w95-exp-frame w95-bevel-in">
+                <div className="w95-exp-tree" role="tree" aria-label={t('explorer.allFolders')}>
+                {treeRows.map((row) => {
+                  const isSelected = row.id === selectedTreeId
+                  return (
+                    <div
+                      key={row.rowKey}
+                      role="treeitem"
+                      aria-selected={isSelected}
+                      aria-expanded={row.hasChildren ? row.expanded : undefined}
+                      className={`w95-tree-row${isSelected ? ' w95-tree-row--selected' : ''}`}
+                      data-desktop-drop={
+                        row.isTrash ? 'recycle' : row.realFolderId ? 'folder' : undefined
+                      }
+                      data-fs-id={row.realFolderId}
+                      onClick={() => navigateToTree(row.id)}
+                      onDoubleClick={() => {
+                        if (row.hasChildren) toggleExpand(row.rowKey)
+                      }}
                     >
-                      {row.hasChildren ? (
-                        <button
-                          type="button"
-                          className="w95-tree-row__toggle"
-                          aria-label={row.expanded ? 'Collapse' : 'Expand'}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleExpand(row.id)
-                          }}
+                      {row.depth > 0
+                        ? row.ancestorHasNext.slice(1).map((hasLine, idx) => (
+                            <span
+                              key={idx}
+                              className={`w95-tree-row__indent${hasLine ? ' w95-tree-row__indent--line' : ''}`}
+                              aria-hidden="true"
+                            />
+                          ))
+                        : null}
+
+                      {row.depth > 0 ? (
+                        <span
+                          className={`w95-tree-row__joint${row.isLast ? ' w95-tree-row__joint--last' : ''}`}
+                          aria-hidden="true"
                         >
-                          {row.expanded ? '−' : '+'}
-                        </button>
+                          {row.hasChildren ? (
+                            <button
+                              type="button"
+                              className="w95-tree-row__toggle"
+                              aria-label={row.expanded ? 'Collapse' : 'Expand'}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                toggleExpand(row.rowKey)
+                              }}
+                              onDoubleClick={(e) => e.stopPropagation()}
+                            >
+                              <TreeToggleGlyph expanded={row.expanded} />
+                            </button>
+                          ) : null}
+                        </span>
                       ) : null}
-                    </span>
-                  ) : null}
 
-                  <img
-                    className="w95-tree-row__icon"
-                    src={row.iconSrc}
-                    alt=""
-                    width={16}
-                    height={16}
-                    draggable={false}
-                  />
-                  <span className="w95-tree-row__label">{row.label}</span>
+                      <img
+                        className="w95-tree-row__icon"
+                        src={row.iconSrc}
+                        alt=""
+                        width={16}
+                        height={16}
+                        draggable={false}
+                      />
+                      <span className="w95-tree-row__label">{row.label}</span>
+                    </div>
+                  )
+                })}
                 </div>
-              )
-            })}
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Draggable Center Splitter */}
-        <div
-          className="w95-exp-splitter"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize folder tree"
-          onPointerDown={(e) => {
-            if (e.button !== 0) return
-            e.preventDefault()
-            splitterDragRef.current = { startX: e.clientX, originWidth: treeWidth }
-            e.currentTarget.setPointerCapture(e.pointerId)
-          }}
-          onPointerMove={(e) => {
-            const drag = splitterDragRef.current
-            if (!drag) return
-            const totalW = splitRef.current?.clientWidth ?? 540
-            const maxLeft = Math.max(150, Math.min(360, totalW - 180))
-            const next = Math.round(
-              Math.max(120, Math.min(maxLeft, drag.originWidth + (e.clientX - drag.startX))),
-            )
-            setTreeWidth(next)
-          }}
-          onPointerUp={(e) => {
-            splitterDragRef.current = null
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId)
-            }
-          }}
-          onPointerCancel={(e) => {
-            splitterDragRef.current = null
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId)
-            }
-          }}
-        />
+            {/* Draggable Center Splitter */}
+            <div
+              className="w95-exp-splitter"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize folder tree"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.preventDefault()
+                splitterDragRef.current = { startX: e.clientX, originWidth: treeWidth }
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }}
+              onPointerMove={(e) => {
+                const drag = splitterDragRef.current
+                if (!drag) return
+                const totalW = splitRef.current?.clientWidth ?? 540
+                const maxLeft = Math.max(150, Math.min(360, totalW - 180))
+                const next = Math.round(
+                  Math.max(120, Math.min(maxLeft, drag.originWidth + (e.clientX - drag.startX))),
+                )
+                setTreeWidth(next)
+              }}
+              onPointerUp={(e) => {
+                splitterDragRef.current = null
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+              }}
+              onPointerCancel={(e) => {
+                splitterDragRef.current = null
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId)
+                }
+              }}
+            />
+          </>
+        ) : null}
 
         {/* Right File List Pane */}
         <div className="w95-exp-pane w95-exp-pane--right">
-          <div className="w95-exp-pane__header w95-tray">
-            {t('explorer.contentsOf', { name: activeLabel })}
-          </div>
           <div className="w95-exp-frame w95-bevel-in">
             <div
               ref={rightViewRef}

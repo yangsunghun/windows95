@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, isAppId, type AppId } from './apps/registry'
-import type { AppLaunchParams } from './apps/types'
+import type { AppLaunchParams, AppModule } from './apps/types'
 import { appIdForFsNode } from './fs/fs-launch'
 import {
   clearFsClipboard,
@@ -184,6 +184,48 @@ function ShowDesktopIcon() {
       <rect x="7" y="9" width="2" height="2" fill="#c08000" />
       <rect x="7" y="10" width="1" height="1" fill="#000000" />
     </svg>
+  )
+}
+
+function WindowAppSlot({
+  win,
+  AppWindow,
+  closeWindow,
+  openApp,
+  openFsNode,
+  setWindowTitle,
+  resizeWindow,
+}: {
+  win: ManagedWindow
+  AppWindow: AppModule['Window']
+  closeWindow: (windowId: string) => void
+  openApp: (appId: string, params?: AppLaunchParams) => void
+  openFsNode: (nodeId: string) => void
+  setWindowTitle: (windowId: string, title: string) => void
+  resizeWindow: (windowId: string, width: number, height: number) => void
+}) {
+  const handleClose = useCallback(() => closeWindow(win.windowId), [closeWindow, win.windowId])
+  const handleSetTitle = useCallback(
+    (nextTitle: string) => setWindowTitle(win.windowId, nextTitle),
+    [setWindowTitle, win.windowId],
+  )
+  const handleResize = useCallback(
+    (w: number, h: number) => resizeWindow(win.windowId, w, h),
+    [resizeWindow, win.windowId],
+  )
+
+  return (
+    <AppWindow
+      windowId={win.windowId}
+      appId={win.appId}
+      launchParams={win.launchParams}
+      close={handleClose}
+      openApp={openApp}
+      openFsNode={openFsNode}
+      setTitle={handleSetTitle}
+      resize={handleResize}
+      installedApps={INSTALLED_APPS}
+    />
   )
 }
 
@@ -2011,16 +2053,14 @@ function App() {
                 )
               }
             >
-              <AppWindow
-                windowId={win.windowId}
-                appId={win.appId}
-                launchParams={win.launchParams}
-                close={() => closeWindow(win.windowId)}
+              <WindowAppSlot
+                win={win}
+                AppWindow={AppWindow}
+                closeWindow={closeWindow}
                 openApp={handleOpenApp}
                 openFsNode={handleOpenFsNode}
-                setTitle={(nextTitle) => setWindowTitle(win.windowId, nextTitle)}
-                resize={(w, h) => resizeWindow(win.windowId, w, h)}
-                installedApps={INSTALLED_APPS}
+                setWindowTitle={setWindowTitle}
+                resizeWindow={resizeWindow}
               />
             </Win95Window>
           )

@@ -7,90 +7,68 @@
   opacity: 0.45;
 }
 
-.w95-exp-toolbar {
+/* Windows Explorer SHDOCVW.DLL Toolbar Icon Strip (uses shared .w95-rebar__* chrome) */
+.w95-exp-toolbtn__sprite {
+  display: block;
+  width: 22px;
+  height: 20px;
+  flex: 0 0 20px;
+  background-image: url('/explorer/toolbar-mono.png');
+  background-repeat: no-repeat;
+  background-size: 220px 20px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-rebar__toolbtn:hover:not(:disabled) .w95-exp-toolbtn__sprite,
+.w95-rebar__splitbtn:hover .w95-rebar__toolbtn:not(:disabled) .w95-exp-toolbtn__sprite,
+.w95-rebar__splitbtn--open .w95-rebar__toolbtn:not(:disabled) .w95-exp-toolbtn__sprite {
+  background-image: url('/explorer/toolbar-color.png');
+}
+
+.w95-rebar__toolbtn:disabled .w95-exp-toolbtn__sprite {
+  background-image: url('/explorer/toolbar-disabled.png');
+}
+
+.w95-exp-pane__header {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px 4px;
-  background: var(--w95-face);
-  border-top: 1px solid var(--w95-highlight);
-  border-bottom: 1px solid var(--w95-shadow);
+  justify-content: space-between;
+  height: 20px;
+  padding: 1px 4px 1px 6px;
+  margin-bottom: 2px;
+  font-size: var(--w95-font-size);
+  line-height: 14px;
+  color: var(--w95-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.w95-exp-toolbar__location {
-  margin-right: 4px;
-  flex-shrink: 0;
-}
-
-.w95-exp-toolbar__sep {
-  width: 0;
-  height: 18px;
-  margin: 0 3px;
-  border-left: 1px solid var(--w95-shadow);
-  border-right: 1px solid var(--w95-highlight);
-  flex-shrink: 0;
-}
-
-.w95-exp-toolbtn {
+.w95-exp-pane__close {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-dark);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 23px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  color: var(--w95-dark);
   cursor: default;
-  outline: none;
   flex-shrink: 0;
 }
 
-.w95-exp-toolbtn:active:not(:disabled),
-.w95-exp-toolbtn--active {
-  padding: 1px 0 0 1px;
-  background: var(--w95-light);
-}
-
-.w95-exp-toolbtn__icon {
-  position: relative;
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-}
-
-.w95-exp-toolbtn__icon img {
-  display: block;
-  width: 16px;
-  height: 16px;
-  image-rendering: pixelated;
-}
-
-/* Authentic Win32 COMCTL32 DSS_DISABLED embossed gray silhouette */
-.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon img {
-  visibility: hidden;
-}
-
-.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::before,
-.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  mask-image: var(--w95-tool-mask);
-  -webkit-mask-image: var(--w95-tool-mask);
-  mask-size: 16px 16px;
-  -webkit-mask-size: 16px 16px;
-  mask-repeat: no-repeat;
-  -webkit-mask-repeat: no-repeat;
-}
-
-.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::before {
-  background: var(--w95-highlight);
-  transform: translate(1px, 1px);
-}
-
-.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::after {
-  background: var(--w95-shadow);
+.w95-exp-pane__close:hover {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
 }
 
 .w95-exp-split {
@@ -114,20 +92,6 @@
 
 .w95-exp-pane--right {
   flex: 1;
-}
-
-.w95-exp-pane__header {
-  height: 20px;
-  padding: 2px 6px;
-  margin-bottom: 2px;
-  font-size: var(--w95-font-size);
-  line-height: 14px;
-  color: var(--w95-dark);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
-  box-sizing: border-box;
 }
 
 .w95-exp-splitter {
@@ -215,22 +179,22 @@
 }
 
 .w95-tree-row__toggle {
-  position: relative;
+  position: absolute;
+  left: 3px;
+  top: 5px;
   z-index: 1;
   width: 9px;
   height: 9px;
   padding: 0;
-  border: 1px solid #808080;
-  background: var(--w95-window-bg, #ffffff);
-  color: var(--w95-window-text, #000000);
-  font-family: var(--w95-mono-font);
-  font-size: 9px;
-  line-height: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  border: 0;
+  background: transparent;
+  display: block;
   cursor: default;
   outline: none;
+}
+
+.w95-tree-row__toggle svg {
+  display: block;
 }
 
 .w95-tree-row__icon {

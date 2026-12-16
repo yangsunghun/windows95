@@ -7,7 +7,16 @@ import {
   type FormEvent,
 } from 'react'
 import { Win95Alert } from '../../components/win95-alert'
-import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { type MenubarMenu } from '../../components/win95-menubar'
+import {
+  Win95DropdownArrow,
+  Win95RebarMenubarRow,
+  Win95RebarSeparator,
+  Win95RebarSplitButton,
+  Win95RebarToolbarRow,
+  Win95RebarToolButton,
+  type RebarMenuItem,
+} from '../../components/win95-rebar'
 import { FS_FOLDER_ID } from '../../fs'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
@@ -42,7 +51,7 @@ import {
   type GuestbookEntry,
   type IeFavorite,
 } from './ie-storage'
-import { IeThrobber, ToolbarIcon } from './ie-throbber'
+import { ToolbarIcon } from './ie-throbber'
 import { RetroPageView, type RetroPageContext } from './retro-sites'
 
 type FontSizeMode = 'small' | 'medium' | 'large'
@@ -74,7 +83,6 @@ export function InternetExplorerApp({
 
   const [addressInput, setAddressInput] = useState(OFFLINE_URL)
   const [addressMenuOpen, setAddressMenuOpen] = useState(false)
-  const [navDropOpen, setNavDropOpen] = useState<'back' | 'forward' | null>(null)
   const [visitedUrls, setVisitedUrls] = useState<Set<string>>(
     () => new Set([OFFLINE_URL.toLowerCase()]),
   )
@@ -166,7 +174,6 @@ export function InternetExplorerApp({
       const normalized = normalizeIeUrl(rawTarget)
       setAddressInput(normalized)
       setAddressMenuOpen(false)
-      setNavDropOpen(null)
       setHoverUrl(null)
       playSound('click')
 
@@ -202,7 +209,6 @@ export function InternetExplorerApp({
       const target = history[idx]
       setHistoryIdx(idx)
       setAddressInput(target)
-      setNavDropOpen(null)
       setHoverUrl(null)
       playSound('click')
       triggerLoadAnimation(target)
@@ -615,220 +621,131 @@ export function InternetExplorerApp({
 
   const progressBlocks = Math.round((progress / 100) * 10)
   const isLocalFile = currentUrl.toLowerCase().startsWith('file:///')
-  const backEntries = history.slice(0, historyIdx).map((url, idx) => ({ url, idx })).reverse()
-  const forwardEntries = history.slice(historyIdx + 1).map((url, i) => ({
-    url,
-    idx: historyIdx + 1 + i,
-  }))
+  const backMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      history
+        .slice(0, historyIdx)
+        .map((url, idx) => ({
+          key: `back-${idx}-${url}`,
+          label: url,
+          onSelect: () => jumpToHistoryIndex(idx),
+        }))
+        .reverse(),
+    [history, historyIdx, jumpToHistoryIndex],
+  )
+  const forwardMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      history.slice(historyIdx + 1).map((url, offset) => {
+        const idx = historyIdx + 1 + offset
+        return {
+          key: `fwd-${idx}-${url}`,
+          label: url,
+          onSelect: () => jumpToHistoryIndex(idx),
+        }
+      }),
+    [history, historyIdx, jumpToHistoryIndex],
+  )
 
   return (
     <div
       className="w95-shell-app w95-ie-app"
       onClick={() => {
         if (addressMenuOpen) setAddressMenuOpen(false)
-        if (navDropOpen) setNavDropOpen(null)
       }}
     >
-      {/* Row 1: Authentic IE 4.0 Menu Bar + Right-Docked Pure Black Throbber */}
-      <div className="w95-ie-rebar-row w95-ie-menubar-row">
-        <span className="w95-ie-gripper" aria-hidden="true" />
-        <div className="w95-ie-menubar-wrap">
-          <Win95Menubar menus={menus} />
-        </div>
-        <IeThrobber loading={loading} />
-      </div>
+      {/* Row 1: Shared IE 4.01 Menu Bar + Right-Docked Pure Black Throbber */}
+      <Win95RebarMenubarRow menus={menus} loading={loading} />
 
-      {/* Row 2: Authentic IE 4.0 Grayscale-to-Color Standard Toolbar */}
+      {/* Row 2: Shared IE 4.01 Grayscale-to-Color Standard Toolbar */}
       {showToolbar && (
-        <div className="w95-ie-rebar-row w95-ie-toolbar-row">
-          <span className="w95-ie-gripper w95-ie-gripper--tall" aria-hidden="true" />
-          <div className="w95-ie-toolbar">
-            {/* Back with authentic small history dropdown arrow */}
-            <div className="w95-ie-splitbtn">
-              <button
-                type="button"
-                className="w95-ie-toolbtn"
-                disabled={!canGoBack}
-                onClick={handleBack}
-                title={t('ie.toolbar.back')}
-              >
-                <ToolbarIcon name="back" disabled={!canGoBack} />
-                <span>{t('ie.toolbar.back')}</span>
-              </button>
-              <button
-                type="button"
-                className="w95-ie-splitbtn__arrow"
-                disabled={!canGoBack}
-                aria-label="Back history"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setNavDropOpen((cur) => (cur === 'back' ? null : 'back'))
-                }}
-              >
-                ▾
-              </button>
-              {navDropOpen === 'back' && backEntries.length > 0 && (
-                <div className="w95-ie-navmenu w95-bevel-out" role="menu">
-                  {backEntries.map((item) => (
-                    <button
-                      key={item.idx}
-                      type="button"
-                      className="w95-ie-navmenu__item"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        jumpToHistoryIndex(item.idx)
-                      }}
-                    >
-                      {item.url}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+        <Win95RebarToolbarRow>
+          <Win95RebarSplitButton
+            icon={<ToolbarIcon name="back" disabled={!canGoBack} />}
+            label={t('ie.toolbar.back')}
+            arrowLabel="Back history"
+            disabled={!canGoBack}
+            menuItems={backMenuItems}
+            menuMinWidth={240}
+            menuMaxWidth={340}
+            onClick={handleBack}
+          />
+          <Win95RebarSplitButton
+            icon={<ToolbarIcon name="forward" disabled={!canGoForward} />}
+            label={t('ie.toolbar.forward')}
+            arrowLabel="Forward history"
+            disabled={!canGoForward}
+            menuItems={forwardMenuItems}
+            menuMinWidth={240}
+            menuMaxWidth={340}
+            onClick={handleForward}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="stop" disabled={!loading} />}
+            label={t('ie.toolbar.stop')}
+            disabled={!loading}
+            onClick={stopLoading}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="refresh" />}
+            label={t('ie.toolbar.refresh')}
+            onClick={handleRefresh}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="home" />}
+            label={t('ie.toolbar.home')}
+            onClick={() => navigate(HOME_URL)}
+          />
 
-            {/* Forward with authentic small history dropdown arrow */}
-            <div className="w95-ie-splitbtn">
-              <button
-                type="button"
-                className="w95-ie-toolbtn"
-                disabled={!canGoForward}
-                onClick={handleForward}
-                title={t('ie.toolbar.forward')}
-              >
-                <ToolbarIcon name="forward" disabled={!canGoForward} />
-                <span>{t('ie.toolbar.forward')}</span>
-              </button>
-              <button
-                type="button"
-                className="w95-ie-splitbtn__arrow"
-                disabled={!canGoForward}
-                aria-label="Forward history"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setNavDropOpen((cur) => (cur === 'forward' ? null : 'forward'))
-                }}
-              >
-                ▾
-              </button>
-              {navDropOpen === 'forward' && forwardEntries.length > 0 && (
-                <div className="w95-ie-navmenu w95-bevel-out" role="menu">
-                  {forwardEntries.map((item) => (
-                    <button
-                      key={item.idx}
-                      type="button"
-                      className="w95-ie-navmenu__item"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        jumpToHistoryIndex(item.idx)
-                      }}
-                    >
-                      {item.url}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+          <Win95RebarSeparator />
 
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              disabled={!loading}
-              onClick={stopLoading}
-              title={t('ie.toolbar.stop')}
-            >
-              <ToolbarIcon name="stop" disabled={!loading} />
-              <span>{t('ie.toolbar.stop')}</span>
-            </button>
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={handleRefresh}
-              title={t('ie.toolbar.refresh')}
-            >
-              <ToolbarIcon name="refresh" />
-              <span>{t('ie.toolbar.refresh')}</span>
-            </button>
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={() => navigate(HOME_URL)}
-              title={t('ie.toolbar.home')}
-            >
-              <ToolbarIcon name="home" />
-              <span>{t('ie.toolbar.home')}</span>
-            </button>
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="search" />}
+            label={t('ie.toolbar.search')}
+            onClick={() => navigate(SEARCH_URL)}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="favorites" />}
+            label={t('ie.toolbar.favorites')}
+            onClick={() => setShowOrgFav(true)}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="history" />}
+            label={t('ie.toolbar.history')}
+            onClick={() => setShowHistoryDialog(true)}
+          />
 
-            <span className="w95-ie-toolsep" aria-hidden="true" />
+          <Win95RebarSeparator />
 
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={() => navigate(SEARCH_URL)}
-              title={t('ie.toolbar.search')}
-            >
-              <ToolbarIcon name="search" />
-              <span>{t('ie.toolbar.search')}</span>
-            </button>
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={() => setShowOrgFav(true)}
-              title={t('ie.toolbar.favorites')}
-            >
-              <ToolbarIcon name="favorites" />
-              <span>{t('ie.toolbar.favorites')}</span>
-            </button>
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={() => setShowHistoryDialog(true)}
-              title={t('ie.toolbar.history')}
-            >
-              <ToolbarIcon name="history" />
-              <span>{t('ie.toolbar.history')}</span>
-            </button>
-
-            <span className="w95-ie-toolsep" aria-hidden="true" />
-
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={handleCycleFont}
-              title={t('ie.toolbar.font')}
-            >
-              <ToolbarIcon name="font" />
-              <span>{t('ie.toolbar.font')}</span>
-            </button>
-            <button
-              type="button"
-              className="w95-ie-toolbtn"
-              onClick={handlePrint}
-              title={t('ie.toolbar.print')}
-            >
-              <ToolbarIcon name="print" />
-              <span>{t('ie.toolbar.print')}</span>
-            </button>
-          </div>
-        </div>
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="font" />}
+            label={t('ie.toolbar.font')}
+            onClick={handleCycleFont}
+          />
+          <Win95RebarToolButton
+            icon={<ToolbarIcon name="print" />}
+            label={t('ie.toolbar.print')}
+            onClick={handlePrint}
+          />
+        </Win95RebarToolbarRow>
       )}
 
-      {/* Row 3: Authentic IE 4.0 Combined Address + Links Rebar Row */}
+      {/* Row 3: Shared IE 4.01 Combined Address + Links Rebar Row */}
       {showAddressBar && (
-        <form className="w95-ie-rebar-row w95-ie-addressbar" onSubmit={handleAddressSubmit}>
-          <span className="w95-ie-gripper" aria-hidden="true" />
-          <span className="w95-ie-bar-label">{t('ie.address')}</span>
-          <div className="w95-ie-combo w95-bevel-in">
+        <form className="w95-rebar__row w95-rebar__address-row" onSubmit={handleAddressSubmit}>
+          <span className="w95-rebar__gripper" aria-hidden="true" />
+          <span className="w95-rebar__address-label">{t('ie.address')}</span>
+          <div className="w95-rebar__combo w95-bevel-in">
             <img
               src="/icons/ie-page.png"
               alt=""
               width={16}
               height={16}
-              className="w95-ie-combo__icon"
+              className="w95-rebar__combo-icon"
             />
             <input
               ref={addressInputRef}
               type="text"
-              className="w95-ie-combo__input"
+              className="w95-rebar__combo-input"
               value={addressInput}
               onChange={(e) => setAddressInput(e.target.value)}
               onFocus={(e) => e.currentTarget.select()}
@@ -837,29 +754,29 @@ export function InternetExplorerApp({
             />
             <button
               type="button"
-              className="w95-ie-combo__drop w95-bevel-out"
+              className="w95-rebar__combo-drop w95-bevel-out"
               aria-label="Address history"
               onClick={(e) => {
                 e.stopPropagation()
                 setAddressMenuOpen((open) => !open)
               }}
             >
-              ▾
+              <Win95DropdownArrow />
             </button>
 
             {addressMenuOpen && (
-              <div className="w95-ie-combo__menu w95-bevel-out" role="listbox">
+              <div className="w95-rebar__combo-menu" role="listbox">
                 {dropdownUrls.map((u) => (
                   <button
                     key={u}
                     type="button"
-                    className={`w95-ie-combo__option${u === currentUrl ? ' is-current' : ''}`}
+                    className={`w95-rebar__combo-option${u === currentUrl ? ' w95-rebar__combo-option--active' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       navigate(u)
                     }}
                   >
-                    <img src="/icons/ie-page.png" alt="" width={14} height={14} />
+                    <img src="/icons/ie-page.png" alt="" width={16} height={16} />
                     <span>{u}</span>
                   </button>
                 ))}
@@ -867,8 +784,8 @@ export function InternetExplorerApp({
             )}
           </div>
 
-          <span className="w95-ie-rebar-divider" aria-hidden="true" />
-          <span className="w95-ie-gripper" aria-hidden="true" />
+          <span className="w95-rebar__band-divider" aria-hidden="true" />
+          <span className="w95-rebar__gripper" aria-hidden="true" />
           <button
             type="button"
             className={`w95-ie-links-toggle${showLinksBar ? ' is-open' : ''}`}
@@ -882,9 +799,9 @@ export function InternetExplorerApp({
 
       {/* Collapsible Quick Links Row (toggled by clicking "Links" / "연결") */}
       {showLinksBar && (
-        <div className="w95-ie-rebar-row w95-ie-linksbar">
-          <span className="w95-ie-gripper" aria-hidden="true" />
-          <span className="w95-ie-bar-label">{t('ie.links')}</span>
+        <div className="w95-rebar__row w95-ie-linksbar">
+          <span className="w95-rebar__gripper" aria-hidden="true" />
+          <span className="w95-rebar__address-label">{t('ie.links')}</span>
           <div className="w95-ie-links-list">
             {QUICK_LINKS.map((item) => (
               <button

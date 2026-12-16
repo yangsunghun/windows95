@@ -1,5 +1,6 @@
 @import './base.css';
 @import './controls.css';
+@import './rebar.css';
 @import './shell.css';
 @import './apps/explorer.css';
 @import './apps/explorer-tree.css';

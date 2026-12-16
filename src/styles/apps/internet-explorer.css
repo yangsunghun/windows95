@@ -1,5 +1,5 @@
 /* =========================================================================
-   Microsoft Internet Explorer 4.0 (Windows 95 Authentic Rebar Chrome)
+   Microsoft Internet Explorer 4.0 (uses shared .w95-rebar__* chrome)
    ========================================================================= */
 
 .w95-ie-app {
@@ -9,58 +9,7 @@
   background: var(--w95-face);
 }
 
-/* Shared Rebar Row & Authentic 3px Raised Gripper */
-.w95-ie-rebar-row {
-  display: flex;
-  align-items: center;
-  background: var(--w95-face);
-  border-top: 1px solid var(--w95-highlight);
-  border-bottom: 1px solid var(--w95-shadow);
-  flex-shrink: 0;
-}
-
-.w95-ie-gripper {
-  width: 3px;
-  height: 18px;
-  flex: 0 0 3px;
-  margin: 0 3px 0 2px;
-  box-sizing: border-box;
-  border-top: 1px solid var(--w95-highlight);
-  border-left: 1px solid var(--w95-highlight);
-  border-right: 1px solid var(--w95-shadow);
-  border-bottom: 1px solid var(--w95-shadow);
-}
-
-.w95-ie-gripper--tall {
-  height: 36px;
-}
-
-.w95-ie-rebar-divider {
-  width: 2px;
-  height: 20px;
-  flex: 0 0 2px;
-  margin: 0 2px 0 4px;
-  border-left: 1px solid var(--w95-shadow);
-  border-right: 1px solid var(--w95-highlight);
-}
-
-/* Row 1: Menu Bar + Pure Black 38×22 Throbber on Right */
-.w95-ie-menubar-row {
-  min-height: 24px;
-  padding: 0;
-  justify-content: space-between;
-}
-
-.w95-ie-menubar-wrap {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.w95-ie-menubar-wrap .w95-menubar {
-  border-bottom: 0;
-  padding-left: 1px;
-}
-
+/* Pure Black 38×22 IE 4.0 Throbber (shared by IE & Explorer Menubar row) */
 .w95-ie-throbber {
   width: 38px;
   height: 22px;
@@ -101,45 +50,7 @@
   }
 }
 
-/* Row 2: IE 4.0 Grayscale-at-Rest → Color-on-Hover Toolbar */
-.w95-ie-toolbar-row {
-  padding: 2px 4px 2px 0;
-}
-
-.w95-ie-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 0;
-  min-width: 0;
-  overflow: visible;
-}
-
-.w95-ie-splitbtn {
-  position: relative;
-  display: inline-flex;
-  align-items: stretch;
-}
-
-.w95-ie-toolbtn {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 44px;
-  height: 38px;
-  padding: 2px 5px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--w95-text);
-  font-family: inherit;
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
+/* IE 4.0 Browser Toolbar Icon Strip */
 .w95-ie-toolicon {
   display: block;
   width: 22px;
@@ -152,204 +63,15 @@
   image-rendering: crisp-edges;
 }
 
-.w95-ie-toolbtn:hover:not(:disabled),
-.w95-ie-splitbtn:hover .w95-ie-toolbtn:not(:disabled) {
-  border-top-color: var(--w95-highlight);
-  border-left-color: var(--w95-highlight);
-  border-right-color: var(--w95-shadow);
-  border-bottom-color: var(--w95-shadow);
-}
-
-.w95-ie-toolbtn:hover:not(:disabled) .w95-ie-toolicon,
-.w95-ie-splitbtn:hover .w95-ie-toolbtn:not(:disabled) .w95-ie-toolicon {
+.w95-rebar__toolbtn:hover:not(:disabled) .w95-ie-toolicon,
+.w95-rebar__splitbtn:hover .w95-rebar__toolbtn:not(:disabled) .w95-ie-toolicon,
+.w95-rebar__splitbtn--open .w95-rebar__toolbtn:not(:disabled) .w95-ie-toolicon {
   background-image: url('/ie/toolbar-color.png');
 }
 
-.w95-ie-toolbtn:active:not(:disabled) {
-  border-top-color: var(--w95-shadow);
-  border-left-color: var(--w95-shadow);
-  border-right-color: var(--w95-highlight);
-  border-bottom-color: var(--w95-highlight);
-  padding: 3px 4px 1px 6px;
-}
-
-.w95-ie-toolbtn:disabled {
-  color: var(--w95-shadow);
-  text-shadow: 1px 1px 0 var(--w95-highlight);
-  cursor: default;
-}
-
 .w95-ie-toolicon.is-disabled,
-.w95-ie-toolbtn:disabled .w95-ie-toolicon {
+.w95-rebar__toolbtn:disabled .w95-ie-toolicon {
   background-image: url('/ie/toolbar-disabled.png');
-}
-
-.w95-ie-splitbtn__arrow {
-  width: 11px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--w95-text);
-  font-size: 9px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.w95-ie-splitbtn:hover .w95-ie-splitbtn__arrow:not(:disabled) {
-  border-top-color: var(--w95-highlight);
-  border-left-color: var(--w95-highlight);
-  border-right-color: var(--w95-shadow);
-  border-bottom-color: var(--w95-shadow);
-}
-
-.w95-ie-splitbtn__arrow:disabled {
-  color: var(--w95-shadow);
-  text-shadow: 1px 1px 0 var(--w95-highlight);
-  cursor: default;
-}
-
-.w95-ie-navmenu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  min-width: 240px;
-  max-width: 340px;
-  z-index: 60;
-  background: var(--w95-face);
-  padding: 2px;
-  display: flex;
-  flex-direction: column;
-}
-
-.w95-ie-navmenu__item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 3px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--w95-text);
-  font-family: inherit;
-  font-size: var(--w95-font-size);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.w95-ie-navmenu__item:hover {
-  background: var(--w95-title);
-  color: var(--w95-title-text);
-}
-
-.w95-ie-toolsep {
-  width: 2px;
-  height: 32px;
-  margin: 0 3px;
-  border-left: 1px solid var(--w95-shadow);
-  border-right: 1px solid var(--w95-highlight);
-}
-
-/* Row 3: Combined Address + Links Rebar Row */
-.w95-ie-addressbar {
-  gap: 3px;
-  padding: 2px 4px 2px 0;
-}
-
-.w95-ie-bar-label {
-  color: var(--w95-text);
-  font-size: var(--w95-font-size);
-  white-space: nowrap;
-  padding: 0 3px 0 1px;
-}
-
-.w95-ie-combo {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  height: 22px;
-  background: #ffffff;
-  padding-left: 3px;
-}
-
-.w95-ie-combo__icon {
-  flex: 0 0 16px;
-  margin-right: 4px;
-  image-rendering: pixelated;
-}
-
-.w95-ie-combo__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 18px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: #000000;
-  font-family: inherit;
-  font-size: var(--w95-font-size);
-}
-
-.w95-ie-combo__drop {
-  width: 16px;
-  height: 18px;
-  flex: 0 0 16px;
-  margin-right: 1px;
-  padding: 0;
-  border: 0;
-  background: var(--w95-face);
-  color: var(--w95-text);
-  font-size: 10px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.w95-ie-combo__menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background: #ffffff;
-  border: 1px solid #000000;
-  max-height: 180px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.w95-ie-combo__option {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-  text-align: left;
-  padding: 2px 6px;
-  border: 0;
-  background: transparent;
-  color: #000000;
-  font-family: inherit;
-  font-size: var(--w95-font-size);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.w95-ie-combo__option img {
-  flex: 0 0 14px;
-  image-rendering: pixelated;
-}
-
-.w95-ie-combo__option:hover,
-.w95-ie-combo__option.is-current {
-  background: var(--w95-title);
-  color: var(--w95-title-text);
 }
 
 .w95-ie-links-toggle {

@@ -1,0 +1,305 @@
+/* =========================================================================
+   Shared IE 4.01 / Windows Explorer Rebar Chrome (SHDOCVW.DLL / COMCTL32)
+   ========================================================================= */
+
+.w95-rebar__row {
+  display: flex;
+  align-items: center;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-rebar__gripper {
+  width: 3px;
+  height: 18px;
+  flex: 0 0 3px;
+  margin: 0 3px 0 2px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--w95-highlight);
+  border-left: 1px solid var(--w95-highlight);
+  border-right: 1px solid var(--w95-shadow);
+  border-bottom: 1px solid var(--w95-shadow);
+}
+
+.w95-rebar__gripper--tall {
+  height: 34px;
+}
+
+.w95-rebar__band-divider {
+  width: 2px;
+  height: 20px;
+  flex: 0 0 2px;
+  margin: 0 2px 0 4px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+}
+
+/* Row 1: Menu Bar + Right-docked Black 'e' Throbber */
+.w95-rebar__menubar-row {
+  min-height: 24px;
+  padding: 0;
+  justify-content: space-between;
+}
+
+.w95-rebar__menubar-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.w95-rebar__menubar-wrap .w95-menubar {
+  border-bottom: 0;
+  padding-left: 1px;
+}
+
+/* Row 2: Flat-to-Raised Standard Toolbar */
+.w95-rebar__toolbar-row {
+  padding: 2px 4px 2px 0;
+}
+
+.w95-rebar__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+.w95-rebar__sep {
+  width: 2px;
+  height: 32px;
+  margin: 0 2px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+  flex-shrink: 0;
+}
+
+.w95-rebar__splitbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.w95-rebar__toolbtn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 42px;
+  height: 38px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text, var(--w95-dark));
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.w95-rebar__toolbtn:hover:not(:disabled),
+.w95-rebar__splitbtn:hover .w95-rebar__toolbtn:not(:disabled),
+.w95-rebar__splitbtn--open .w95-rebar__toolbtn:not(:disabled) {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-rebar__toolbtn:active:not(:disabled),
+.w95-rebar__toolbtn--active {
+  border-top-color: var(--w95-shadow);
+  border-left-color: var(--w95-shadow);
+  border-right-color: var(--w95-highlight);
+  border-bottom-color: var(--w95-highlight);
+  padding: 3px 3px 1px 5px;
+}
+
+.w95-rebar__toolbtn:disabled {
+  color: var(--w95-shadow);
+  text-shadow: 1px 1px 0 var(--w95-highlight);
+  cursor: default;
+}
+
+.w95-rebar__splitbtn-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w95-text, var(--w95-dark));
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.w95-rebar__splitbtn:hover .w95-rebar__splitbtn-arrow:not(:disabled) {
+  border-top-color: var(--w95-highlight);
+  border-left-color: var(--w95-highlight);
+  border-right-color: var(--w95-shadow);
+  border-bottom-color: var(--w95-shadow);
+}
+
+.w95-rebar__splitbtn--open .w95-rebar__splitbtn-arrow:not(:disabled),
+.w95-rebar__splitbtn-arrow:active:not(:disabled) {
+  border-top-color: var(--w95-shadow);
+  border-left-color: var(--w95-shadow);
+  border-right-color: var(--w95-highlight);
+  border-bottom-color: var(--w95-highlight);
+  padding: 1px 0 0 1px;
+}
+
+.w95-rebar__splitbtn-arrow:disabled {
+  cursor: default;
+}
+
+/* Split-button dropdown popup (inherits .w95-dropdown .w95-window-frame) */
+.w95-rebar__menu {
+  z-index: 60;
+}
+
+.w95-rebar__menu--right {
+  left: auto;
+  right: 0;
+}
+
+.w95-rebar__menu-item--plain {
+  padding: 0 10px 0 8px;
+}
+
+.w95-rebar__menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Row 3: Shared Address Bar Band */
+.w95-rebar__address-row {
+  gap: 4px;
+  padding: 2px 4px 2px 0;
+}
+
+.w95-rebar__address-label {
+  color: var(--w95-text, var(--w95-dark));
+  font-size: var(--w95-font-size);
+  white-space: nowrap;
+  padding: 0 2px 0 1px;
+  flex-shrink: 0;
+}
+
+.w95-rebar__combo {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 21px;
+  background: var(--w95-window-bg, var(--w95-highlight));
+  padding: 1px 1px 1px 3px;
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+.w95-rebar__combo-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  image-rendering: pixelated;
+}
+
+.w95-rebar__combo-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 17px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--w95-window-text, var(--w95-dark));
+  font-family: inherit;
+  font-size: var(--w95-font-size);
+}
+
+.w95-rebar__combo-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--w95-font-size);
+  color: var(--w95-window-text, var(--w95-dark));
+}
+
+.w95-rebar__combo-drop {
+  width: 16px;
+  height: 17px;
+  flex: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: var(--w95-face);
+  color: var(--w95-text, var(--w95-dark));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-rebar__combo-drop:active {
+  padding: 1px 0 0 1px;
+}
+
+.w95-rebar__combo-menu {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--w95-window-bg, var(--w95-highlight));
+  border: 1px solid var(--w95-dark);
+  padding: 1px;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.w95-rebar__combo-option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--w95-window-text, var(--w95-dark));
+  font: inherit;
+  font-size: var(--w95-font-size);
+  cursor: default;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.w95-rebar__combo-option img {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.w95-rebar__combo-option:hover,
+.w95-rebar__combo-option--active {
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+}
