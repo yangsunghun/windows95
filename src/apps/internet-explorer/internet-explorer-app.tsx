@@ -828,11 +828,13 @@ export function InternetExplorerApp({
       </Win95Rebar>
 
       {/* Document Viewport */}
-      <div
-        ref={viewportRef}
-        className={`w95-ie-viewport w95-bevel-in w95-ie-font--${fontSize}`}
-      >
-        <RetroPageView ctx={pageCtx} />
+      <div className="w95-ie-viewport-frame w95-bevel-in">
+        <div
+          ref={viewportRef}
+          className={`w95-ie-viewport w95-ie-font--${fontSize}`}
+        >
+          <RetroPageView ctx={pageCtx} />
+        </div>
       </div>
 
       {/* Authentic IE 4.0 Status Bar */}

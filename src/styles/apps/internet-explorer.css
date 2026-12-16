@@ -144,13 +144,20 @@
 }
 
 /* Sunken Document Viewport */
+.w95-ie-viewport-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 2px;
+  display: flex;
+}
+
 .w95-ie-viewport {
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   overflow: auto;
   background: #ffffff;
   color: #000000;
-  margin: 0;
   user-select: text;
 }
 
