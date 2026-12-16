@@ -98,6 +98,7 @@ function ResizeGripGlyph() {
 }
 
 type Props = {
+  windowId?: string
   title: string
   iconSrc?: string
   children: ReactNode
@@ -114,15 +115,20 @@ type Props = {
   minHeight?: number
   noBodyPadding?: boolean
   hideMinMax?: boolean
+  keyboardAction?: { kind: 'move' | 'size'; token: number } | null
   onFocus: () => void
   onClose: () => void
   onMinimize: () => void
   onToggleMaximize: () => void
   onMove: (x: number, y: number) => void
   onResize?: (x: number, y: number, width: number, height: number) => void
+  onOpenSystemMenu?: (pos: { x: number; y: number; source: 'icon' | 'titlebar' }) => void
+  onCloseSystemMenu?: () => void
+  onKeyboardActionDone?: () => void
 }
 
 export function Win95Window({
+  windowId,
   title,
   iconSrc,
   children,
@@ -139,20 +145,65 @@ export function Win95Window({
   minHeight = 140,
   noBodyPadding = false,
   hideMinMax = false,
+  keyboardAction = null,
   onFocus,
   onClose,
   onMinimize,
   onToggleMaximize,
   onMove,
   onResize,
+  onOpenSystemMenu,
+  onCloseSystemMenu,
+  onKeyboardActionDone,
 }: Props) {
   const windowRef = useRef<HTMLDivElement>(null)
+  const lastIconClickRef = useRef(0)
   const [outlineRect, setOutlineRect] = useState<{
     x: number
     y: number
     width: number
     height: number
   } | null>(null)
+  const kbActionRef = useRef<{
+    kind: 'move' | 'size'
+    originX: number
+    originY: number
+    originW: number
+    originH: number
+    nextX: number
+    nextY: number
+    nextW: number
+    nextH: number
+    moved: boolean
+  } | null>(null)
+  const latestGeomRef = useRef({
+    x,
+    y,
+    width,
+    height,
+    maximized,
+    resizable,
+    minWidth,
+    minHeight,
+    onMove,
+    onResize,
+    onKeyboardActionDone,
+  })
+  useEffect(() => {
+    latestGeomRef.current = {
+      x,
+      y,
+      width,
+      height,
+      maximized,
+      resizable,
+      minWidth,
+      minHeight,
+      onMove,
+      onResize,
+      onKeyboardActionDone,
+    }
+  })
   const dragRef = useRef<{
     startX: number
     startY: number
@@ -180,7 +231,7 @@ export function Win95Window({
 
   // Allow pressing Escape during wireframe move/resize to cancel (authentic Win95 behavior)
   useEffect(() => {
-    if (!outlineRect) return
+    if (!outlineRect || kbActionRef.current) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       dragRef.current = null
@@ -190,6 +241,123 @@ export function Win95Window({
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [outlineRect])
+
+  // Authentic Win95 System Menu keyboard Move / Size wireframe mode
+  const kbToken = keyboardAction?.token ?? null
+  const kbKind = keyboardAction?.kind ?? null
+  useEffect(() => {
+    if (kbToken === null || !kbKind) return
+    const g = latestGeomRef.current
+    if (g.maximized) {
+      g.onKeyboardActionDone?.()
+      return
+    }
+    if (kbKind === 'size' && (!g.resizable || !g.onResize)) {
+      g.onKeyboardActionDone?.()
+      return
+    }
+
+    const session = {
+      kind: kbKind,
+      originX: g.x,
+      originY: g.y,
+      originW: g.width,
+      originH: g.height,
+      nextX: g.x,
+      nextY: g.y,
+      nextW: g.width,
+      nextH: g.height,
+      moved: false,
+    }
+    kbActionRef.current = session
+    setOutlineRect({ x: g.x, y: g.y, width: g.width, height: g.height })
+
+    const prevCursor = document.body.style.cursor
+    document.body.style.cursor = kbKind === 'move' ? 'move' : 'nwse-resize'
+
+    const finish = (commit: boolean) => {
+      const current = kbActionRef.current
+      kbActionRef.current = null
+      document.body.style.cursor = prevCursor
+      setOutlineRect(null)
+      const latest = latestGeomRef.current
+      latest.onKeyboardActionDone?.()
+      if (!commit || !current?.moved) return
+      if (current.kind === 'move') {
+        latest.onMove(current.nextX, current.nextY)
+      } else if (latest.onResize) {
+        latest.onResize(current.nextX, current.nextY, current.nextW, current.nextH)
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const current = kbActionRef.current
+      if (!current) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        finish(false)
+        return
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        event.stopPropagation()
+        finish(true)
+        return
+      }
+
+      const step = event.ctrlKey ? 1 : 10
+      let dx = 0
+      let dy = 0
+      if (event.key === 'ArrowLeft') dx = -step
+      else if (event.key === 'ArrowRight') dx = step
+      else if (event.key === 'ArrowUp') dy = -step
+      else if (event.key === 'ArrowDown') dy = step
+      else return
+
+      event.preventDefault()
+      event.stopPropagation()
+      current.moved = true
+
+      const latest = latestGeomRef.current
+      if (current.kind === 'move') {
+        const maxX = Math.max(0, window.innerWidth - 60)
+        const maxY = Math.max(0, window.innerHeight - 54)
+        current.nextX = Math.round(
+          Math.max(-current.nextW + 60, Math.min(maxX, current.nextX + dx)),
+        )
+        current.nextY = Math.round(Math.max(0, Math.min(maxY, current.nextY + dy)))
+      } else {
+        const workspaceRight = window.innerWidth
+        const workspaceBottom = window.innerHeight - 28
+        const maxW = Math.max(latest.minWidth, workspaceRight - current.nextX)
+        const maxH = Math.max(latest.minHeight, workspaceBottom - current.nextY)
+        current.nextW = Math.round(Math.min(maxW, Math.max(latest.minWidth, current.nextW + dx)))
+        current.nextH = Math.round(Math.min(maxH, Math.max(latest.minHeight, current.nextH + dy)))
+      }
+
+      setOutlineRect({
+        x: current.nextX,
+        y: current.nextY,
+        width: current.nextW,
+        height: current.nextH,
+      })
+    }
+
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      event.preventDefault()
+      finish(true)
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      kbActionRef.current = null
+      document.body.style.cursor = prevCursor
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [kbKind, kbToken])
 
   const onTitlePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
@@ -355,6 +523,7 @@ export function Win95Window({
   return (
     <div
       ref={windowRef}
+      data-window-id={windowId}
       className={`w95-window w95-window-frame${active ? '' : ' w95-window--inactive'}${maximized ? ' w95-window--maximized' : ''}${resizable && !maximized ? ' w95-window--resizable' : ''}`}
       style={outerStyle}
       role="presentation"
@@ -377,15 +546,61 @@ export function Win95Window({
 
       <div className="w95-window__inside">
         <div
+          data-titlebar-for={windowId}
           className={`w95-titlebar${active ? '' : ' w95-titlebar--inactive'}`}
           onPointerDown={onTitlePointerDown}
           onPointerMove={onTitlePointerMove}
           onPointerUp={onTitlePointerUp}
           onPointerCancel={onTitlePointerUp}
           onDoubleClick={hideMinMax || !resizable ? undefined : onToggleMaximize}
+          onContextMenu={(e) => {
+            if (!onOpenSystemMenu) return
+            e.preventDefault()
+            e.stopPropagation()
+            onFocus()
+            onOpenSystemMenu({
+              x: e.clientX,
+              y: e.clientY,
+              source: 'titlebar',
+            })
+          }}
         >
           <div className="w95-titlebar__label">
-            {iconSrc ? <img className="w95-titlebar__icon" src={iconSrc} alt="" /> : null}
+            {iconSrc ? (
+              <button
+                type="button"
+                className="w95-titlebar__icon-btn"
+                data-sysmenu-trigger={windowId}
+                aria-label="system menu"
+                aria-haspopup="menu"
+                onPointerDown={(e) => {
+                  if (e.button === 0) e.stopPropagation()
+                }}
+                onMouseDown={(e) => {
+                  if (e.button !== 0) return
+                  e.stopPropagation()
+                  onFocus()
+                  const now = performance.now()
+                  const isDouble = e.detail >= 2 || now - lastIconClickRef.current < 400
+                  lastIconClickRef.current = isDouble ? 0 : now
+                  if (isDouble) {
+                    onCloseSystemMenu?.()
+                    onClose()
+                    return
+                  }
+                  const titlebarEl = e.currentTarget.closest('.w95-titlebar')
+                  const rect = (titlebarEl ?? e.currentTarget).getBoundingClientRect()
+                  onOpenSystemMenu?.({
+                    x: Math.round(rect.left),
+                    y: Math.round(rect.bottom),
+                    source: 'icon',
+                  })
+                }}
+                onDoubleClick={(e) => e.stopPropagation()}
+              >
+                <img className="w95-titlebar__icon" src={iconSrc} alt="" draggable={false} />
+              </button>
+            ) : null}
             <span>{title}</span>
           </div>
           <div

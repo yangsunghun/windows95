@@ -633,6 +633,14 @@ export const TRANSLATIONS = {
     'ctx.delete': 'Delete',
     'ctx.rename': 'Rename',
 
+    // Window System Menu
+    'sysmenu.restore': 'Restore',
+    'sysmenu.move': 'Move',
+    'sysmenu.size': 'Size',
+    'sysmenu.minimize': 'Minimize',
+    'sysmenu.maximize': 'Maximize',
+    'sysmenu.close': 'Close',
+
     // System Tray, Shutdown, Boot & Date/Time
     'tray.volume': 'Volume',
     'tray.mute': 'Mute',
@@ -1357,6 +1365,14 @@ export const TRANSLATIONS = {
     'ctx.createShortcut': '바로 가기 만들기(S)',
     'ctx.delete': '삭제(D)',
     'ctx.rename': '이름 바꾸기(M)',
+
+    // Window System Menu
+    'sysmenu.restore': '복원(R)',
+    'sysmenu.move': '이동(M)',
+    'sysmenu.size': '크기(S)',
+    'sysmenu.minimize': '최소화(N)',
+    'sysmenu.maximize': '최대화(X)',
+    'sysmenu.close': '닫기(C)',
 
     // System Tray, Shutdown, Boot & Date/Time
     'tray.volume': '볼륨',

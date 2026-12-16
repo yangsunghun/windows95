@@ -189,12 +189,48 @@ export function useWindowManager() {
   }, [])
 
   const toggleMaximize = useCallback((windowId: string) => {
+    const nextZ = ++zCounterRef.current
+    setStartOpen(false)
     setWindowsBlurred(false)
     setWindows((prev) =>
-      prev.map((w) =>
-        w.windowId === windowId
-          ? { ...w, maximized: !w.maximized, minimized: false }
-          : w,
+      compactWindowZ(
+        prev.map((w) =>
+          w.windowId === windowId
+            ? { ...w, maximized: !w.maximized, minimized: false, zIndex: nextZ }
+            : w,
+        ),
+      ),
+    )
+  }, [])
+
+  const restoreWindow = useCallback((windowId: string) => {
+    const nextZ = ++zCounterRef.current
+    setStartOpen(false)
+    setWindowsBlurred(false)
+    setWindows((prev) =>
+      compactWindowZ(
+        prev.map((w) => {
+          if (w.windowId !== windowId) return w
+          if (w.minimized) {
+            return { ...w, minimized: false, zIndex: nextZ }
+          }
+          return { ...w, maximized: false, minimized: false, zIndex: nextZ }
+        }),
+      ),
+    )
+  }, [])
+
+  const maximizeWindow = useCallback((windowId: string) => {
+    const nextZ = ++zCounterRef.current
+    setStartOpen(false)
+    setWindowsBlurred(false)
+    setWindows((prev) =>
+      compactWindowZ(
+        prev.map((w) =>
+          w.windowId === windowId
+            ? { ...w, maximized: true, minimized: false, zIndex: nextZ }
+            : w,
+        ),
       ),
     )
   }, [])
@@ -265,6 +301,8 @@ export function useWindowManager() {
     closeAllWindows,
     resetSessionWindows,
     minimizeWindow,
+    restoreWindow,
+    maximizeWindow,
     toggleMaximize,
     moveWindow,
     resizeWindow,

@@ -24,13 +24,22 @@ import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialo
 import { StartMenu } from './components/start-menu'
 import { VolumePopover } from './components/volume-popover'
 import { Win95Window } from './components/win95-window'
+import {
+  WindowSystemMenu,
+  type WindowSystemMenuState,
+} from './components/window-system-menu'
 import { WindowSwitcher, type SwitcherItem } from './components/window-switcher'
+import {
+  WindowZoomRectLayer,
+  type WindowZoomAnimation,
+  type ZoomRectBox,
+} from './components/window-zoom-rect'
 import { clampDesktopPoint, useDesktopFsIcons } from './hooks/use-desktop-fs-icons'
 import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from './fs/drop-target'
 import { useDesktopIcons, DESKTOP_ICON_HEIGHT, DESKTOP_ICON_WIDTH, type Point, type Rect } from './hooks/use-desktop-icons'
 import { FS_FOLDER_ID } from './fs'
 import { iconSrcForFsNode } from './fs/fs-launch'
-import { useWindowManager } from './hooks/use-window-manager'
+import { useWindowManager, type ManagedWindow } from './hooks/use-window-manager'
 import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
 import { getAppLaunchDelay, scheduleWithBusy } from './lib/busy-cursor'
@@ -119,6 +128,8 @@ function App() {
     closeAllWindows,
     resetSessionWindows,
     minimizeWindow,
+    restoreWindow,
+    maximizeWindow,
     toggleMaximize,
     moveWindow,
     resizeWindow,
@@ -149,6 +160,19 @@ function App() {
     { kind: 'app'; id: AppId } | { kind: 'fs'; id: string } | null
   >(null)
   const [contextMenu, setContextMenu] = useState<DesktopContextMenuState | null>(null)
+  const [systemMenu, setSystemMenu] = useState<WindowSystemMenuState | null>(null)
+  const [keyboardWindowAction, setKeyboardWindowAction] = useState<{
+    windowId: string
+    kind: 'move' | 'size'
+    token: number
+  } | null>(null)
+  const [zoomAnimations, setZoomAnimations] = useState<WindowZoomAnimation[]>([])
+  const zoomSeqRef = useRef(0)
+  const kbActionSeqRef = useRef(0)
+  const pendingZoomCallbacksRef = useRef<Map<number, { windowId: string; onDone?: () => void }>>(
+    new Map(),
+  )
+  const zoomingWindowIdsRef = useRef<Set<string>>(new Set())
   const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
   const [powerState, setPowerState] = useState<PowerState>('running')
   const [volumeOpen, setVolumeOpen] = useState(false)
@@ -174,14 +198,205 @@ function App() {
     setSessionActive(powerState === 'running')
   }, [powerState, setSessionActive])
 
+  const getTaskbarButtonRect = useCallback((windowId: string): ZoomRectBox => {
+    const btn = document.querySelector<HTMLElement>(`[data-taskbtn-id="${windowId}"]`)
+    if (btn) {
+      const r = btn.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        return {
+          x: Math.round(r.left),
+          y: Math.round(r.top),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+        }
+      }
+    }
+    return {
+      x: 72,
+      y: Math.max(0, window.innerHeight - 25),
+      width: 150,
+      height: 22,
+    }
+  }, [])
+
+  const getWindowTitlebarRect = useCallback(
+    (win: ManagedWindow, overrideMaximized?: boolean): ZoomRectBox => {
+      if (!win.minimized && overrideMaximized === undefined) {
+        const bar = document.querySelector<HTMLElement>(`[data-titlebar-for="${win.windowId}"]`)
+        if (bar) {
+          const r = bar.getBoundingClientRect()
+          if (r.width > 0 && r.height > 0) {
+            return {
+              x: Math.round(r.left),
+              y: Math.round(r.top),
+              width: Math.round(r.width),
+              height: Math.round(r.height),
+            }
+          }
+        }
+      }
+      const ws = workspaceRef.current?.getBoundingClientRect()
+      const wsLeft = ws?.left ?? 0
+      const wsTop = ws?.top ?? 0
+      const wsWidth = ws?.width ?? window.innerWidth
+      const isMax = overrideMaximized ?? win.maximized
+      if (isMax) {
+        return {
+          x: Math.round(wsLeft + 2),
+          y: Math.round(wsTop + 2),
+          width: Math.max(160, Math.round(wsWidth - 4)),
+          height: 18,
+        }
+      }
+      return {
+        x: Math.round(wsLeft + win.x + 3),
+        y: Math.round(wsTop + win.y + 3),
+        width: Math.max(154, Math.round(win.width - 6)),
+        height: 18,
+      }
+    },
+    [],
+  )
+
+  const startZoomAnimation = useCallback(
+    (
+      windowId: string,
+      from: ZoomRectBox,
+      to: ZoomRectBox,
+      meta: { title: string; iconSrc?: string; active: boolean },
+      onDone?: () => void,
+    ) => {
+      const id = ++zoomSeqRef.current
+      zoomingWindowIdsRef.current.add(windowId)
+      pendingZoomCallbacksRef.current.set(id, { windowId, onDone })
+      setZoomAnimations((prev) => [
+        ...prev,
+        { id, from, to, title: meta.title, iconSrc: meta.iconSrc, active: meta.active },
+      ])
+    },
+    [],
+  )
+
+  const handleZoomComplete = useCallback((id: number) => {
+    setZoomAnimations((prev) => prev.filter((item) => item.id !== id))
+    const entry = pendingZoomCallbacksRef.current.get(id)
+    if (entry) {
+      pendingZoomCallbacksRef.current.delete(id)
+      zoomingWindowIdsRef.current.delete(entry.windowId)
+      entry.onDone?.()
+    }
+  }, [])
+
+  const handleMinimizeWindow = useCallback(
+    (windowId: string) => {
+      if (zoomingWindowIdsRef.current.has(windowId)) return
+      const win = windows.find((w) => w.windowId === windowId)
+      if (!win || win.minimized) return
+      const app = APPS_BY_ID[win.appId]
+      const title = win.customTitle ?? t(app.titleKey)
+      const iconSrc = app.hideTitleIcon ? undefined : (app.smallIconSrc ?? app.iconSrc)
+      const from = getWindowTitlebarRect(win)
+      const to = getTaskbarButtonRect(windowId)
+      setSystemMenu(null)
+      minimizeWindow(windowId)
+      startZoomAnimation(windowId, from, to, {
+        title,
+        iconSrc,
+        active: win.windowId === activeWindowId,
+      })
+    },
+    [
+      activeWindowId,
+      getTaskbarButtonRect,
+      getWindowTitlebarRect,
+      minimizeWindow,
+      startZoomAnimation,
+      t,
+      windows,
+    ],
+  )
+
+  const handleToggleMaximize = useCallback(
+    (windowId: string) => {
+      if (zoomingWindowIdsRef.current.has(windowId)) return
+      const win = windows.find((w) => w.windowId === windowId)
+      if (!win) return
+      const app = APPS_BY_ID[win.appId]
+      if (!app.resizable || app.hideMinMax) return
+      const title = win.customTitle ?? t(app.titleKey)
+      const iconSrc = app.hideTitleIcon ? undefined : (app.smallIconSrc ?? app.iconSrc)
+      const from = getWindowTitlebarRect(win)
+      const to = getWindowTitlebarRect(win, !win.maximized)
+      setSystemMenu(null)
+      startZoomAnimation(windowId, from, to, { title, iconSrc, active: true }, () => {
+        toggleMaximize(windowId)
+      })
+    },
+    [getWindowTitlebarRect, startZoomAnimation, t, toggleMaximize, windows],
+  )
+
+  const handleRestoreWindow = useCallback(
+    (windowId: string, mode: 'restore' | 'focus' | 'maximize' = 'restore') => {
+      if (zoomingWindowIdsRef.current.has(windowId)) return
+      const win = windows.find((w) => w.windowId === windowId)
+      if (!win) return
+      setSystemMenu(null)
+      const app = APPS_BY_ID[win.appId]
+      const title = win.customTitle ?? t(app.titleKey)
+      const iconSrc = app.hideTitleIcon ? undefined : (app.smallIconSrc ?? app.iconSrc)
+      if (!win.minimized) {
+        if (mode === 'maximize' && !win.maximized) {
+          const from = getWindowTitlebarRect(win)
+          const to = getWindowTitlebarRect(win, true)
+          startZoomAnimation(windowId, from, to, { title, iconSrc, active: true }, () => {
+            maximizeWindow(windowId)
+          })
+        } else if (mode === 'restore' && win.maximized) {
+          const from = getWindowTitlebarRect(win)
+          const to = getWindowTitlebarRect(win, false)
+          startZoomAnimation(windowId, from, to, { title, iconSrc, active: true }, () => {
+            restoreWindow(windowId)
+          })
+        } else {
+          focusWindow(windowId)
+        }
+        return
+      }
+      const from = getTaskbarButtonRect(windowId)
+      const targetMaximized = mode === 'maximize' ? true : win.maximized
+      const to = getWindowTitlebarRect(win, targetMaximized)
+      startZoomAnimation(
+        windowId,
+        from,
+        to,
+        { title, iconSrc, active: true },
+        () => {
+          if (mode === 'maximize') maximizeWindow(windowId)
+          else focusWindow(windowId)
+        },
+      )
+    },
+    [
+      focusWindow,
+      getTaskbarButtonRect,
+      getWindowTitlebarRect,
+      maximizeWindow,
+      restoreWindow,
+      startZoomAnimation,
+      t,
+      windows,
+    ],
+  )
+
   const handleOpenApp = useCallback(
     (appId: string, params?: AppLaunchParams) => {
       setContextMenu(null)
+      setSystemMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
 
       const appMeta = isAppId(appId) ? APPS_BY_ID[appId] : null
-      const alreadyOpen = windows.some((w) => {
+      const existingWin = windows.find((w) => {
         if (w.appId !== appId) return false
         if (params?.fileId) return w.launchParams?.fileId === params.fileId
         if (params?.folderId && appId === 'computer') {
@@ -196,8 +411,12 @@ function App() {
         )
       })
 
-      if (alreadyOpen) {
-        openApp(appId, params)
+      if (existingWin) {
+        if (existingWin.minimized) {
+          handleRestoreWindow(existingWin.windowId, 'focus')
+        } else {
+          openApp(appId, params)
+        }
         return
       }
 
@@ -210,7 +429,7 @@ function App() {
         openApp(appId, params)
       })
     },
-    [closeStartMenu, openApp, windows],
+    [closeStartMenu, handleRestoreWindow, openApp, windows],
   )
 
   const handleOpenFsNode = useCallback(
@@ -269,6 +488,7 @@ function App() {
         activeWindowId === null &&
         !startOpen &&
         !contextMenu &&
+        !systemMenu &&
         !volumeOpen &&
         !event.altKey &&
         !event.metaKey
@@ -371,8 +591,35 @@ function App() {
       if (event.ctrlKey && !event.altKey && event.key === 'Escape') {
         event.preventDefault()
         setContextMenu(null)
+        setSystemMenu(null)
         setVolumeOpen(false)
         toggleStart()
+        return
+      }
+
+      // Alt+Space opens active window System Menu
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        (event.code === 'Space' || event.key === ' ')
+      ) {
+        if (activeWindowId && !switcher) {
+          event.preventDefault()
+          setContextMenu(null)
+          setVolumeOpen(false)
+          closeStartMenu()
+          const targetWin = windows.find((w) => w.windowId === activeWindowId)
+          if (targetWin && !targetWin.minimized) {
+            const rect = getWindowTitlebarRect(targetWin)
+            setSystemMenu({
+              windowId: activeWindowId,
+              x: rect.x,
+              y: rect.y + rect.height,
+              source: 'keyboard',
+            })
+          }
+        }
         return
       }
 
@@ -384,6 +631,7 @@ function App() {
       ) {
         if (activeWindowId) {
           event.preventDefault()
+          setSystemMenu(null)
           closeWindow(activeWindowId)
         }
         return
@@ -422,7 +670,7 @@ function App() {
       if (event.key === 'Alt' && switcher) {
         const target = switcher.items[switcher.index]
         setSwitcher(null)
-        if (target) focusWindow(target.windowId)
+        if (target) handleRestoreWindow(target.windowId, 'focus')
       }
     }
 
@@ -434,12 +682,16 @@ function App() {
     }
   }, [
     activeWindowId,
+    closeStartMenu,
     closeWindow,
-    focusWindow,
+    getWindowTitlebarRect,
+    handleRestoreWindow,
     orderedSwitcherItems,
     powerState,
     switcher,
+    systemMenu,
     toggleStart,
+    windows,
     clearFsSelection,
     clearSelection,
     contextMenu,
@@ -473,6 +725,11 @@ function App() {
       setShutdownDialogOpen(false)
       setVolumeOpen(false)
       setContextMenu(null)
+      setSystemMenu(null)
+      setKeyboardWindowAction(null)
+      setZoomAnimations([])
+      pendingZoomCallbacksRef.current.clear()
+      zoomingWindowIdsRef.current.clear()
       setSwitcher(null)
       setMarquee(null)
       pendingLaunchesRef.current.clear()
@@ -501,12 +758,14 @@ function App() {
   const handleWorkspacePointerDown = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (event.target !== event.currentTarget) return
-      const wasActive = activeWindowId === null && !startOpen && !contextMenu && !volumeOpen
+      const wasActive =
+        activeWindowId === null && !startOpen && !contextMenu && !systemMenu && !volumeOpen
       blurWindows()
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
       setContextMenu(null)
+      setSystemMenu(null)
       setVolumeOpen(false)
       closeStartMenu()
       if (event.button !== 0) return
@@ -529,6 +788,7 @@ function App() {
       closeStartMenu,
       contextMenu,
       startOpen,
+      systemMenu,
       volumeOpen,
     ],
   )
@@ -910,7 +1170,12 @@ function App() {
   }
 
   const clock = formatLocalizedTime(now, locale)
-  const desktopHasFocus = activeWindowId === null && !startOpen && !contextMenu && !volumeOpen
+  const desktopHasFocus =
+    activeWindowId === null && !startOpen && !contextMenu && !systemMenu && !volumeOpen
+  const systemMenuWin = systemMenu
+    ? windows.find((w) => w.windowId === systemMenu.windowId) ?? null
+    : null
+  const systemMenuApp = systemMenuWin ? APPS_BY_ID[systemMenuWin.appId] : null
 
   return (
     <div className="w95-desktop">
@@ -1005,6 +1270,7 @@ function App() {
           return (
             <Win95Window
               key={win.windowId}
+              windowId={win.windowId}
               title={title}
               iconSrc={app.hideTitleIcon ? undefined : smallIcon}
               x={win.x}
@@ -1019,16 +1285,40 @@ function App() {
               minHeight={app.minHeight}
               noBodyPadding={app.noBodyPadding}
               hideMinMax={app.hideMinMax}
+              keyboardAction={
+                keyboardWindowAction?.windowId === win.windowId ? keyboardWindowAction : null
+              }
               onFocus={() => {
                 setContextMenu(null)
                 setVolumeOpen(false)
                 focusWindow(win.windowId)
               }}
-              onClose={() => closeWindow(win.windowId)}
-              onMinimize={() => minimizeWindow(win.windowId)}
-              onToggleMaximize={() => toggleMaximize(win.windowId)}
+              onClose={() => {
+                setSystemMenu((prev) => (prev?.windowId === win.windowId ? null : prev))
+                closeWindow(win.windowId)
+              }}
+              onMinimize={() => handleMinimizeWindow(win.windowId)}
+              onToggleMaximize={() => handleToggleMaximize(win.windowId)}
               onMove={(x, y) => moveWindow(win.windowId, x, y)}
               onResize={(x, y, w, h) => setWindowRect(win.windowId, x, y, w, h)}
+              onOpenSystemMenu={(pos) => {
+                setContextMenu(null)
+                setVolumeOpen(false)
+                closeStartMenu()
+                setSystemMenu((prev) =>
+                  pos.source === 'icon' &&
+                  prev?.windowId === win.windowId &&
+                  prev.source === 'icon'
+                    ? null
+                    : { windowId: win.windowId, x: pos.x, y: pos.y, source: pos.source },
+                )
+              }}
+              onCloseSystemMenu={() => setSystemMenu(null)}
+              onKeyboardActionDone={() =>
+                setKeyboardWindowAction((prev) =>
+                  prev?.windowId === win.windowId ? null : prev,
+                )
+              }
             >
               <AppWindow
                 windowId={win.windowId}
@@ -1108,17 +1398,22 @@ function App() {
 
       <footer
         className={`w95-taskbar${
-          taskbarSettings.autoHide && !startOpen && !volumeOpen ? ' w95-taskbar--autohide' : ''
+          taskbarSettings.autoHide && !startOpen && !volumeOpen && !systemMenu
+            ? ' w95-taskbar--autohide'
+            : ''
         }${!taskbarSettings.alwaysOnTop ? ' w95-taskbar--behind' : ''}`}
         onMouseDown={(event) => {
           setContextMenu(null)
           const target = event.target as HTMLElement | null
           if (!target?.closest('.w95-taskbtn, .w95-start')) {
+            setSystemMenu(null)
             blurWindows()
           }
         }}
         onContextMenu={(e) => {
           e.preventDefault()
+          const target = e.target as HTMLElement | null
+          if (target?.closest('.w95-taskbtn, .w95-start')) return
           handleOpenApp('taskbar-properties')
         }}
       >
@@ -1168,12 +1463,28 @@ function App() {
               <button
                 key={win.windowId}
                 type="button"
+                data-taskbtn-id={win.windowId}
                 className={`w95-taskbtn w95-bevel-out${active ? ' w95-taskbtn--active' : ''}`}
                 onClick={() => {
                   setContextMenu(null)
+                  setSystemMenu(null)
                   setVolumeOpen(false)
-                  if (win.minimized || !active) focusWindow(win.windowId)
-                  else minimizeWindow(win.windowId)
+                  if (win.minimized) handleRestoreWindow(win.windowId, 'focus')
+                  else if (!active) focusWindow(win.windowId)
+                  else handleMinimizeWindow(win.windowId)
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setContextMenu(null)
+                  setVolumeOpen(false)
+                  closeStartMenu()
+                  setSystemMenu({
+                    windowId: win.windowId,
+                    x: e.clientX,
+                    y: e.clientY,
+                    source: 'taskbar',
+                  })
                 }}
               >
                 {app.hideTitleIcon ? null : (
@@ -1235,13 +1546,57 @@ function App() {
         }}
       />
 
+      <WindowSystemMenu
+        menu={systemMenuWin ? systemMenu : null}
+        minimized={systemMenuWin?.minimized ?? false}
+        maximized={systemMenuWin?.maximized ?? false}
+        resizable={Boolean(systemMenuApp?.resizable)}
+        hideMinMax={Boolean(systemMenuApp?.hideMinMax)}
+        onCloseMenu={() => setSystemMenu(null)}
+        onRestore={() => {
+          if (systemMenuWin) handleRestoreWindow(systemMenuWin.windowId, 'restore')
+        }}
+        onMove={() => {
+          if (!systemMenuWin) return
+          focusWindow(systemMenuWin.windowId)
+          setKeyboardWindowAction({
+            windowId: systemMenuWin.windowId,
+            kind: 'move',
+            token: ++kbActionSeqRef.current,
+          })
+        }}
+        onSize={() => {
+          if (!systemMenuWin) return
+          focusWindow(systemMenuWin.windowId)
+          setKeyboardWindowAction({
+            windowId: systemMenuWin.windowId,
+            kind: 'size',
+            token: ++kbActionSeqRef.current,
+          })
+        }}
+        onMinimize={() => {
+          if (systemMenuWin) handleMinimizeWindow(systemMenuWin.windowId)
+        }}
+        onMaximize={() => {
+          if (systemMenuWin) handleRestoreWindow(systemMenuWin.windowId, 'maximize')
+        }}
+        onCloseWindow={() => {
+          if (systemMenuWin) closeWindow(systemMenuWin.windowId)
+        }}
+      />
+
+      <WindowZoomRectLayer
+        animations={zoomAnimations}
+        onComplete={handleZoomComplete}
+      />
+
       {switcher ? (
         <WindowSwitcher
           items={switcher.items}
           selectedIndex={switcher.index}
           onSelect={(windowId) => {
             setSwitcher(null)
-            focusWindow(windowId)
+            handleRestoreWindow(windowId, 'focus')
           }}
         />
       ) : null}

@@ -546,6 +546,24 @@
   flex-shrink: 0;
 }
 
+.w95-ctx__shortcut {
+  margin-left: 18px;
+  flex-shrink: 0;
+}
+
+.w95-sysmenu {
+  z-index: 1250;
+  min-width: 152px;
+}
+
+.w95-sysmenu__icon {
+  height: 14px;
+}
+
+.w95-ctx__item:disabled .w95-sysmenu__icon {
+  filter: drop-shadow(1px 1px 0 var(--w95-highlight));
+}
+
 .w95-ctx__divider {
   height: 2px;
   margin: 3px 2px;
@@ -646,6 +664,43 @@
   top: 4px;
   bottom: 4px;
   width: 4px;
+}
+
+/* Authentic Win95 minimize/restore flying caption animation (DrawAnimatedRects IDANI_CAPTION) */
+.w95-zoom-caption {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 3px;
+  background: var(--w95-title);
+  color: var(--w95-title-text);
+  font-size: var(--w95-font-size);
+  font-weight: bold;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.w95-zoom-caption--inactive {
+  background: var(--w95-title-inactive);
+  color: var(--w95-title-inactive-text);
+}
+
+.w95-zoom-caption__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.w95-zoom-caption__title {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .w95-window--maximized {
@@ -787,10 +842,25 @@
   text-overflow: ellipsis;
 }
 
+.w95-titlebar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+}
+
 .w95-titlebar__icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
+  display: block;
 }
 
 .w95-titlebar__controls {

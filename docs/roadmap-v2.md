@@ -7,6 +7,7 @@
 ## 0. 공통 설계 원칙 & 현재 기준선
 
 ### 설계 원칙
+
 - **무의존성 원칙**: 외부 UI·3D 라이브러리 없이 순수 CSS, Canvas 2D, WebGL1, Web Audio API로 구현합니다.
 - **정품 리소스 우선**: 아이콘·비트맵·커서·사운드는 Windows 95 정품 리소스 추출물과 1995~1997년 고증을 우선 적용합니다.
 - **네이밍 & 구조**: 파일·폴더는 `kebab-case`, 앱은 `src/apps/<app-id>/` + `defineApp(...)`으로 작성해 `src/apps/registry.ts`에 등록합니다.
@@ -14,6 +15,7 @@
 - **영속성 (`localStorage`)**: 사용자 상태는 `w95.<feature>.v1` 네임스페이스 키로 저장합니다.
 
 ### 현재 완료 기준선 (v1 + 추가 폴리싱)
+
 - ✅ **Phase 1~6 완료**: 시스템 셸, 디스플레이 등록 정보, 가상 FS(`C:\`), 제어판 전체(날짜/시간·디스플레이·키보드·마우스·네트워크·프린터·국가별 설정·소리·시스템·작업 표시줄), 지뢰 찾기, 카드놀이(`CARDS.DLL`), 그림판, 워드패드, 메모장, 계산기(일반), MS-DOS(`HBIOS-SYS`) + 도스 내장 한국 PC통신(`이야기 7.3`), IE 4.01(1997), `WINHLP32.EXE` 도움말
 - ✅ **화면 보호기 9종**: 빈 화면, 별 우주, 날아다니는 창(`WINGDING.TTF`), 신비의 회오리, 곡선 및 색, 움직이는 글자, **3차원 파이프**(WebGL1 + 모자이크 디졸브 + 유타 주전자), **3차원 꽃피는 상자**(WebGL1 + 설정 대화상자), **3차원 미로**(WebGL1 + 정품 텍스처 + 미니맵 설정)
 - ✅ **셸 픽셀 고증**: `explorer.exe` 정품 내 컴퓨터 아이콘 & `sysdm.cpl` 시스템 아이콘 분리, 작업 표시줄 시작 버튼 옆 구분선/그립 핸들, 바탕화면 `ILD_BLEND50` 디더 선택 및 `LVIS_FOCUSED` 점선 포커스
@@ -22,12 +24,12 @@
 
 ## 전체 구현 순서
 
-| 단계 | 주제 | 핵심 산출물 | 상태 |
-| :--- | :--- | :--- | :---: |
-| **Phase 7** | OS 셸 · 탐색기 손맛 완성 | 드래그 다중 선택, 휴지통 드래그 삭제, 시스템 메뉴/줌 애니메이션, 2단 Windows 탐색기, 탐색기 클립보드 | 🟡 7.1 완료 |
-| **Phase 8** | 클래식 앱 · 보조프로그램 확장 | 계산기 공학용 모드, 프리셀(`FreeCell`), 매체 재생기/CD 플레이어(Web Audio FM/MIDI) | ⬜ 대기 |
-| **Phase 9** | 레트로 부팅 · 이스터에그 · 설정 확장 | BIOS POST 풀 부팅, BSOD(`C:\con\con`), 3차원 파이프 & 움직이는 글자 설정 대화상자 | ⬜ 대기 |
-| **Phase 10** | 성능 최적화 · 접근성 · 최종 점검 | 코드 스플리팅(메인 번들 < 500 kB), 키보드 네비게이션 점검, 문서 동기화 | ⬜ 대기 |
+| 단계         | 주제                                 | 핵심 산출물                                                                                          |      상태       |
+| :----------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------- | :-------------: |
+| **Phase 7**  | OS 셸 · 탐색기 손맛 완성             | 드래그 다중 선택, 휴지통 드래그 삭제, 시스템 메뉴/줌 애니메이션, 2단 Windows 탐색기, 탐색기 클립보드 | 🟡 7.1~7.2 완료 |
+| **Phase 8**  | 클래식 앱 · 보조프로그램 확장        | 계산기 공학용 모드, 프리셀(`FreeCell`), 매체 재생기/CD 플레이어(Web Audio FM/MIDI)                   |     ⬜ 대기     |
+| **Phase 9**  | 레트로 부팅 · 이스터에그 · 설정 확장 | BIOS POST 풀 부팅, BSOD(`C:\con\con`), 3차원 파이프 & 움직이는 글자 설정 대화상자                    |     ⬜ 대기     |
+| **Phase 10** | 성능 최적화 · 접근성 · 최종 점검     | 코드 스플리팅(메인 번들 < 500 kB), 키보드 네비게이션 점검, 문서 동기화                               |     ⬜ 대기     |
 
 ---
 
@@ -36,21 +38,24 @@
 정품 Windows 95 데스크톱에서 가장 자주 체감되는 마우스·창·파일 조작 디테일을 끌어올리는 단계입니다.
 
 ### 7.1 바탕화면 / 탐색기 마키 드래그 다중 선택 & 휴지통 드래그 삭제 ✅
+
 - **수정 파일**: `src/app.tsx`, `src/components/desktop-icon.tsx`, `src/apps/computer/computer-app.tsx`, `src/styles/shell.css`
 - **세부 기능**:
   - 바탕화면 및 `내 컴퓨터` 빈 공간에서 마우스 드래그 시 정품 **1px 점선 선택 사각형(Marquee)** 표시 및 영역에 걸친 여러 아이콘 동시 선택
   - 선택된 파일/폴더 아이콘을 바탕화면의 **휴지통 아이콘 위로 드래그 앤 드롭**하면 휴지통 아이콘이 하이라이트되고, 놓을 때 실제 `moveToTrash` + 휴지통 사운드 재생
   - 다중 선택 상태에서 `Delete` 일괄 삭제 및 `Enter` 일괄 열기 지원
 
-### 7.2 창 시스템 메뉴 & 최소화/복원 와이어프레임 줌 애니메이션
+### 7.2 창 시스템 메뉴 & 최소화/복원 제목 표시줄 줌 애니메이션 ✅
+
 - **신규 파일**: `src/components/window-system-menu.tsx`, `src/components/window-zoom-rect.tsx`
 - **수정 파일**: `src/components/win95-window.tsx`, `src/app.tsx`, `src/styles/shell.css`
 - **세부 기능**:
   - 창 왼쪽 위 아이콘 클릭(또는 `Alt+Space`), 작업 표시줄 창 버튼 우클릭 시 정품 시스템 메뉴(`복원(R) / 이동(M) / 크기(S) / 최소화(N) / 최대화(X) / 닫기(C) Alt+F4`) 표시
   - 창 아이콘 더블클릭 시 창 닫기(정품 Win95 동작)
-  - 창 최소화/복원 시 제목 표시줄 영역에서 작업 표시줄 버튼까지 날아가는 **회색 반전 테두리(Zoom Rect)** 애니메이션
+  - 창 최소화/복원 시 창의 **제목 표시줄 캡션 바(`IDANI_CAPTION`)**가 작업 표시줄 버튼까지 축소·확대되며 날아가는 정품 애니메이션
 
 ### 7.3 Windows 탐색기 (`EXPLORER.EXE` 2단 트리 뷰) & 파일 클립보드
+
 - **신규 파일**: `src/apps/explorer/explorer-app.tsx`, `src/apps/explorer/index.ts`, `src/fs/fs-clipboard.ts`, `src/styles/apps/explorer-tree.css`
 - **수정 파일**: `src/apps/registry.ts`, `src/apps/computer/computer-app.tsx`, `src/fs/fs-provider.tsx`
 - **세부 기능**:
@@ -68,6 +73,7 @@
 기존에 비활성화되어 있던 메뉴를 완성하고, Windows 95의 대표적인 즐길 거리 2종을 추가합니다.
 
 ### 8.1 계산기 공학용(`Scientific`) 모드 완성
+
 - **수정 파일**: `src/apps/calculator/calculator-app.tsx`, `src/apps/calculator/engine.ts`, `src/styles/apps/calculator.css`, `src/i18n/translations.ts`
 - **세부 기능**:
   - `보기 → 공학용(S)` 메뉴 활성화 및 창 크기 자동 전환(`일반용` ↔ `공학용`)
@@ -75,6 +81,7 @@
   - 공학용 함수 버튼: `sin / cos / tan`, `ln / log`, `x^y / x^2 / x^3 / n!`, `pi`, `Exp`, 괄호 `(` `)`, 비트 연산(`And / Or / Xor / Lsh / Not / Mod`)
 
 ### 8.2 프리셀 (`FreeCell`) — `CARDS.DLL` 정품 리소스 재사용
+
 - **신규 파일**: `src/apps/freecell/freecell-app.tsx`, `src/apps/freecell/engine.ts`, `src/apps/freecell/index.ts`, `src/styles/apps/freecell.css`
 - **수정 파일**: `src/apps/registry.ts`, `src/i18n/translations.ts`
 - **세부 기능**:
@@ -84,6 +91,7 @@
   - 정품 MS LCG 딜러 시드(`#1 ~ #32000` 게임 선택 대화상자), 슈퍼무브(빈 셀 수에 따른 다중 카드 이동), 자동 홈셀 올리기, 전적 저장(`w95.freecell.stats.v1`)
 
 ### 8.3 매체 재생기 / CD 플레이어 (`MPLAYER.EXE` / `CDPLAYER.EXE`)
+
 - **신규 파일**: `src/apps/media-player/media-player-app.tsx`, `src/apps/media-player/synth-tracks.ts`, `src/apps/media-player/index.ts`, `src/styles/apps/media-player.css`
 - **수정 파일**: `src/apps/registry.ts`, `src/i18n/translations.ts`
 - **세부 기능**:
@@ -102,6 +110,7 @@
 90년대 PC 사용자가 겪었던 추억의 디테일을 완성하는 단계입니다.
 
 ### 9.1 Award BIOS POST → Windows 95 풀 부팅 시퀀스
+
 - **신규 파일**: `src/components/bios-post-screen.tsx`
 - **수정 파일**: `src/components/boot-screen.tsx`, `src/components/power-screen.tsx`, `src/app.tsx`
 - **세부 기능**:
@@ -109,6 +118,7 @@
   - 아무 키나 클릭으로 즉시 건너뛰기 가능(반복 사용 시 번거로움 방지)
 
 ### 9.2 정품 Windows 95 블루스크린(BSOD) 이스터에그
+
 - **신규 파일**: `src/components/bsod-screen.tsx`
 - **수정 파일**: `src/apps/run/run-app.tsx`, `src/apps/msdos/dos-engine.ts`, `src/app.tsx`
 - **세부 기능**:
@@ -116,6 +126,7 @@
   - `계속하려면 아무 키나 누르십시오` 입력 시 `chord` 사운드와 함께 데스크톱으로 안전하게 복귀
 
 ### 9.3 화면 보호기 설정 대화상자 확장
+
 - **신규 파일**: `src/apps/display-properties/pipes-settings-dialog.tsx`, `src/apps/display-properties/marquee-settings-dialog.tsx`
 - **수정 파일**: `src/lib/pipes-3d-webgl.ts`, `src/lib/screensaver-engine.ts`, `src/apps/display-properties/display-properties-app.tsx`
 - **세부 기능**:
@@ -129,12 +140,14 @@
 앱이 28개 이상으로 확장된 만큼 로딩 속도와 코드 품질을 프로덕션 수준으로 다듬는 단계입니다.
 
 ### 10.1 코드 스플리팅 & 초기 번들 경량화
+
 - **수정 파일**: `src/apps/registry.ts`, `src/lib/screensaver-engine.ts`, `vite.config.ts`
 - **세부 기능**:
   - WebGL 3D 화면 보호기 3종(`pipes-3d-webgl.ts`, `flower-box-webgl.ts`, `maze-3d-webgl.ts`)을 선택 시점에 동적 `import()`로 로드
   - 대형 앱(`internet-explorer`, `solitaire`, `freecell`, `paint`, `help`, `pc-comm`, `media-player`)을 `React.lazy` + `Suspense`로 분리해 초기 메인 청크를 **500 kB 미만**(Vite 청크 경고 0건)으로 축소
 
 ### 10.2 키보드 네비게이션 & 최종 문서 동기화
+
 - **수정 파일**: `src/app.tsx`, `README.md`, `docs/roadmap.md`, `docs/roadmap-v2.md`
 - **체크리스트**:
   - [ ] 바탕화면 아이콘 방향키(`↑↓←→`) 포커스 이동 및 `Space` / `Enter` / `F2` / `Delete` 일관 동작 확인
