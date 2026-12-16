@@ -11,6 +11,12 @@ import { createPortal } from 'react-dom'
 import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, isAppId, type AppId } from './apps/registry'
 import type { AppLaunchParams } from './apps/types'
 import { appIdForFsNode } from './fs/fs-launch'
+import {
+  clearFsClipboard,
+  isNodeCut,
+  setFsClipboard,
+  useFsClipboard,
+} from './fs/fs-clipboard'
 import { useFs } from './fs/use-fs'
 import { BootScreen } from './components/boot-screen'
 import {
@@ -185,7 +191,17 @@ function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
   const taskbarSettings = useTaskbarSettings()
-  const { readNode, createFile, createFolder, moveNode: moveFsNode, moveToTrash, renameNode, trashCount } = useFs()
+  const {
+    readNode,
+    createFile,
+    createFolder,
+    moveNode: moveFsNode,
+    copyNode: copyFsNode,
+    moveToTrash,
+    renameNode,
+    trashCount,
+  } = useFs()
+  const fsClipboard = useFsClipboard()
   const workspaceRef = useRef<HTMLDivElement>(null)
   const pendingLaunchesRef = useRef<Set<string>>(new Set())
   const {
@@ -843,6 +859,44 @@ function App() {
 
       if (
         activeWindowId === null &&
+        !startOpen &&
+        !contextMenu &&
+        !systemMenu &&
+        !volumeOpen &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey
+      ) {
+        const k = event.key.toLowerCase()
+        if (k === 'x' && selectedNodeIds.size > 0) {
+          event.preventDefault()
+          setFsClipboard('cut', Array.from(selectedNodeIds))
+          return
+        }
+        if (k === 'c' && selectedNodeIds.size > 0) {
+          event.preventDefault()
+          setFsClipboard('copy', Array.from(selectedNodeIds))
+          return
+        }
+        if (k === 'v' && fsClipboard && fsClipboard.nodeIds.length > 0) {
+          event.preventDefault()
+          if (fsClipboard.mode === 'cut') {
+            for (const id of fsClipboard.nodeIds) {
+              const node = readNode(id)
+              if (!node || node.parentId === FS_FOLDER_ID.DESKTOP) continue
+              moveFsNode(id, FS_FOLDER_ID.DESKTOP)
+            }
+            clearFsClipboard()
+          } else {
+            for (const id of fsClipboard.nodeIds) {
+              copyFsNode(id, FS_FOLDER_ID.DESKTOP, locale)
+            }
+          }
+          return
+        }
+      }
+
+      if (
+        activeWindowId === null &&
         selectedNodeIds.size > 0 &&
         !event.ctrlKey &&
         !event.altKey &&
@@ -974,9 +1028,13 @@ function App() {
     contextMenu,
     desktopNodes,
     focusedDesktopTarget,
+    fsClipboard,
     fsIconPositions,
     handleOpenApp,
     handleOpenFsNode,
+    locale,
+    copyFsNode,
+    moveFsNode,
     moveToTrash,
     positions,
     readNode,
@@ -1828,6 +1886,7 @@ function App() {
                 y={pos.y}
                 selected={selectedNodeIds.has(node.id)}
                 focused={isFocused}
+                cut={isNodeCut(fsClipboard, node.id)}
                 dropTarget={dropHover === `folder:${node.id}`}
                 dropKind={node.kind === 'folder' ? 'folder' : undefined}
                 fsId={node.kind === 'folder' ? node.id : undefined}
@@ -1932,7 +1991,23 @@ function App() {
       <DesktopContextMenu
         menu={contextMenu}
         autoArrange={autoArrange}
+        canPaste={Boolean(fsClipboard && fsClipboard.nodeIds.length > 0)}
         onClose={() => setContextMenu(null)}
+        onPaste={() => {
+          if (!fsClipboard || fsClipboard.nodeIds.length === 0) return
+          if (fsClipboard.mode === 'cut') {
+            for (const id of fsClipboard.nodeIds) {
+              const node = readNode(id)
+              if (!node || node.parentId === FS_FOLDER_ID.DESKTOP) continue
+              moveFsNode(id, FS_FOLDER_ID.DESKTOP)
+            }
+            clearFsClipboard()
+          } else {
+            for (const id of fsClipboard.nodeIds) {
+              copyFsNode(id, FS_FOLDER_ID.DESKTOP, locale)
+            }
+          }
+        }}
         onArrangeByName={() => {
           const { height } = getWorkspaceSize()
           arrangeByName(
@@ -1976,6 +2051,14 @@ function App() {
         }}
         onOpenApp={(id) => handleOpenApp(id)}
         onOpenFsNode={handleOpenFsNode}
+        onFsCut={(nodeId) => {
+          const targets = selectedNodeIds.has(nodeId) ? Array.from(selectedNodeIds) : [nodeId]
+          setFsClipboard('cut', targets)
+        }}
+        onFsCopy={(nodeId) => {
+          const targets = selectedNodeIds.has(nodeId) ? Array.from(selectedNodeIds) : [nodeId]
+          setFsClipboard('copy', targets)
+        }}
         onFsDelete={(nodeId) => {
           const targets = selectedNodeIds.has(nodeId) ? Array.from(selectedNodeIds) : [nodeId]
           for (const id of targets) moveToTrash(id)

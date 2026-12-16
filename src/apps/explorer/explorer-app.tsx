@@ -1,0 +1,1847 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
+import { Win95IconLabel } from '../../components/win95-icon-label'
+import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { Win95Select } from '../../components/win95-select'
+import { FS_FOLDER_ID } from '../../fs'
+import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
+import {
+  clearFsClipboard,
+  isNodeCut,
+  setFsClipboard,
+  useFsClipboard,
+} from '../../fs/fs-clipboard'
+import { iconSrcForFsNode } from '../../fs/fs-launch'
+import type { FsNode } from '../../fs/types'
+import { useFs } from '../../fs/use-fs'
+import type { TranslationKey } from '../../i18n/translations'
+import { useI18n } from '../../i18n/use-i18n'
+import { playSound } from '../../lib/sound-engine'
+import { findSpatialNeighbor, isNavDirection, type SpatialItem } from '../../lib/spatial-nav'
+import type { AppWindowProps } from '../types'
+
+type ViewMode = 'large' | 'small' | 'details'
+
+type VirtualNodeId = 'desktop' | 'computer' | 'floppy' | 'control-panel' | 'printers'
+type TreeNodeId = VirtualNodeId | string
+
+type TreeRow = {
+  id: TreeNodeId
+  label: string
+  iconSrc: string
+  depth: number
+  hasChildren: boolean
+  expanded: boolean
+  isLast: boolean
+  ancestorHasNext: boolean[]
+  realFolderId?: string
+  isTrash?: boolean
+}
+
+type RightEntry =
+  | {
+      kind: 'virtual'
+      key: string
+      label: string
+      iconSrc: string
+      typeLabel: string
+      targetTreeId?: TreeNodeId
+      targetAppId?: string
+    }
+  | {
+      kind: 'fs'
+      key: string
+      node: FsNode
+      iconSrc: string
+      typeLabel: string
+    }
+
+type ContextMenuState = {
+  x: number
+  y: number
+  targetNodeId: string | null
+}
+
+function UpLevelGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="4" width="5" height="2" fill="#c08000" />
+      <rect x="2" y="6" width="12" height="8" fill="#ffff00" />
+      <rect x="2" y="5" width="12" height="1" fill="#808000" />
+      <rect x="1" y="4" width="1" height="10" fill="#000000" />
+      <rect x="14" y="6" width="1" height="8" fill="#000000" />
+      <rect x="2" y="14" width="12" height="1" fill="#000000" />
+      <path d="M8 7h1v1h1v1h1v1H9v3H7v-3H5V9h1V8h1V7h1z" fill="#000080" />
+    </svg>
+  )
+}
+
+function CutGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 2h1v3h1v2h1V5h1V2h1v4H8v2H7v1h2v1h1v3H7v-3h1V9H6v1H5v3H2v-3h1V9h2V8H4V6H3V2h1zM3 11v1h1v-1H3zm5 0v1h1v-1H8z"
+      />
+    </svg>
+  )
+}
+
+function CopyGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="2" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="6" y="5" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="8" y="7" width="3" height="1" fill="#000080" />
+      <rect x="8" y="9" width="3" height="1" fill="#000080" />
+      <rect x="8" y="11" width="2" height="1" fill="#000080" />
+    </svg>
+  )
+}
+
+function PasteGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="3" y="3" width="9" height="11" fill="#c08000" stroke="#000000" strokeWidth="1" />
+      <rect x="5" y="1" width="5" height="3" fill="#c0c0c0" stroke="#000000" strokeWidth="1" />
+      <rect x="7" y="6" width="6" height="8" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="8" y="8" width="4" height="1" fill="#808080" />
+      <rect x="8" y="10" width="4" height="1" fill="#808080" />
+    </svg>
+  )
+}
+
+function DeleteGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <path
+        fill="#800000"
+        d="M3 4h2v1h1v1h1v1h2V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-2h1v-1h1V9h1V8H5V7H4V6H3V4z"
+      />
+    </svg>
+  )
+}
+
+function LargeIconsGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="2" width="5" height="5" fill="#000080" />
+      <rect x="9" y="2" width="5" height="5" fill="#008080" />
+      <rect x="2" y="9" width="5" height="5" fill="#808000" />
+      <rect x="9" y="9" width="5" height="5" fill="#800000" />
+    </svg>
+  )
+}
+
+function SmallIconsGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="3" width="3" height="3" fill="#000080" />
+      <rect x="6" y="4" width="8" height="1" fill="currentColor" />
+      <rect x="2" y="8" width="3" height="3" fill="#008080" />
+      <rect x="6" y="9" width="8" height="1" fill="currentColor" />
+      <rect x="2" y="12" width="3" height="3" fill="#808000" />
+      <rect x="6" y="13" width="6" height="1" fill="currentColor" />
+    </svg>
+  )
+}
+
+function DetailsGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="3" width="4" height="1" fill="currentColor" />
+      <rect x="7" y="3" width="3" height="1" fill="currentColor" />
+      <rect x="11" y="3" width="3" height="1" fill="currentColor" />
+      <rect x="2" y="6" width="4" height="1" fill="#808080" />
+      <rect x="7" y="6" width="3" height="1" fill="#808080" />
+      <rect x="11" y="6" width="3" height="1" fill="#808080" />
+      <rect x="2" y="9" width="4" height="1" fill="#808080" />
+      <rect x="7" y="9" width="3" height="1" fill="#808080" />
+      <rect x="11" y="9" width="3" height="1" fill="#808080" />
+      <rect x="2" y="12" width="4" height="1" fill="#808080" />
+      <rect x="7" y="12" width="3" height="1" fill="#808080" />
+      <rect x="11" y="12" width="3" height="1" fill="#808080" />
+    </svg>
+  )
+}
+
+const CONTROL_PANEL_APPLETS: readonly { id: string; labelKey: TranslationKey; iconSrc: string }[] = [
+  { id: 'date-time', labelKey: 'cp.dateTime', iconSrc: '/icons/date-time.png' },
+  { id: 'display-properties', labelKey: 'cp.display', iconSrc: '/icons/computer-display.png' },
+  { id: 'keyboard-properties', labelKey: 'cp.keyboard', iconSrc: '/icons/keyboard.png' },
+  { id: 'mouse-properties', labelKey: 'cp.mouse', iconSrc: '/icons/mouse.png' },
+  { id: 'network-properties', labelKey: 'cp.network', iconSrc: '/icons/network.png' },
+  { id: 'printers', labelKey: 'computer.printers', iconSrc: '/icons/folder-printers.png' },
+  { id: 'regional-settings', labelKey: 'cp.regional', iconSrc: '/icons/regional.png' },
+  { id: 'sounds-properties', labelKey: 'cp.sounds', iconSrc: '/icons/computer-sounds.png' },
+  { id: 'system-properties', labelKey: 'cp.system', iconSrc: '/icons/system.png' },
+]
+
+function formatSize(bytes: number, locale: 'en' | 'ko'): string {
+  if (bytes < 1024) {
+    return locale === 'ko' ? `${bytes}바이트` : `${bytes} bytes`
+  }
+  const kb = Math.max(1, Math.ceil(bytes / 1024))
+  return `${kb}KB`
+}
+
+function formatModified(ts: number, locale: 'en' | 'ko'): string {
+  const d = new Date(ts)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return locale === 'ko' ? `${y}-${m}-${day} ${hh}:${mm}` : `${m}/${day}/${String(y).slice(-2)} ${hh}:${mm}`
+}
+
+export function ExplorerApp({
+  close,
+  openApp,
+  openFsNode,
+  launchParams,
+  setTitle,
+}: AppWindowProps) {
+  const { locale, t } = useI18n()
+  const {
+    nodes,
+    listChildren,
+    readNode,
+    createFolder,
+    createFile,
+    renameNode,
+    moveNode,
+    copyNode,
+    moveToTrash,
+    restoreFromTrash,
+    emptyTrash,
+  } = useFs()
+  const clipboard = useFsClipboard()
+
+  const [selectedTreeId, setSelectedTreeId] = useState<TreeNodeId>(
+    () => launchParams?.folderId ?? FS_FOLDER_ID.C_DRIVE,
+  )
+  const [expandedIds, setExpandedIds] = useState<Set<TreeNodeId>>(
+    () => new Set<TreeNodeId>(['desktop', 'computer', FS_FOLDER_ID.C_DRIVE]),
+  )
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
+  const [focusedKey, setFocusedKey] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<ViewMode>('large')
+  const [showToolbar, setShowToolbar] = useState(true)
+  const [showStatusBar, setShowStatusBar] = useState(true)
+  const [treeWidth, setTreeWidth] = useState(196)
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [dragGhosts, setDragGhosts] = useState<
+    { key: string; iconSrc: string; name: string; x: number; y: number }[]
+  >([])
+  const [marquee, setMarquee] = useState<{ x: number; y: number; width: number; height: number } | null>(
+    null,
+  )
+
+  const shellRef = useRef<HTMLDivElement>(null)
+  const splitRef = useRef<HTMLDivElement>(null)
+  const rightViewRef = useRef<HTMLDivElement>(null)
+  const splitterDragRef = useRef<{ startX: number; originWidth: number } | null>(null)
+  const marqueeOriginRef = useRef<{ x: number; y: number } | null>(null)
+  const fileDragRef = useRef<{
+    nodeId: string
+    nodeIds: string[]
+    startX: number
+    startY: number
+    moved: boolean
+  } | null>(null)
+
+  const getTreeLabel = useCallback(
+    (id: TreeNodeId): string => {
+      if (id === 'desktop') return t('explorer.tree.desktop')
+      if (id === 'computer') return t('app.computer.title')
+      if (id === 'floppy') return t('computer.floppy')
+      if (id === 'control-panel') return t('computer.controlPanel')
+      if (id === 'printers') return t('computer.printers')
+      if (id === FS_FOLDER_ID.TRASH) return t('app.recycle.title')
+      if (id === FS_FOLDER_ID.C_DRIVE) return t('computer.driveC')
+      return nodes[id]?.name ?? id
+    },
+    [nodes, t],
+  )
+
+  // Real FS folder target for paste / new folder / new text doc
+  const activeRealFolderId: string | null = useMemo(() => {
+    if (selectedTreeId === 'desktop') return FS_FOLDER_ID.DESKTOP
+    if (
+      selectedTreeId === 'computer' ||
+      selectedTreeId === 'floppy' ||
+      selectedTreeId === 'control-panel' ||
+      selectedTreeId === 'printers' ||
+      selectedTreeId === FS_FOLDER_ID.TRASH
+    ) {
+      return null
+    }
+    return nodes[selectedTreeId]?.kind === 'folder' ? selectedTreeId : null
+  }, [nodes, selectedTreeId])
+
+  useEffect(() => {
+    const label = getTreeLabel(selectedTreeId)
+    setTitle(t('explorer.windowTitle', { name: label }))
+  }, [getTreeLabel, selectedTreeId, setTitle, t])
+
+  useEffect(() => {
+    if (!contextMenu) return
+    const onPointerDown = () => setContextMenu(null)
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setContextMenu(null)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [contextMenu])
+
+  const getChildFolders = useCallback(
+    (folderId: string): FsNode[] =>
+      listChildren(folderId).filter((node) => node.kind === 'folder'),
+    [listChildren],
+  )
+
+  // Build flattened visible tree rows for authentic Win95 dotted tree rendering
+  const treeRows = useMemo<TreeRow[]>(() => {
+    const rows: TreeRow[] = []
+
+    const pushFsSubfolders = (parentId: string, depth: number, ancestorHasNext: boolean[]) => {
+      const subfolders = getChildFolders(parentId)
+      subfolders.forEach((folder, idx) => {
+        const isLast = idx === subfolders.length - 1
+        const subChildren = getChildFolders(folder.id)
+        const expanded = expandedIds.has(folder.id)
+        rows.push({
+          id: folder.id,
+          label: folder.name,
+          iconSrc: '/icons/folder.png',
+          depth,
+          hasChildren: subChildren.length > 0,
+          expanded,
+          isLast,
+          ancestorHasNext,
+          realFolderId: folder.id,
+        })
+        if (expanded && subChildren.length > 0) {
+          pushFsSubfolders(folder.id, depth + 1, [...ancestorHasNext, !isLast])
+        }
+      })
+    }
+
+    const desktopSubfolders = getChildFolders(FS_FOLDER_ID.DESKTOP)
+    const desktopExpanded = expandedIds.has('desktop')
+    rows.push({
+      id: 'desktop',
+      label: getTreeLabel('desktop'),
+      iconSrc: '/icons/computer-display-small.png',
+      depth: 0,
+      hasChildren: true,
+      expanded: desktopExpanded,
+      isLast: true,
+      ancestorHasNext: [],
+      realFolderId: FS_FOLDER_ID.DESKTOP,
+    })
+
+    if (desktopExpanded) {
+      const desktopTopCount = 2 + desktopSubfolders.length
+      const computerExpanded = expandedIds.has('computer')
+      rows.push({
+        id: 'computer',
+        label: getTreeLabel('computer'),
+        iconSrc: '/icons/computer-small.png',
+        depth: 1,
+        hasChildren: true,
+        expanded: computerExpanded,
+        isLast: false,
+        ancestorHasNext: [false],
+      })
+
+      if (computerExpanded) {
+        const cChildren = getChildFolders(FS_FOLDER_ID.C_DRIVE)
+        const cExpanded = expandedIds.has(FS_FOLDER_ID.C_DRIVE)
+
+        rows.push({
+          id: 'floppy',
+          label: getTreeLabel('floppy'),
+          iconSrc: '/icons/diskette.png',
+          depth: 2,
+          hasChildren: false,
+          expanded: false,
+          isLast: false,
+          ancestorHasNext: [false, true],
+        })
+
+        rows.push({
+          id: FS_FOLDER_ID.C_DRIVE,
+          label: getTreeLabel(FS_FOLDER_ID.C_DRIVE),
+          iconSrc: '/icons/disk.png',
+          depth: 2,
+          hasChildren: cChildren.length > 0,
+          expanded: cExpanded,
+          isLast: false,
+          ancestorHasNext: [false, true],
+          realFolderId: FS_FOLDER_ID.C_DRIVE,
+        })
+
+        if (cExpanded && cChildren.length > 0) {
+          pushFsSubfolders(FS_FOLDER_ID.C_DRIVE, 3, [false, true, true])
+        }
+
+        rows.push({
+          id: 'control-panel',
+          label: getTreeLabel('control-panel'),
+          iconSrc: '/icons/control-panel.png',
+          depth: 2,
+          hasChildren: false,
+          expanded: false,
+          isLast: false,
+          ancestorHasNext: [false, true],
+        })
+
+        rows.push({
+          id: 'printers',
+          label: getTreeLabel('printers'),
+          iconSrc: '/icons/folder-printers-small.png',
+          depth: 2,
+          hasChildren: false,
+          expanded: false,
+          isLast: true,
+          ancestorHasNext: [false, true],
+        })
+      }
+
+      const trashIsLast = desktopSubfolders.length === 0
+      rows.push({
+        id: FS_FOLDER_ID.TRASH,
+        label: getTreeLabel(FS_FOLDER_ID.TRASH),
+        iconSrc: '/icons/recycle-bin-small.png',
+        depth: 1,
+        hasChildren: false,
+        expanded: false,
+        isLast: trashIsLast,
+        ancestorHasNext: [false],
+        isTrash: true,
+      })
+
+      desktopSubfolders.forEach((folder, idx) => {
+        const isLast = idx + 2 === desktopTopCount - 1
+        const subChildren = getChildFolders(folder.id)
+        const expanded = expandedIds.has(folder.id)
+        rows.push({
+          id: folder.id,
+          label: folder.name,
+          iconSrc: '/icons/folder.png',
+          depth: 1,
+          hasChildren: subChildren.length > 0,
+          expanded,
+          isLast,
+          ancestorHasNext: [false],
+          realFolderId: folder.id,
+        })
+        if (expanded && subChildren.length > 0) {
+          pushFsSubfolders(folder.id, 2, [false, !isLast])
+        }
+      })
+    }
+
+    return rows
+  }, [expandedIds, getChildFolders, getTreeLabel])
+
+  const typeLabelForNode = useCallback(
+    (node: FsNode): string => {
+      if (node.kind === 'folder') return t('explorer.type.folder')
+      if (node.kind === 'image') return t('explorer.type.bitmap')
+      if (node.kind === 'rtf-html') return t('explorer.type.document')
+      return t('explorer.type.text')
+    },
+    [t],
+  )
+
+  // Right pane entries for selected tree node
+  const rightEntries = useMemo<RightEntry[]>(() => {
+    if (selectedTreeId === 'desktop') {
+      const desktopFs = listChildren(FS_FOLDER_ID.DESKTOP).map<RightEntry>((node) => ({
+        kind: 'fs',
+        key: node.id,
+        node,
+        iconSrc: iconSrcForFsNode(node),
+        typeLabel: typeLabelForNode(node),
+      }))
+      return [
+        {
+          kind: 'virtual',
+          key: 'v:computer',
+          label: t('app.computer.title'),
+          iconSrc: '/icons/computer.png',
+          typeLabel: t('explorer.type.systemFolder'),
+          targetTreeId: 'computer',
+        },
+        {
+          kind: 'virtual',
+          key: 'v:trash',
+          label: t('app.recycle.title'),
+          iconSrc: '/icons/recycle-bin.png',
+          typeLabel: t('explorer.type.systemFolder'),
+          targetTreeId: FS_FOLDER_ID.TRASH,
+        },
+        ...desktopFs,
+      ]
+    }
+
+    if (selectedTreeId === 'computer') {
+      return [
+        {
+          kind: 'virtual',
+          key: 'v:floppy',
+          label: t('computer.floppy'),
+          iconSrc: '/icons/diskette.png',
+          typeLabel: t('explorer.type.floppy'),
+          targetTreeId: 'floppy',
+        },
+        {
+          kind: 'virtual',
+          key: 'v:drive-c',
+          label: t('computer.driveC'),
+          iconSrc: '/icons/disk.png',
+          typeLabel: t('explorer.type.localDisk'),
+          targetTreeId: FS_FOLDER_ID.C_DRIVE,
+        },
+        {
+          kind: 'virtual',
+          key: 'v:control-panel',
+          label: t('computer.controlPanel'),
+          iconSrc: '/icons/control-panel.png',
+          typeLabel: t('explorer.type.systemFolder'),
+          targetTreeId: 'control-panel',
+        },
+        {
+          kind: 'virtual',
+          key: 'v:printers',
+          label: t('computer.printers'),
+          iconSrc: '/icons/folder-printers.png',
+          typeLabel: t('explorer.type.systemFolder'),
+          targetTreeId: 'printers',
+        },
+      ]
+    }
+
+    if (selectedTreeId === 'control-panel') {
+      return CONTROL_PANEL_APPLETS.map<RightEntry>((applet) => ({
+        kind: 'virtual',
+        key: `v:cp:${applet.id}`,
+        label: t(applet.labelKey),
+        iconSrc: applet.iconSrc,
+        typeLabel: t('explorer.type.controlPanelItem'),
+        targetAppId: applet.id,
+      }))
+    }
+
+    if (selectedTreeId === 'printers' || selectedTreeId === 'floppy') {
+      return []
+    }
+
+    return listChildren(selectedTreeId).map<RightEntry>((node) => ({
+      kind: 'fs',
+      key: node.id,
+      node,
+      iconSrc: iconSrcForFsNode(node),
+      typeLabel: typeLabelForNode(node),
+    }))
+  }, [listChildren, selectedTreeId, t, typeLabelForNode])
+
+  const selectedFsNodes = useMemo(
+    () =>
+      rightEntries
+        .filter((e): e is Extract<RightEntry, { kind: 'fs' }> => e.kind === 'fs' && selectedKeys.has(e.key))
+        .map((e) => e.node),
+    [rightEntries, selectedKeys],
+  )
+
+  const navigateToTree = useCallback((targetId: TreeNodeId) => {
+    if (targetId === 'floppy') {
+      playSound('chord')
+      return
+    }
+    setSelectedTreeId(targetId)
+    setSelectedKeys(new Set())
+    setFocusedKey(null)
+    setContextMenu(null)
+    // Auto-expand ancestor path in tree
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      next.add('desktop')
+      if (
+        targetId === 'computer' ||
+        targetId === 'control-panel' ||
+        targetId === 'printers' ||
+        targetId === FS_FOLDER_ID.C_DRIVE
+      ) {
+        next.add('computer')
+      }
+      if (nodes[targetId]) {
+        next.add('computer')
+        next.add(FS_FOLDER_ID.C_DRIVE)
+        let cursor = nodes[targetId]?.parentId ?? null
+        while (cursor) {
+          next.add(cursor)
+          cursor = nodes[cursor]?.parentId ?? null
+        }
+      }
+      return next
+    })
+  }, [nodes])
+
+  const toggleExpand = useCallback((id: TreeNodeId) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const goUp = useCallback(() => {
+    if (selectedTreeId === 'desktop') return
+    if (selectedTreeId === 'computer' || selectedTreeId === FS_FOLDER_ID.TRASH) {
+      navigateToTree('desktop')
+      return
+    }
+    if (
+      selectedTreeId === 'control-panel' ||
+      selectedTreeId === 'printers' ||
+      selectedTreeId === FS_FOLDER_ID.C_DRIVE
+    ) {
+      navigateToTree('computer')
+      return
+    }
+    const node = nodes[selectedTreeId]
+    if (node?.parentId) {
+      if (node.parentId === FS_FOLDER_ID.DESKTOP) navigateToTree('desktop')
+      else navigateToTree(node.parentId)
+    } else {
+      navigateToTree('computer')
+    }
+  }, [navigateToTree, nodes, selectedTreeId])
+
+  const openEntry = useCallback(
+    (entry: RightEntry) => {
+      if (entry.kind === 'virtual') {
+        if (entry.targetAppId) {
+          openApp(entry.targetAppId)
+        } else if (entry.targetTreeId) {
+          navigateToTree(entry.targetTreeId)
+        }
+        return
+      }
+      if (selectedTreeId === FS_FOLDER_ID.TRASH) return
+      if (entry.node.kind === 'folder') {
+        navigateToTree(entry.node.id)
+      } else {
+        openFsNode(entry.node.id)
+      }
+    },
+    [navigateToTree, openApp, openFsNode, selectedTreeId],
+  )
+
+  const handleCut = useCallback(() => {
+    if (selectedTreeId === FS_FOLDER_ID.TRASH) return
+    const ids = selectedFsNodes.map((n) => n.id)
+    if (ids.length === 0) return
+    setFsClipboard('cut', ids)
+  }, [selectedFsNodes, selectedTreeId])
+
+  const handleCopy = useCallback(() => {
+    if (selectedTreeId === FS_FOLDER_ID.TRASH) return
+    const ids = selectedFsNodes.map((n) => n.id)
+    if (ids.length === 0) return
+    setFsClipboard('copy', ids)
+  }, [selectedFsNodes, selectedTreeId])
+
+  const canPaste = Boolean(clipboard && clipboard.nodeIds.length > 0 && activeRealFolderId)
+
+  const handlePaste = useCallback(() => {
+    if (!clipboard || !activeRealFolderId) return
+    if (clipboard.mode === 'cut') {
+      let anyMoved = false
+      for (const id of clipboard.nodeIds) {
+        const node = readNode(id)
+        if (!node) continue
+        if (node.parentId === activeRealFolderId) continue
+        if (moveNode(id, activeRealFolderId)) anyMoved = true
+      }
+      clearFsClipboard()
+      if (anyMoved) setSelectedKeys(new Set())
+      return
+    }
+    const pastedIds: string[] = []
+    for (const id of clipboard.nodeIds) {
+      const created = copyNode(id, activeRealFolderId, locale)
+      if (created) pastedIds.push(created.id)
+    }
+    if (pastedIds.length > 0) {
+      setSelectedKeys(new Set(pastedIds))
+      setFocusedKey(pastedIds[0])
+    }
+  }, [activeRealFolderId, clipboard, copyNode, locale, moveNode, readNode])
+
+  const handleDelete = useCallback(() => {
+    if (selectedFsNodes.length === 0) return
+    if (selectedTreeId === FS_FOLDER_ID.TRASH) {
+      emptyTrash()
+      setSelectedKeys(new Set())
+      return
+    }
+    for (const node of selectedFsNodes) {
+      moveToTrash(node.id)
+    }
+    playSound('chimes')
+    setSelectedKeys(new Set())
+  }, [emptyTrash, moveToTrash, selectedFsNodes, selectedTreeId])
+
+  const handleRename = useCallback(() => {
+    if (selectedFsNodes.length !== 1 || selectedTreeId === FS_FOLDER_ID.TRASH) return
+    const node = selectedFsNodes[0]
+    const next = window.prompt(t('explorer.renamePrompt'), node.name)
+    if (next) renameNode(node.id, next)
+  }, [renameNode, selectedFsNodes, selectedTreeId, t])
+
+  const handleNewFolder = useCallback(() => {
+    if (!activeRealFolderId) return
+    const created = createFolder(
+      activeRealFolderId,
+      locale === 'ko' ? '새 폴더' : 'New Folder',
+    )
+    if (created) {
+      setSelectedKeys(new Set([created.id]))
+      setFocusedKey(created.id)
+    }
+  }, [activeRealFolderId, createFolder, locale])
+
+  const handleNewTextDoc = useCallback(() => {
+    if (!activeRealFolderId) return
+    const created = createFile({
+      parentId: activeRealFolderId,
+      name: locale === 'ko' ? '새 텍스트 문서.txt' : 'New Text Document.txt',
+      kind: 'text',
+      content: '',
+    })
+    if (created) {
+      setSelectedKeys(new Set([created.id]))
+      setFocusedKey(created.id)
+    }
+  }, [activeRealFolderId, createFile, locale])
+
+  const selectAll = useCallback(() => {
+    setSelectedKeys(new Set(rightEntries.map((e) => e.key)))
+  }, [rightEntries])
+
+  const invertSelection = useCallback(() => {
+    setSelectedKeys((prev) => {
+      const next = new Set<string>()
+      for (const entry of rightEntries) {
+        if (!prev.has(entry.key)) next.add(entry.key)
+      }
+      return next
+    })
+  }, [rightEntries])
+
+  const selectSingleKey = useCallback((key: string, additive: boolean) => {
+    setSelectedKeys((prev) => {
+      if (!additive) return new Set([key])
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const mod = event.ctrlKey || event.metaKey
+      if (mod && !event.altKey) {
+        const k = event.key.toLowerCase()
+        if (k === 'a') {
+          event.preventDefault()
+          selectAll()
+          return
+        }
+        if (k === 'x') {
+          event.preventDefault()
+          handleCut()
+          return
+        }
+        if (k === 'c') {
+          event.preventDefault()
+          handleCopy()
+          return
+        }
+        if (k === 'v') {
+          event.preventDefault()
+          handlePaste()
+          return
+        }
+      }
+
+      if (!event.altKey && !event.metaKey && isNavDirection(event.key)) {
+        const el = rightViewRef.current
+        if (!el) return
+        event.preventDefault()
+        const viewRect = el.getBoundingClientRect()
+        const buttons = Array.from(el.querySelectorAll<HTMLElement>('[data-exp-item-key]'))
+        const items: SpatialItem<string>[] = []
+        for (const btn of buttons) {
+          const key = btn.dataset.expItemKey
+          if (!key) continue
+          const br = btn.getBoundingClientRect()
+          items.push({
+            id: key,
+            cx: br.left - viewRect.left + el.scrollLeft + br.width / 2,
+            cy: br.top - viewRect.top + el.scrollTop + br.height / 2,
+          })
+        }
+        const nextKey = findSpatialNeighbor(items, focusedKey, event.key)
+        if (nextKey) {
+          setFocusedKey(nextKey)
+          if (!event.ctrlKey) selectSingleKey(nextKey, false)
+          const target = el.querySelector<HTMLElement>(
+            `[data-exp-item-key="${CSS.escape(nextKey)}"]`,
+          )
+          target?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+        return
+      }
+
+      if (event.ctrlKey || event.altKey || event.metaKey) return
+      if (event.key === 'Backspace') {
+        event.preventDefault()
+        goUp()
+        return
+      }
+      if (event.key === 'Delete' && selectedFsNodes.length > 0) {
+        event.preventDefault()
+        handleDelete()
+        return
+      }
+      if (event.key === 'F2' && selectedFsNodes.length === 1) {
+        event.preventDefault()
+        handleRename()
+        return
+      }
+      if (event.key === 'Enter') {
+        const chosen = rightEntries.filter((e) => selectedKeys.has(e.key))
+        if (chosen.length > 0) {
+          event.preventDefault()
+          for (const item of chosen) openEntry(item)
+        }
+      }
+    },
+    [
+      focusedKey,
+      goUp,
+      handleCopy,
+      handleCut,
+      handleDelete,
+      handlePaste,
+      handleRename,
+      openEntry,
+      rightEntries,
+      selectAll,
+      selectSingleKey,
+      selectedFsNodes.length,
+      selectedKeys,
+    ],
+  )
+
+  // File drag from right pane -> left tree / subfolders / Desktop / Recycle Bin
+  const handleItemPointerDown = (entry: RightEntry, event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    shellRef.current?.focus()
+    setContextMenu(null)
+    setFocusedKey(entry.key)
+    const additive = event.ctrlKey || event.metaKey
+    if (additive) {
+      selectSingleKey(entry.key, true)
+      return
+    }
+    const alreadySelected = selectedKeys.has(entry.key)
+    if (!alreadySelected) {
+      selectSingleKey(entry.key, false)
+    }
+    if (entry.kind !== 'fs' || selectedTreeId === FS_FOLDER_ID.TRASH) return
+
+    const dragIds = alreadySelected
+      ? rightEntries
+          .filter((e): e is Extract<RightEntry, { kind: 'fs' }> => e.kind === 'fs' && selectedKeys.has(e.key))
+          .map((e) => e.node.id)
+      : [entry.node.id]
+
+    fileDragRef.current = {
+      nodeId: entry.node.id,
+      nodeIds: dragIds,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleItemPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = fileDragRef.current
+    if (!drag) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return
+    drag.moved = true
+    const drop = readFsPointerDrop(event.clientX, event.clientY, drag.nodeId)
+    paintFsDropHighlight(event.clientX, event.clientY, drop)
+    setDragGhosts(
+      drag.nodeIds.flatMap((id, idx) => {
+        const n = readNode(id)
+        if (!n) return []
+        return [
+          {
+            key: id,
+            iconSrc: iconSrcForFsNode(n),
+            name: n.name,
+            x: event.clientX - 24 + idx * 10,
+            y: event.clientY - 16 + idx * 10,
+          },
+        ]
+      }),
+    )
+  }
+
+  const handleItemPointerUp = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = fileDragRef.current
+    fileDragRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    clearFsDropHighlight()
+    setDragGhosts([])
+    if (!drag) return
+    if (!drag.moved) {
+      if (!(event.ctrlKey || event.metaKey)) {
+        selectSingleKey(drag.nodeId, false)
+      }
+      return
+    }
+    const drop = readFsPointerDrop(event.clientX, event.clientY, drag.nodeId)
+    if (drop.kind === 'self') {
+      const name = readNode(drag.nodeId)?.name
+      if (name) setMoveErrorName(name)
+      return
+    }
+    if (drop.kind === 'recycle') {
+      for (const id of drag.nodeIds) moveToTrash(id)
+      playSound('chimes')
+      setSelectedKeys(new Set())
+      return
+    }
+    if (drop.kind === 'folder') {
+      if (drop.id === activeRealFolderId) return
+      let movedAny = false
+      for (const id of drag.nodeIds) {
+        if (moveNode(id, drop.id)) movedAny = true
+      }
+      if (movedAny) setSelectedKeys(new Set())
+      return
+    }
+    const hit = document.elementFromPoint(event.clientX, event.clientY)
+    if (hit?.closest('.w95-workspace') && !hit.closest('.w95-window')) {
+      let movedAny = false
+      for (const id of drag.nodeIds) {
+        if (moveNode(id, FS_FOLDER_ID.DESKTOP)) movedAny = true
+      }
+      if (movedAny) setSelectedKeys(new Set())
+    }
+  }
+
+  // Right pane empty-space marquee selection
+  const handleRightViewPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('[data-exp-item-key]')) return
+    shellRef.current?.focus()
+    setContextMenu(null)
+    if (!(event.ctrlKey || event.metaKey)) {
+      setSelectedKeys(new Set())
+    }
+    const el = rightViewRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    marqueeOriginRef.current = {
+      x: event.clientX - rect.left + el.scrollLeft,
+      y: event.clientY - rect.top + el.scrollTop,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleRightViewPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const origin = marqueeOriginRef.current
+    const el = rightViewRef.current
+    if (!origin || !el) return
+    const rect = el.getBoundingClientRect()
+    const curX = Math.max(0, Math.min(el.scrollWidth, event.clientX - rect.left + el.scrollLeft))
+    const curY = Math.max(0, Math.min(el.scrollHeight, event.clientY - rect.top + el.scrollTop))
+    const x = Math.min(origin.x, curX)
+    const y = Math.min(origin.y, curY)
+    const width = Math.abs(curX - origin.x)
+    const height = Math.abs(curY - origin.y)
+    if (width < 3 && height < 3) return
+    setMarquee({ x, y, width, height })
+
+    const nextSelected = new Set<string>()
+    const buttons = el.querySelectorAll<HTMLElement>('[data-exp-item-key]')
+    for (const btn of buttons) {
+      const key = btn.dataset.expItemKey
+      if (!key) continue
+      const br = btn.getBoundingClientRect()
+      const bx = br.left - rect.left + el.scrollLeft
+      const by = br.top - rect.top + el.scrollTop
+      if (bx < x + width && bx + br.width > x && by < y + height && by + br.height > y) {
+        nextSelected.add(key)
+      }
+    }
+    setSelectedKeys(nextSelected)
+  }
+
+  const handleRightViewPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    marqueeOriginRef.current = null
+    setMarquee(null)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const handleRightContextMenu = (event: MouseEvent<HTMLElement>, targetNodeId: string | null) => {
+    event.preventDefault()
+    event.stopPropagation()
+    shellRef.current?.focus()
+    if (targetNodeId && !selectedKeys.has(targetNodeId)) {
+      setSelectedKeys(new Set([targetNodeId]))
+      setFocusedKey(targetNodeId)
+    }
+    setContextMenu({ x: event.clientX, y: event.clientY, targetNodeId })
+  }
+
+  const toolbarLocations = useMemo(
+    () => [
+      { value: 'desktop', label: getTreeLabel('desktop') },
+      { value: 'computer', label: getTreeLabel('computer') },
+      { value: FS_FOLDER_ID.C_DRIVE, label: getTreeLabel(FS_FOLDER_ID.C_DRIVE) },
+      { value: FS_FOLDER_ID.MY_DOCUMENTS, label: getTreeLabel(FS_FOLDER_ID.MY_DOCUMENTS) },
+      { value: FS_FOLDER_ID.WINDOWS, label: getTreeLabel(FS_FOLDER_ID.WINDOWS) },
+      { value: FS_FOLDER_ID.TRASH, label: getTreeLabel(FS_FOLDER_ID.TRASH) },
+      ...(![
+        'desktop',
+        'computer',
+        FS_FOLDER_ID.C_DRIVE,
+        FS_FOLDER_ID.MY_DOCUMENTS,
+        FS_FOLDER_ID.WINDOWS,
+        FS_FOLDER_ID.TRASH,
+      ].includes(selectedTreeId)
+        ? [{ value: selectedTreeId, label: getTreeLabel(selectedTreeId) }]
+        : []),
+    ],
+    [getTreeLabel, selectedTreeId],
+  )
+
+  const menus = useMemo<MenubarMenu[]>(
+    () => [
+      {
+        id: 'file',
+        label: t('menu.file'),
+        items: [
+          {
+            label: t('ctx.newFolder'),
+            disabled: !activeRealFolderId,
+            onSelect: handleNewFolder,
+          },
+          {
+            label: t('ctx.newTextDoc'),
+            disabled: !activeRealFolderId,
+            onSelect: handleNewTextDoc,
+          },
+          { type: 'divider' },
+          {
+            label: t('menu.open'),
+            disabled: selectedKeys.size === 0,
+            onSelect: () => {
+              const first = rightEntries.find((e) => selectedKeys.has(e.key))
+              if (first) openEntry(first)
+            },
+          },
+          {
+            label: t('ctx.delete'),
+            shortcut: 'Del',
+            disabled: selectedFsNodes.length === 0,
+            onSelect: handleDelete,
+          },
+          {
+            label: t('ctx.rename'),
+            shortcut: 'F2',
+            disabled: selectedFsNodes.length !== 1 || selectedTreeId === FS_FOLDER_ID.TRASH,
+            onSelect: handleRename,
+          },
+          { type: 'divider' },
+          { label: t('menu.close'), onSelect: close },
+        ],
+      },
+      {
+        id: 'edit',
+        label: t('menu.edit'),
+        items: [
+          {
+            label: t('menu.cut'),
+            shortcut: 'Ctrl+X',
+            disabled: selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH,
+            onSelect: handleCut,
+          },
+          {
+            label: t('menu.copy'),
+            shortcut: 'Ctrl+C',
+            disabled: selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH,
+            onSelect: handleCopy,
+          },
+          {
+            label: t('menu.paste'),
+            shortcut: 'Ctrl+V',
+            disabled: !canPaste,
+            onSelect: handlePaste,
+          },
+          { type: 'divider' },
+          { label: t('menu.selectAll'), shortcut: 'Ctrl+A', onSelect: selectAll },
+          { label: t('menu.invertSelection'), onSelect: invertSelection },
+        ],
+      },
+      {
+        id: 'view',
+        label: t('menu.view'),
+        items: [
+          {
+            label: t('explorer.toolbar'),
+            checked: showToolbar,
+            onSelect: () => setShowToolbar((v) => !v),
+          },
+          {
+            label: t('menu.statusBar'),
+            checked: showStatusBar,
+            onSelect: () => setShowStatusBar((v) => !v),
+          },
+          { type: 'divider' },
+          {
+            label: t('menu.largeIcons'),
+            checked: viewMode === 'large',
+            onSelect: () => setViewMode('large'),
+          },
+          {
+            label: t('menu.smallIcons'),
+            checked: viewMode === 'small',
+            onSelect: () => setViewMode('small'),
+          },
+          {
+            label: t('menu.details'),
+            checked: viewMode === 'details',
+            onSelect: () => setViewMode('details'),
+          },
+          { type: 'divider' },
+          {
+            label: t('menu.upOneLevel'),
+            disabled: selectedTreeId === 'desktop',
+            onSelect: goUp,
+          },
+          {
+            label: t('menu.refresh'),
+            shortcut: 'F5',
+            onSelect: () => setSelectedKeys(new Set()),
+          },
+        ],
+      },
+      {
+        id: 'tools',
+        label: t('explorer.tools'),
+        items: [
+          {
+            label: t('start.findFiles'),
+            onSelect: () => openApp('find'),
+          },
+        ],
+      },
+      {
+        id: 'help',
+        label: t('menu.help'),
+        items: [
+          { label: t('menu.helpTopics'), onSelect: () => openApp('help') },
+          { type: 'divider' },
+          { label: t('menu.aboutWindows'), onSelect: () => openApp('welcome') },
+        ],
+      },
+    ],
+    [
+      activeRealFolderId,
+      canPaste,
+      close,
+      goUp,
+      handleCopy,
+      handleCut,
+      handleDelete,
+      handleNewFolder,
+      handleNewTextDoc,
+      handlePaste,
+      handleRename,
+      invertSelection,
+      openApp,
+      openEntry,
+      rightEntries,
+      selectAll,
+      selectedFsNodes.length,
+      selectedKeys,
+      selectedTreeId,
+      showStatusBar,
+      showToolbar,
+      t,
+      viewMode,
+    ],
+  )
+
+  const totalBytes = useMemo(() => {
+    const target =
+      selectedFsNodes.length > 0
+        ? selectedFsNodes
+        : rightEntries
+            .filter((e): e is Extract<RightEntry, { kind: 'fs' }> => e.kind === 'fs')
+            .map((e) => e.node)
+    return target.reduce((sum, n) => sum + (n.kind === 'folder' ? 0 : n.size), 0)
+  }, [rightEntries, selectedFsNodes])
+
+  const activeLabel = getTreeLabel(selectedTreeId)
+
+  return (
+    <div
+      ref={shellRef}
+      className="w95-shell-app w95-explorer-app"
+      tabIndex={-1}
+      style={{ outline: 'none' }}
+      onKeyDown={handleKeyDown}
+    >
+      <Win95Menubar menus={menus} />
+
+      {showToolbar ? (
+        <div className="w95-exp-toolbar">
+          <div className="w95-exp-toolbar__location">
+            <Win95Select
+              aria-label={t('explorer.allFolders')}
+              width={160}
+              value={selectedTreeId}
+              options={toolbarLocations}
+              onChange={(val) => navigateToTree(val)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="w95-exp-toolbtn w95-bevel-out"
+            title={t('menu.upOneLevel')}
+            aria-label={t('menu.upOneLevel')}
+            disabled={selectedTreeId === 'desktop'}
+            onClick={goUp}
+          >
+            <UpLevelGlyph />
+          </button>
+
+          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="w95-exp-toolbtn w95-bevel-out"
+            title={t('menu.cut')}
+            aria-label={t('menu.cut')}
+            disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
+            onClick={handleCut}
+          >
+            <CutGlyph />
+          </button>
+          <button
+            type="button"
+            className="w95-exp-toolbtn w95-bevel-out"
+            title={t('menu.copy')}
+            aria-label={t('menu.copy')}
+            disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
+            onClick={handleCopy}
+          >
+            <CopyGlyph />
+          </button>
+          <button
+            type="button"
+            className="w95-exp-toolbtn w95-bevel-out"
+            title={t('menu.paste')}
+            aria-label={t('menu.paste')}
+            disabled={!canPaste}
+            onClick={handlePaste}
+          >
+            <PasteGlyph />
+          </button>
+
+          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="w95-exp-toolbtn w95-bevel-out"
+            title={t('ctx.delete')}
+            aria-label={t('ctx.delete')}
+            disabled={selectedFsNodes.length === 0}
+            onClick={handleDelete}
+          >
+            <DeleteGlyph />
+          </button>
+
+          <span className="w95-exp-toolbar__sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={`w95-exp-toolbtn ${viewMode === 'large' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
+            title={t('menu.largeIcons')}
+            aria-label={t('menu.largeIcons')}
+            onClick={() => setViewMode('large')}
+          >
+            <LargeIconsGlyph />
+          </button>
+          <button
+            type="button"
+            className={`w95-exp-toolbtn ${viewMode === 'small' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
+            title={t('menu.smallIcons')}
+            aria-label={t('menu.smallIcons')}
+            onClick={() => setViewMode('small')}
+          >
+            <SmallIconsGlyph />
+          </button>
+          <button
+            type="button"
+            className={`w95-exp-toolbtn ${viewMode === 'details' ? 'w95-bevel-in w95-exp-toolbtn--active' : 'w95-bevel-out'}`}
+            title={t('menu.details')}
+            aria-label={t('menu.details')}
+            onClick={() => setViewMode('details')}
+          >
+            <DetailsGlyph />
+          </button>
+        </div>
+      ) : null}
+
+      <div ref={splitRef} className="w95-exp-split">
+        {/* Left Tree Pane */}
+        <div className="w95-exp-pane w95-exp-pane--left" style={{ width: treeWidth }}>
+          <div className="w95-exp-pane__header w95-tray">{t('explorer.allFolders')}</div>
+          <div className="w95-exp-tree w95-bevel-in" role="tree" aria-label={t('explorer.allFolders')}>
+            {treeRows.map((row) => {
+              const isSelected = row.id === selectedTreeId
+              return (
+                <div
+                  key={row.id}
+                  role="treeitem"
+                  aria-selected={isSelected}
+                  aria-expanded={row.hasChildren ? row.expanded : undefined}
+                  className={`w95-tree-row${isSelected ? ' w95-tree-row--selected' : ''}`}
+                  data-desktop-drop={
+                    row.isTrash ? 'recycle' : row.realFolderId ? 'folder' : undefined
+                  }
+                  data-fs-id={row.realFolderId}
+                  onClick={() => navigateToTree(row.id)}
+                  onDoubleClick={() => {
+                    if (row.hasChildren) toggleExpand(row.id)
+                  }}
+                >
+                  {row.depth > 0
+                    ? row.ancestorHasNext.slice(1).map((hasLine, idx) => (
+                        <span
+                          key={idx}
+                          className={`w95-tree-row__indent${hasLine ? ' w95-tree-row__indent--line' : ''}`}
+                          aria-hidden="true"
+                        />
+                      ))
+                    : null}
+
+                  {row.depth > 0 ? (
+                    <span
+                      className={`w95-tree-row__joint${row.isLast ? ' w95-tree-row__joint--last' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {row.hasChildren ? (
+                        <button
+                          type="button"
+                          className="w95-tree-row__toggle"
+                          aria-label={row.expanded ? 'Collapse' : 'Expand'}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleExpand(row.id)
+                          }}
+                        >
+                          {row.expanded ? '−' : '+'}
+                        </button>
+                      ) : null}
+                    </span>
+                  ) : null}
+
+                  <img
+                    className="w95-tree-row__icon"
+                    src={row.iconSrc}
+                    alt=""
+                    width={16}
+                    height={16}
+                    draggable={false}
+                  />
+                  <span className="w95-tree-row__label">{row.label}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Draggable Center Splitter */}
+        <div
+          className="w95-exp-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize folder tree"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return
+            e.preventDefault()
+            splitterDragRef.current = { startX: e.clientX, originWidth: treeWidth }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            const drag = splitterDragRef.current
+            if (!drag) return
+            const totalW = splitRef.current?.clientWidth ?? 540
+            const maxLeft = Math.max(150, Math.min(360, totalW - 180))
+            const next = Math.round(
+              Math.max(120, Math.min(maxLeft, drag.originWidth + (e.clientX - drag.startX))),
+            )
+            setTreeWidth(next)
+          }}
+          onPointerUp={(e) => {
+            splitterDragRef.current = null
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+          }}
+          onPointerCancel={(e) => {
+            splitterDragRef.current = null
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+          }}
+        />
+
+        {/* Right File List Pane */}
+        <div className="w95-exp-pane w95-exp-pane--right">
+          <div className="w95-exp-pane__header w95-tray">
+            {t('explorer.contentsOf', { name: activeLabel })}
+          </div>
+          <div
+            ref={rightViewRef}
+            className={`w95-explorer-view w95-exp-right-view w95-bevel-in${
+              viewMode === 'details' ? ' w95-explorer-view--details' : ''
+            }`}
+            data-desktop-drop={
+              selectedTreeId === FS_FOLDER_ID.TRASH
+                ? 'recycle'
+                : activeRealFolderId
+                  ? 'folder'
+                  : undefined
+            }
+            data-fs-id={activeRealFolderId ?? undefined}
+            onPointerDown={handleRightViewPointerDown}
+            onPointerMove={handleRightViewPointerMove}
+            onPointerUp={handleRightViewPointerUp}
+            onPointerCancel={handleRightViewPointerUp}
+            onContextMenu={(e) => handleRightContextMenu(e, null)}
+            role="presentation"
+          >
+            {viewMode === 'details' ? (
+              <>
+                <div className="w95-exp-details-header">
+                  <span className="w95-bevel-out">{t('menu.colName')}</span>
+                  <span className="w95-bevel-out w95-exp-details-header--num">
+                    {t('explorer.colSize')}
+                  </span>
+                  <span className="w95-bevel-out">{t('explorer.colType')}</span>
+                  <span className="w95-bevel-out">{t('explorer.colModified')}</span>
+                </div>
+                <div className="w95-details-body">
+                  {rightEntries.map((entry) => {
+                    const selected = selectedKeys.has(entry.key)
+                    const cut = entry.kind === 'fs' && isNodeCut(clipboard, entry.node.id)
+                    return (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        data-exp-item-key={entry.key}
+                        data-desktop-drop={
+                          entry.kind === 'fs' && entry.node.kind === 'folder'
+                            ? 'folder'
+                            : entry.kind === 'virtual' && entry.targetTreeId === FS_FOLDER_ID.TRASH
+                              ? 'recycle'
+                              : undefined
+                        }
+                        data-fs-id={
+                          entry.kind === 'fs' && entry.node.kind === 'folder'
+                            ? entry.node.id
+                            : undefined
+                        }
+                        className={`w95-exp-details-row${selected ? ' w95-details-row--selected' : ''}${cut ? ' w95-item--cut' : ''}`}
+                        onPointerDown={(e) => handleItemPointerDown(entry, e)}
+                        onPointerMove={handleItemPointerMove}
+                        onPointerUp={handleItemPointerUp}
+                        onPointerCancel={handleItemPointerUp}
+                        onDoubleClick={() => openEntry(entry)}
+                        onContextMenu={(e) =>
+                          handleRightContextMenu(e, entry.kind === 'fs' ? entry.node.id : null)
+                        }
+                      >
+                        <span className="w95-details-row__name">
+                          <img src={entry.iconSrc} alt="" width={16} height={16} draggable={false} />
+                          <span className="w95-details-row__desc">
+                            {entry.kind === 'fs' ? entry.node.name : entry.label}
+                          </span>
+                        </span>
+                        <span className="w95-exp-details-num">
+                          {entry.kind === 'fs' && entry.node.kind !== 'folder'
+                            ? formatSize(entry.node.size, locale)
+                            : ''}
+                        </span>
+                        <span className="w95-details-row__desc">{entry.typeLabel}</span>
+                        <span className="w95-details-row__desc">
+                          {entry.kind === 'fs' ? formatModified(entry.node.updatedAt, locale) : ''}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            ) : viewMode === 'small' ? (
+              <div className="w95-icon-list-small">
+                {rightEntries.map((entry) => {
+                  const selected = selectedKeys.has(entry.key)
+                  const cut = entry.kind === 'fs' && isNodeCut(clipboard, entry.node.id)
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      data-exp-item-key={entry.key}
+                      data-desktop-drop={
+                        entry.kind === 'fs' && entry.node.kind === 'folder' ? 'folder' : undefined
+                      }
+                      data-fs-id={
+                        entry.kind === 'fs' && entry.node.kind === 'folder'
+                          ? entry.node.id
+                          : undefined
+                      }
+                      className={`w95-small-icon${selected ? ' w95-small-icon--selected' : ''}${cut ? ' w95-item--cut' : ''}`}
+                      onPointerDown={(e) => handleItemPointerDown(entry, e)}
+                      onPointerMove={handleItemPointerMove}
+                      onPointerUp={handleItemPointerUp}
+                      onPointerCancel={handleItemPointerUp}
+                      onDoubleClick={() => openEntry(entry)}
+                      onContextMenu={(e) =>
+                        handleRightContextMenu(e, entry.kind === 'fs' ? entry.node.id : null)
+                      }
+                    >
+                      <img src={entry.iconSrc} alt="" width={16} height={16} draggable={false} />
+                      <span>{entry.kind === 'fs' ? entry.node.name : entry.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="w95-icon-grid">
+                {rightEntries.map((entry) => {
+                  const selected = selectedKeys.has(entry.key)
+                  const focused = focusedKey === entry.key
+                  const cut = entry.kind === 'fs' && isNodeCut(clipboard, entry.node.id)
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      data-exp-item-key={entry.key}
+                      data-desktop-drop={
+                        entry.kind === 'fs' && entry.node.kind === 'folder'
+                          ? 'folder'
+                          : entry.kind === 'virtual' && entry.targetTreeId === FS_FOLDER_ID.TRASH
+                            ? 'recycle'
+                            : undefined
+                      }
+                      data-fs-id={
+                        entry.kind === 'fs' && entry.node.kind === 'folder'
+                          ? entry.node.id
+                          : undefined
+                      }
+                      className={`w95-grid-icon${selected ? ' w95-grid-icon--selected' : ''}${focused ? ' w95-grid-icon--focused' : ''}${cut ? ' w95-item--cut' : ''}`}
+                      onPointerDown={(e) => handleItemPointerDown(entry, e)}
+                      onPointerMove={handleItemPointerMove}
+                      onPointerUp={handleItemPointerUp}
+                      onPointerCancel={handleItemPointerUp}
+                      onDoubleClick={() => openEntry(entry)}
+                      onContextMenu={(e) =>
+                        handleRightContextMenu(e, entry.kind === 'fs' ? entry.node.id : null)
+                      }
+                    >
+                      <span
+                        className="w95-icon-glyph"
+                        style={{ '--w95-icon-mask': `url("${entry.iconSrc}")` } as CSSProperties}
+                      >
+                        <img src={entry.iconSrc} alt="" width={32} height={32} draggable={false} />
+                      </span>
+                      <Win95IconLabel
+                        text={entry.kind === 'fs' ? entry.node.name : entry.label}
+                        className="w95-grid-icon__label"
+                      />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {marquee ? (
+              <div
+                className="w95-explorer-marquee"
+                style={{
+                  left: marquee.x,
+                  top: marquee.y,
+                  width: marquee.width,
+                  height: marquee.height,
+                }}
+                aria-hidden="true"
+              />
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {showStatusBar ? (
+        <div className="w95-statusbar">
+          <div className="w95-statusbar__pane w95-tray">
+            {selectedKeys.size > 0
+              ? t('explorer.statusSelected', { count: selectedKeys.size })
+              : t('status.objects', { count: rightEntries.length })}
+          </div>
+          <div className="w95-statusbar__pane w95-statusbar__pane--fixed w95-tray">
+            {formatSize(totalBytes, locale)}
+          </div>
+        </div>
+      ) : null}
+
+      {contextMenu
+        ? createPortal(
+            <ul
+              className="w95-ctx w95-window-frame"
+              style={{
+                left: Math.min(contextMenu.x, window.innerWidth - 170),
+                top: Math.min(contextMenu.y, window.innerHeight - 210),
+                zIndex: 1300,
+              }}
+              role="menu"
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {contextMenu.targetNodeId ? (
+                selectedTreeId === FS_FOLDER_ID.TRASH ? (
+                  <>
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item w95-ctx__item--default"
+                        onClick={() => {
+                          restoreFromTrash(contextMenu.targetNodeId!)
+                          setContextMenu(null)
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('sysmenu.restore')}</span>
+                      </button>
+                    </li>
+                    <li className="w95-ctx__divider" aria-hidden="true" />
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item"
+                        onClick={() => {
+                          emptyTrash()
+                          setContextMenu(null)
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('menu.emptyRecycle')}</span>
+                      </button>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item w95-ctx__item--default"
+                        onClick={() => {
+                          const target = rightEntries.find((e) => e.key === contextMenu.targetNodeId)
+                          setContextMenu(null)
+                          if (target) openEntry(target)
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('ctx.open')}</span>
+                      </button>
+                    </li>
+                    <li className="w95-ctx__divider" aria-hidden="true" />
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item"
+                        onClick={() => {
+                          setContextMenu(null)
+                          handleCut()
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('ctx.cut')}</span>
+                      </button>
+                    </li>
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item"
+                        onClick={() => {
+                          setContextMenu(null)
+                          handleCopy()
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('ctx.copy')}</span>
+                      </button>
+                    </li>
+                    <li className="w95-ctx__divider" aria-hidden="true" />
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item"
+                        onClick={() => {
+                          setContextMenu(null)
+                          handleDelete()
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('ctx.delete')}</span>
+                      </button>
+                    </li>
+                    <li className="w95-ctx__entry">
+                      <button
+                        type="button"
+                        className="w95-ctx__item"
+                        disabled={selectedFsNodes.length !== 1}
+                        onClick={() => {
+                          setContextMenu(null)
+                          handleRename()
+                        }}
+                      >
+                        <span className="w95-ctx__check" />
+                        <span className="w95-ctx__label">{t('ctx.rename')}</span>
+                      </button>
+                    </li>
+                  </>
+                )
+              ) : (
+                <>
+                  <li className="w95-ctx__entry">
+                    <button
+                      type="button"
+                      className="w95-ctx__item"
+                      disabled={!canPaste}
+                      onClick={() => {
+                        setContextMenu(null)
+                        handlePaste()
+                      }}
+                    >
+                      <span className="w95-ctx__check" />
+                      <span className="w95-ctx__label">{t('ctx.paste')}</span>
+                    </button>
+                  </li>
+                  <li className="w95-ctx__divider" aria-hidden="true" />
+                  <li className="w95-ctx__entry">
+                    <button
+                      type="button"
+                      className="w95-ctx__item"
+                      disabled={!activeRealFolderId}
+                      onClick={() => {
+                        setContextMenu(null)
+                        handleNewFolder()
+                      }}
+                    >
+                      <span className="w95-ctx__check" />
+                      <span className="w95-ctx__label">{t('ctx.newFolder')}</span>
+                    </button>
+                  </li>
+                  <li className="w95-ctx__entry">
+                    <button
+                      type="button"
+                      className="w95-ctx__item"
+                      disabled={!activeRealFolderId}
+                      onClick={() => {
+                        setContextMenu(null)
+                        handleNewTextDoc()
+                      }}
+                    >
+                      <span className="w95-ctx__check" />
+                      <span className="w95-ctx__label">{t('ctx.newTextDoc')}</span>
+                    </button>
+                  </li>
+                </>
+              )}
+            </ul>,
+            document.body,
+          )
+        : null}
+
+      {dragGhosts.length > 0
+        ? createPortal(
+            <>
+              {dragGhosts.map((ghost) => (
+                <div
+                  key={ghost.key}
+                  className="w95-drag-ghost"
+                  style={{ left: ghost.x, top: ghost.y }}
+                >
+                  <img src={ghost.iconSrc} alt="" draggable={false} />
+                  <span>{ghost.name}</span>
+                </div>
+              ))}
+            </>,
+            document.body,
+          )
+        : null}
+
+      {moveErrorName
+        ? createPortal(
+            <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />,
+            document.body,
+          )
+        : null}
+    </div>
+  )
+}

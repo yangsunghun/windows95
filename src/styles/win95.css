@@ -2,6 +2,7 @@
 @import './controls.css';
 @import './shell.css';
 @import './apps/explorer.css';
+@import './apps/explorer-tree.css';
 @import './apps/minesweeper.css';
 @import './apps/calculator.css';
 @import './apps/paint.css';

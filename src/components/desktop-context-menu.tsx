@@ -10,16 +10,20 @@ export type DesktopContextMenuState =
 type Props = {
   menu: DesktopContextMenuState | null
   autoArrange: boolean
+  canPaste?: boolean
   onClose: () => void
   onArrangeByName: () => void
   onArrangeByType: () => void
   onToggleAutoArrange: () => void
   onLineUpIcons: () => void
+  onPaste?: () => void
   onNewTextDocument: () => void
   onNewFolder: () => void
   onOpenProperties: () => void
   onOpenApp: (id: AppId) => void
   onOpenFsNode: (nodeId: string) => void
+  onFsCut?: (nodeId: string) => void
+  onFsCopy?: (nodeId: string) => void
   onFsDelete: (nodeId: string) => void
   onFsRename: (nodeId: string) => void
 }
@@ -62,16 +66,20 @@ function CheckGlyph() {
 export function DesktopContextMenu({
   menu,
   autoArrange,
+  canPaste = false,
   onClose,
   onArrangeByName,
   onArrangeByType,
   onToggleAutoArrange,
   onLineUpIcons,
+  onPaste,
   onNewTextDocument,
   onNewFolder,
   onOpenProperties,
   onOpenApp,
   onOpenFsNode,
+  onFsCut,
+  onFsCopy,
   onFsDelete,
   onFsRename,
 }: Props) {
@@ -197,7 +205,14 @@ export function DesktopContextMenu({
           <li className="w95-ctx__divider" aria-hidden="true" />
 
           <li className="w95-ctx__entry">
-            <button type="button" className="w95-ctx__item" disabled>
+            <button
+              type="button"
+              className="w95-ctx__item"
+              disabled={!canPaste || !onPaste}
+              onClick={() => {
+                if (onPaste) runAndClose(onPaste)
+              }}
+            >
               <span className="w95-ctx__check" />
               <span className="w95-ctx__label">{t('ctx.paste')}</span>
             </button>
@@ -333,6 +348,35 @@ export function DesktopContextMenu({
             >
               <span className="w95-ctx__check" />
               <span className="w95-ctx__label">{t('ctx.open')}</span>
+            </button>
+          </li>
+
+          <li className="w95-ctx__divider" aria-hidden="true" />
+
+          <li className="w95-ctx__entry">
+            <button
+              type="button"
+              className="w95-ctx__item"
+              disabled={!onFsCut}
+              onClick={() => {
+                if (onFsCut) runAndClose(() => onFsCut(menu.nodeId))
+              }}
+            >
+              <span className="w95-ctx__check" />
+              <span className="w95-ctx__label">{t('ctx.cut')}</span>
+            </button>
+          </li>
+          <li className="w95-ctx__entry">
+            <button
+              type="button"
+              className="w95-ctx__item"
+              disabled={!onFsCopy}
+              onClick={() => {
+                if (onFsCopy) runAndClose(() => onFsCopy(menu.nodeId))
+              }}
+            >
+              <span className="w95-ctx__check" />
+              <span className="w95-ctx__label">{t('ctx.copy')}</span>
             </button>
           </li>
 

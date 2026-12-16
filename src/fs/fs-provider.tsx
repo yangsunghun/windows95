@@ -63,13 +63,36 @@ export function FsProvider({ children }: Props) {
   }, [])
 
   const moveNode = useCallback((id: string, newParentId: string): boolean => {
-    const result = ops.moveNode(nodes, id, newParentId)
-    if (typeof result === 'object' && result !== null && 'error' in result && Object.keys(result).length === 1) {
-      return false
-    }
-    setNodes(result as Record<string, FsNode>)
-    return true
-  }, [nodes])
+    let ok = false
+    setNodes((prev) => {
+      const result = ops.moveNode(prev, id, newParentId)
+      if (
+        typeof result === 'object' &&
+        result !== null &&
+        'error' in result &&
+        Object.keys(result).length === 1
+      ) {
+        return prev
+      }
+      ok = true
+      return result as Record<string, FsNode>
+    })
+    return ok
+  }, [])
+
+  const copyNode = useCallback(
+    (id: string, targetParentId: string, locale: 'en' | 'ko' = 'ko'): FsNode | null => {
+      let created: FsNode | null = null
+      setNodes((prev) => {
+        const result = ops.copyNode(prev, id, targetParentId, newNodeId, locale)
+        if ('error' in result) return prev
+        created = result.node
+        return result.nodes
+      })
+      return created
+    },
+    [],
+  )
 
   const moveToTrash = useCallback((id: string) => {
     setNodes((prev) => {
@@ -114,6 +137,7 @@ export function FsProvider({ children }: Props) {
       updateContent,
       renameNode,
       moveNode,
+      copyNode,
       moveToTrash,
       restoreFromTrash,
       emptyTrash,
@@ -131,6 +155,7 @@ export function FsProvider({ children }: Props) {
       updateContent,
       renameNode,
       moveNode,
+      copyNode,
       moveToTrash,
       restoreFromTrash,
       emptyTrash,

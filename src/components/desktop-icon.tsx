@@ -9,6 +9,7 @@ type Props = {
   y: number
   selected?: boolean
   focused?: boolean
+  cut?: boolean
   dropTarget?: boolean
   dropKind?: 'folder' | 'recycle'
   fsId?: string
@@ -27,6 +28,7 @@ export function DesktopIcon({
   y,
   selected,
   focused,
+  cut,
   dropTarget,
   dropKind,
   fsId,
@@ -39,7 +41,7 @@ export function DesktopIcon({
   return (
     <button
       type="button"
-      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}${focused ? ' w95-desktop-icon--focused' : ''}${dropTarget ? ' w95-desktop-icon--drop-target' : ''}`}
+      className={`w95-desktop-icon${selected ? ' w95-desktop-icon--selected' : ''}${focused ? ' w95-desktop-icon--focused' : ''}${cut ? ' w95-item--cut' : ''}${dropTarget ? ' w95-desktop-icon--drop-target' : ''}`}
       data-desktop-drop={dropKind}
       data-fs-id={fsId}
       style={{ left: x, top: y }}

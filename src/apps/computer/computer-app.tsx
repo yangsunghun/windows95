@@ -18,6 +18,12 @@ import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
+import {
+  clearFsClipboard,
+  isNodeCut,
+  setFsClipboard,
+  useFsClipboard,
+} from '../../fs/fs-clipboard'
 import { useFs } from '../../fs/use-fs'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
@@ -79,8 +85,9 @@ export function ComputerApp({
   launchParams,
   setTitle,
 }: AppWindowProps) {
-  const { t } = useI18n()
-  const { listChildren, nodes, readNode, moveNode, moveToTrash, renameNode } = useFs()
+  const { locale, t } = useI18n()
+  const { listChildren, nodes, readNode, moveNode, copyNode, moveToTrash, renameNode } = useFs()
+  const clipboard = useFsClipboard()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
@@ -606,12 +613,73 @@ export function ComputerApp({
     }
   }, [folderId, fsEntries])
 
+  const cutSelected = useCallback(() => {
+    if (!folderId || selectedFsEntries.length === 0) return
+    setFsClipboard(
+      'cut',
+      selectedFsEntries.map((entry) => entry.id),
+    )
+  }, [folderId, selectedFsEntries])
+
+  const copySelected = useCallback(() => {
+    if (!folderId || selectedFsEntries.length === 0) return
+    setFsClipboard(
+      'copy',
+      selectedFsEntries.map((entry) => entry.id),
+    )
+  }, [folderId, selectedFsEntries])
+
+  const canPaste = Boolean(folderId && clipboard && clipboard.nodeIds.length > 0)
+
+  const pasteIntoCurrent = useCallback(() => {
+    if (!folderId || !clipboard || clipboard.nodeIds.length === 0) return
+    if (clipboard.mode === 'cut') {
+      let movedAny = false
+      for (const id of clipboard.nodeIds) {
+        const node = readNode(id)
+        if (!node || node.parentId === folderId) continue
+        if (moveNode(id, folderId)) movedAny = true
+      }
+      clearFsClipboard()
+      if (movedAny) clearSelectedKeys()
+      return
+    }
+    const createdIds: string[] = []
+    for (const id of clipboard.nodeIds) {
+      const created = copyNode(id, folderId, locale)
+      if (created) createdIds.push(created.id)
+    }
+    if (createdIds.length > 0) {
+      setSelectedKeys(new Set(createdIds))
+      setFocusedKey(createdIds[0])
+    }
+  }, [clearSelectedKeys, clipboard, copyNode, folderId, locale, moveNode, readNode])
+
   const handleShellKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
-        event.preventDefault()
-        selectAllItems()
-        return
+      const mod = event.ctrlKey || event.metaKey
+      if (mod && !event.altKey) {
+        const key = event.key.toLowerCase()
+        if (key === 'a') {
+          event.preventDefault()
+          selectAllItems()
+          return
+        }
+        if (key === 'x') {
+          event.preventDefault()
+          cutSelected()
+          return
+        }
+        if (key === 'c') {
+          event.preventDefault()
+          copySelected()
+          return
+        }
+        if (key === 'v') {
+          event.preventDefault()
+          pasteIntoCurrent()
+          return
+        }
       }
       if (!event.altKey && !event.metaKey && isNavDirection(event.key)) {
         const el = viewRef.current
@@ -679,12 +747,15 @@ export function ComputerApp({
       }
     },
     [
+      copySelected,
+      cutSelected,
       deleteSelected,
       focusedKey,
       folderId,
       fsEntries,
       openFsEntry,
       openRootItem,
+      pasteIntoCurrent,
       renameSelected,
       selectAllItems,
       selectSingleKey,
@@ -715,9 +786,24 @@ export function ComputerApp({
         id: 'edit',
         label: t('menu.edit'),
         items: [
-          { label: t('menu.cut'), shortcut: 'Ctrl+X', disabled: true },
-          { label: t('menu.copy'), shortcut: 'Ctrl+C', disabled: true },
-          { label: t('menu.paste'), shortcut: 'Ctrl+V', disabled: true },
+          {
+            label: t('menu.cut'),
+            shortcut: 'Ctrl+X',
+            disabled: !folderId || selectedFsEntries.length === 0,
+            onSelect: cutSelected,
+          },
+          {
+            label: t('menu.copy'),
+            shortcut: 'Ctrl+C',
+            disabled: !folderId || selectedFsEntries.length === 0,
+            onSelect: copySelected,
+          },
+          {
+            label: t('menu.paste'),
+            shortcut: 'Ctrl+V',
+            disabled: !canPaste,
+            onSelect: pasteIntoCurrent,
+          },
           { type: 'divider' },
           {
             label: t('ctx.delete'),
@@ -807,11 +893,15 @@ export function ComputerApp({
     [
       arrangeByName,
       autoArrange,
+      canPaste,
       clearSelectedKeys,
       close,
+      copySelected,
+      cutSelected,
       folderId,
       lineUpIcons,
       openApp,
+      pasteIntoCurrent,
       deleteSelected,
       goUp,
       openFsEntry,
@@ -862,7 +952,7 @@ export function ComputerApp({
       key={node.id}
       type="button"
       data-item-key={node.id}
-      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKeys.has(node.id) ? ' w95-grid-icon--selected' : ''}${focusedKey === node.id ? ' w95-grid-icon--focused' : ''}`}
+      className={`w95-grid-icon${style ? ' w95-grid-icon--free' : ''}${selectedKeys.has(node.id) ? ' w95-grid-icon--selected' : ''}${focusedKey === node.id ? ' w95-grid-icon--focused' : ''}${isNodeCut(clipboard, node.id) ? ' w95-item--cut' : ''}`}
       style={style}
       data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
       data-fs-id={node.kind === 'folder' ? node.id : undefined}

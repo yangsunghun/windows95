@@ -12,6 +12,7 @@ export type FsContextValue = {
   updateContent: (id: string, content: string) => void
   renameNode: (id: string, name: string) => boolean
   moveNode: (id: string, newParentId: string) => boolean
+  copyNode: (id: string, targetParentId: string, locale?: 'en' | 'ko') => FsNode | null
   moveToTrash: (id: string) => void
   restoreFromTrash: (id: string) => boolean
   emptyTrash: () => void

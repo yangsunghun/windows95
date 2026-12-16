@@ -3,6 +3,7 @@ import { computerApp } from './computer'
 import { controlPanelApp } from './control-panel'
 import { dateTimeApp } from './date-time'
 import { displayPropertiesApp } from './display-properties'
+import { explorerApp } from './explorer'
 import { findApp } from './find'
 import { helpApp } from './help'
 import { internetExplorerApp } from './internet-explorer'
@@ -50,6 +51,7 @@ export const APP_MODULES = [
   printersApp,
   taskbarPropertiesApp,
   msdosApp,
+  explorerApp,
   internetExplorerApp,
 ] as const
 

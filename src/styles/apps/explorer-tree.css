@@ -1,0 +1,255 @@
+/* --------------------------------------------------------------------------
+ * Windows Explorer (EXPLORER.EXE) 2-Pane Tree View & Cut Ghost State
+ * -------------------------------------------------------------------------- */
+
+.w95-item--cut img,
+.w95-item--cut .w95-icon-glyph {
+  opacity: 0.45;
+}
+
+.w95-exp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  background: var(--w95-face);
+  border-top: 1px solid var(--w95-highlight);
+  border-bottom: 1px solid var(--w95-shadow);
+  flex-shrink: 0;
+}
+
+.w95-exp-toolbar__location {
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.w95-exp-toolbar__sep {
+  width: 0;
+  height: 18px;
+  margin: 0 3px;
+  border-left: 1px solid var(--w95-shadow);
+  border-right: 1px solid var(--w95-highlight);
+  flex-shrink: 0;
+}
+
+.w95-exp-toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.w95-exp-toolbtn:active:not(:disabled),
+.w95-exp-toolbtn--active {
+  padding: 1px 0 0 1px;
+  background: var(--w95-light);
+}
+
+.w95-exp-toolbtn:disabled {
+  opacity: 0.45;
+}
+
+.w95-exp-split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 2px 2px 0;
+  background: var(--w95-face);
+}
+
+.w95-exp-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.w95-exp-pane--left {
+  flex-shrink: 0;
+}
+
+.w95-exp-pane--right {
+  flex: 1;
+}
+
+.w95-exp-pane__header {
+  height: 20px;
+  padding: 2px 6px;
+  margin-bottom: 2px;
+  font-size: var(--w95-font-size);
+  line-height: 14px;
+  color: var(--w95-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.w95-exp-splitter {
+  width: 5px;
+  flex-shrink: 0;
+  cursor: ew-resize;
+  background: var(--w95-face);
+  touch-action: none;
+}
+
+/* Authentic Win95 dotted folder tree */
+.w95-exp-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 4px 6px 4px;
+  background: var(--w95-window-bg, var(--w95-highlight));
+  user-select: none;
+}
+
+.w95-tree-row {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  white-space: nowrap;
+  cursor: default;
+  color: var(--w95-window-text, var(--w95-dark));
+}
+
+.w95-tree-row__indent {
+  position: relative;
+  width: 16px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.w95-tree-row__indent--line::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dotted #808080;
+}
+
+.w95-tree-row__joint {
+  position: relative;
+  width: 16px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.w95-tree-row__joint::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dotted #808080;
+}
+
+.w95-tree-row__joint--last::before {
+  bottom: 9px;
+}
+
+.w95-tree-row__joint::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 9px;
+  right: 0;
+  border-top: 1px dotted #808080;
+}
+
+.w95-tree-row__toggle {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid #808080;
+  background: var(--w95-window-bg, #ffffff);
+  color: var(--w95-window-text, #000000);
+  font-family: var(--w95-mono-font);
+  font-size: 9px;
+  line-height: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  outline: none;
+}
+
+.w95-tree-row__icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.w95-tree-row__label {
+  padding: 0 3px;
+  line-height: 15px;
+  border: 1px solid transparent;
+}
+
+.w95-tree-row--selected .w95-tree-row__label {
+  background: var(--w95-selected-bg, var(--w95-title));
+  color: var(--w95-selected-text, var(--w95-title-text));
+  border: 1px dotted #ffff80;
+}
+
+.w95-exp-right-view {
+  margin: 0;
+  background: var(--w95-window-bg, var(--w95-highlight));
+}
+
+.w95-exp-details-header {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.6fr) 68px 104px 104px;
+  flex-shrink: 0;
+}
+
+.w95-exp-details-header span {
+  padding: 2px 6px;
+  font-size: var(--w95-font-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w95-exp-details-header--num {
+  text-align: right;
+}
+
+.w95-exp-details-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.6fr) 68px 104px 104px;
+  align-items: center;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--w95-window-text, var(--w95-dark));
+  text-align: left;
+  cursor: default;
+  outline: none;
+}
+
+.w95-exp-details-num {
+  text-align: right;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+.w95-statusbar__pane--fixed {
+  flex: 0 0 110px;
+}

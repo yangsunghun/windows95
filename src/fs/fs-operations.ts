@@ -191,6 +191,84 @@ export function moveNode(
   }
 }
 
+export function uniqueCopyNameInFolder(
+  nodes: Record<string, FsNode>,
+  parentId: string,
+  originalName: string,
+  locale: 'en' | 'ko' = 'ko',
+): string {
+  const lower = siblingNames(nodes, parentId)
+  if (!lower.has(originalName.toLowerCase())) return originalName
+
+  const first = locale === 'ko' ? `복사본 - ${originalName}` : `Copy of ${originalName}`
+  if (!lower.has(first.toLowerCase())) return first
+
+  let n = 2
+  while (n < 10_000) {
+    const candidate =
+      locale === 'ko'
+        ? `복사본 (${n}) - ${originalName}`
+        : `Copy (${n}) of ${originalName}`
+    if (!lower.has(candidate.toLowerCase())) return candidate
+    n += 1
+  }
+  return `${originalName}-${Date.now()}`
+}
+
+export function copyNode(
+  nodes: Record<string, FsNode>,
+  id: string,
+  targetParentId: string,
+  createId: () => string,
+  locale: 'en' | 'ko' = 'ko',
+  now = Date.now(),
+): { nodes: Record<string, FsNode>; node: FsNode } | { error: string } {
+  const source = nodes[id]
+  const targetParent = nodes[targetParentId]
+  if (!source) return { error: 'missing' }
+  if (!targetParent || targetParent.kind !== 'folder') return { error: 'not-folder' }
+  if (targetParentId === FS_FOLDER_ID.TRASH) return { error: 'trash-parent' }
+  if (id === FS_FOLDER_ID.TRASH || id === FS_FOLDER_ID.C_DRIVE) return { error: 'system' }
+
+  if (source.kind === 'folder') {
+    let cursor: FsNode | undefined = targetParent
+    while (cursor) {
+      if (cursor.id === id) return { error: 'into-descendant' }
+      cursor = cursor.parentId ? nodes[cursor.parentId] : undefined
+    }
+  }
+
+  const nextNodes: Record<string, FsNode> = { ...nodes }
+  const cloneSubtree = (nodeId: string, parentId: string, isRoot: boolean): FsNode => {
+    const orig = nodes[nodeId]
+    const newId = createId()
+    const name = isRoot
+      ? uniqueCopyNameInFolder(nextNodes, parentId, orig.name, locale)
+      : orig.name
+    const cloned: FsNode = {
+      ...orig,
+      id: newId,
+      parentId,
+      originalParentId: undefined,
+      name,
+      createdAt: now,
+      updatedAt: now,
+    }
+    nextNodes[newId] = cloned
+
+    if (orig.kind === 'folder') {
+      const children = Object.values(nodes).filter((child) => child.parentId === nodeId)
+      for (const child of children) {
+        cloneSubtree(child.id, newId, false)
+      }
+    }
+    return cloned
+  }
+
+  const rootClone = cloneSubtree(id, targetParentId, true)
+  return { nodes: nextNodes, node: rootClone }
+}
+
 export function moveToTrash(
   nodes: Record<string, FsNode>,
   id: string,
