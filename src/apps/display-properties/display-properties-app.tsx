@@ -30,6 +30,7 @@ import {
 } from '../../theme/display-settings'
 import { useDisplay } from '../../theme/use-display'
 import type { AppWindowProps } from '../types'
+import { AdvancedDisplayDialog } from './advanced-display-dialog'
 import { CrtPreview } from './crt-preview'
 import { DisplayAppearanceTab } from './display-appearance-tab'
 import { PATTERN_LABEL_KEYS, WALLPAPER_LABEL_KEYS } from './display-labels'
@@ -78,7 +79,10 @@ function settingsEqual(a: DisplaySettings, b: DisplaySettings): boolean {
     a.fontSize === b.fontSize &&
     a.colorPalette === b.colorPalette &&
     a.desktopWidth === b.desktopWidth &&
-    a.desktopHeight === b.desktopHeight
+    a.desktopHeight === b.desktopHeight &&
+    a.showTrayIcon === b.showTrayIcon &&
+    a.refreshRate === b.refreshRate &&
+    a.hwAcceleration === b.hwAcceleration
   )
 }
 
@@ -108,6 +112,7 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   const [patternEditorOpen, setPatternEditorOpen] = useState(false)
   const [flowerBoxSetupOpen, setFlowerBoxSetupOpen] = useState(false)
   const [mazeSetupOpen, setMazeSetupOpen] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [saverRevision, setSaverRevision] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -344,6 +349,18 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
               }}
             />
           )}
+          {advancedOpen && (
+            <AdvancedDisplayDialog
+              open={advancedOpen}
+              refreshRate={draft.refreshRate}
+              hwAcceleration={draft.hwAcceleration}
+              onCancel={() => setAdvancedOpen(false)}
+              onSave={(patch) => {
+                setDraft((prev) => ({ ...prev, ...patch }))
+                setAdvancedOpen(false)
+              }}
+            />
+          )}
         </>
       }
     >
@@ -497,6 +514,7 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
         <DisplaySettingsTab
           draft={draft}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+          onOpenAdvanced={() => setAdvancedOpen(true)}
         />
       </div>
     </Win95PropertySheet>

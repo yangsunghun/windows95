@@ -51,7 +51,14 @@ export type ScreensaverId =
 
 export type FontSizeSetting = 'small' | 'large'
 
-export type ColorPaletteSetting = '16' | '256' | 'high-color'
+export type ColorPaletteSetting =
+  | '16'
+  | '256'
+  | 'high-color'
+  | 'true-color-24'
+  | 'true-color-32'
+
+export type RefreshRateSetting = 'default' | 'optimal' | '60' | '75' | '85'
 
 export type ThemeTokens = {
   desktop: string
@@ -111,6 +118,9 @@ export type DisplaySettings = {
   colorPalette: ColorPaletteSetting
   desktopWidth: number
   desktopHeight: number
+  showTrayIcon: boolean
+  refreshRate: RefreshRateSetting
+  hwAcceleration: number
 }
 
 const STORAGE_KEY = 'w95.display.v1'
@@ -502,9 +512,12 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   screensaver: 'starfield',
   screensaverTimeoutSec: 60,
   fontSize: 'small',
-  colorPalette: '16',
-  desktopWidth: 800,
-  desktopHeight: 600,
+  colorPalette: '256',
+  desktopWidth: 1024,
+  desktopHeight: 768,
+  showTrayIcon: false,
+  refreshRate: 'optimal',
+  hwAcceleration: 3,
 }
 
 const VALID_SCREENSAVERS = new Set<ScreensaverId>([
@@ -568,7 +581,9 @@ export function loadDisplaySettings(): DisplaySettings {
       colorPalette:
         parsed.colorPalette === '16' ||
         parsed.colorPalette === '256' ||
-        parsed.colorPalette === 'high-color'
+        parsed.colorPalette === 'high-color' ||
+        parsed.colorPalette === 'true-color-24' ||
+        parsed.colorPalette === 'true-color-32'
           ? parsed.colorPalette
           : DEFAULT_DISPLAY_SETTINGS.colorPalette,
       desktopWidth:
@@ -579,6 +594,22 @@ export function loadDisplaySettings(): DisplaySettings {
         typeof parsed.desktopHeight === 'number'
           ? parsed.desktopHeight
           : DEFAULT_DISPLAY_SETTINGS.desktopHeight,
+      showTrayIcon:
+        typeof parsed.showTrayIcon === 'boolean'
+          ? parsed.showTrayIcon
+          : DEFAULT_DISPLAY_SETTINGS.showTrayIcon,
+      refreshRate:
+        parsed.refreshRate === 'default' ||
+        parsed.refreshRate === 'optimal' ||
+        parsed.refreshRate === '60' ||
+        parsed.refreshRate === '75' ||
+        parsed.refreshRate === '85'
+          ? parsed.refreshRate
+          : DEFAULT_DISPLAY_SETTINGS.refreshRate,
+      hwAcceleration:
+        typeof parsed.hwAcceleration === 'number' && Number.isFinite(parsed.hwAcceleration)
+          ? Math.max(0, Math.min(3, Math.round(parsed.hwAcceleration)))
+          : DEFAULT_DISPLAY_SETTINGS.hwAcceleration,
     }
   } catch {
     return { ...DEFAULT_DISPLAY_SETTINGS }
@@ -717,10 +748,17 @@ export const SCREENSAVER_TIMEOUT_OPTIONS = [10, 30, 60, 120, 300] as const
 
 export const FONT_SIZE_OPTIONS: readonly FontSizeSetting[] = ['small', 'large']
 
-export const COLOR_PALETTE_OPTIONS: readonly ColorPaletteSetting[] = ['16', '256', 'high-color']
+export const COLOR_PALETTE_OPTIONS: readonly ColorPaletteSetting[] = [
+  '16',
+  '256',
+  'high-color',
+  'true-color-24',
+  'true-color-32',
+]
 
 export const DESKTOP_AREA_PRESETS: readonly { w: number; h: number }[] = [
   { w: 640, h: 480 },
   { w: 800, h: 600 },
   { w: 1024, h: 768 },
+  { w: 1280, h: 1024 },
 ]

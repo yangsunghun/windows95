@@ -48,7 +48,10 @@ import { recordRecentDoc } from './lib/recent-docs'
 import { findSpatialNeighbor, isNavDirection, type SpatialItem } from './lib/spatial-nav'
 import { playSound, useAudioSettings } from './lib/sound-engine'
 import { useTaskbarSettings } from './lib/taskbar-settings'
-import { getWorkspaceBackgroundStyle } from './theme/display-settings'
+import {
+  DESKTOP_AREA_PRESETS,
+  getWorkspaceBackgroundStyle,
+} from './theme/display-settings'
 import { useDisplay } from './theme/use-display'
 
 type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
@@ -210,7 +213,12 @@ function App() {
     workspaceWidth: workspaceSize.width,
     workspaceHeight: workspaceSize.height,
   })
-  const { settings: displaySettings, notifyUserActivity, setSessionActive } = useDisplay()
+  const {
+    settings: displaySettings,
+    commitSettings: commitDisplaySettings,
+    notifyUserActivity,
+    setSessionActive,
+  } = useDisplay()
   const workspaceBackgroundStyle = useMemo(
     () => getWorkspaceBackgroundStyle(displaySettings),
     [displaySettings],
@@ -288,6 +296,8 @@ function App() {
   const qlOverflowRef = useRef<HTMLUListElement>(null)
   const [powerState, setPowerState] = useState<PowerState>('running')
   const [volumeOpen, setVolumeOpen] = useState(false)
+  const [quickResPos, setQuickResPos] = useState<{ left: number; top: number } | null>(null)
+  const quickResRef = useRef<HTMLUListElement>(null)
   const [dropHover, setDropHover] = useState<string | null>(null)
   const [dragGhosts, setDragGhosts] = useState<
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
@@ -309,6 +319,26 @@ function App() {
   useEffect(() => {
     setSessionActive(powerState === 'running')
   }, [powerState, setSessionActive])
+
+  useEffect(() => {
+    if (!quickResPos) return
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
+      if (quickResRef.current?.contains(target)) return
+      if (target.closest('.w95-tray-display-btn')) return
+      setQuickResPos(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQuickResPos(null)
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [quickResPos])
 
   useEffect(() => {
     if (!qlOverflowPos) return
@@ -911,6 +941,7 @@ function App() {
       setContextMenu(null)
       setSystemMenu(null)
       setQlOverflowPos(null)
+      setQuickResPos(null)
       setKeyboardWindowAction(null)
       setZoomAnimations([])
       pendingZoomCallbacksRef.current.clear()
@@ -1914,6 +1945,39 @@ function App() {
         {quickLaunchSide === 'left' ? taskbarWindowsBandEl : quickLaunchBandEl}
 
         <div className="w95-system-tray w95-tray">
+          {displaySettings.showTrayIcon ? (
+            <button
+              type="button"
+              className="w95-tray-btn w95-tray-display-btn"
+              aria-label={t('app.display.title')}
+              title={t('app.display.title')}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                closeStartMenu()
+                setVolumeOpen(false)
+                setQlOverflowPos(null)
+                if (quickResPos) {
+                  setQuickResPos(null)
+                  return
+                }
+                const rect = e.currentTarget.getBoundingClientRect()
+                setQuickResPos({ left: Math.round(rect.left), top: Math.round(rect.top) })
+              }}
+              onDoubleClick={() => {
+                setQuickResPos(null)
+                handleOpenApp('display-properties')
+              }}
+            >
+              <img
+                className="w95-system-tray__icon"
+                src="/icons/computer-display-small.png"
+                alt=""
+                width={16}
+                height={16}
+                draggable={false}
+              />
+            </button>
+          ) : null}
           <button
             type="button"
             className="w95-tray-btn"
@@ -1922,6 +1986,7 @@ function App() {
             onMouseDown={(e) => e.stopPropagation()}
             onClick={() => {
               closeStartMenu()
+              setQuickResPos(null)
               setVolumeOpen((open) => !open)
             }}
           >
@@ -1992,6 +2057,66 @@ function App() {
                   </button>
                 </li>
               ))}
+            </ul>,
+            document.body,
+          )
+        : null}
+
+      {quickResPos
+        ? createPortal(
+            <ul
+              ref={quickResRef}
+              className="w95-ctx w95-ql-overflow w95-window-frame"
+              style={{
+                right: 6,
+                bottom: Math.max(28, window.innerHeight - quickResPos.top + 2),
+              }}
+              role="menu"
+              onMouseDown={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {DESKTOP_AREA_PRESETS.map((preset) => {
+                const isCurrent =
+                  displaySettings.desktopWidth === preset.w &&
+                  displaySettings.desktopHeight === preset.h
+                return (
+                  <li key={`${preset.w}x${preset.h}`} className="w95-ctx__entry" role="none">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="w95-ctx__item"
+                      onClick={() => {
+                        setQuickResPos(null)
+                        commitDisplaySettings({
+                          ...displaySettings,
+                          desktopWidth: preset.w,
+                          desktopHeight: preset.h,
+                        })
+                      }}
+                    >
+                      <span className="w95-ctx__check">{isCurrent ? '•' : ''}</span>
+                      <span className="w95-ctx__label">
+                        {preset.w} × {preset.h}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+              <li className="w95-ctx__divider" aria-hidden="true" />
+              <li className="w95-ctx__entry" role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w95-ctx__item w95-ctx__item--default"
+                  onClick={() => {
+                    setQuickResPos(null)
+                    handleOpenApp('display-properties')
+                  }}
+                >
+                  <span className="w95-ctx__check" />
+                  <span className="w95-ctx__label">{t('display.trayAdjust')}</span>
+                </button>
+              </li>
             </ul>,
             document.body,
           )

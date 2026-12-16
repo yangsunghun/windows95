@@ -15,15 +15,18 @@
 }
 
 .w95-display-palette-strip {
-  display: flex;
-  margin-top: 8px;
+  margin-top: 7px;
   height: 18px;
-  border: 1px solid #000000;
+  padding: 1px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-.w95-display-palette-strip__swatch {
-  flex: 1;
-  min-width: 0;
+.w95-display-palette-strip__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
 }
 
 .w95-display-area-slider {
@@ -50,21 +53,118 @@
   text-align: center;
 }
 
-.w95-display-font-size-row {
+.w95-display-fontsize-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.w95-display-fontsize-dpi {
+  margin: 0;
+  font: inherit;
+  color: var(--w95-dark);
+}
+
+.w95-display-settings-footer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.w95-display-advanced-btn {
+  min-width: 124px;
+  flex-shrink: 0;
+}
+
+/* Scaled authentic deskcp16.dll desktop scene inside Settings CRT */
+.w95-crt-settings-bmp__desktop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.w95-crt-settings-bmp__taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Advanced Display Properties Dialog */
+.w95-adv-display-dialog {
+  width: 364px;
+}
+
+.w95-adv-display-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+}
+
+.w95-adv-display-panel {
+  min-height: 184px;
+  padding: 10px;
+}
+
+.w95-adv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.w95-adv-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.w95-adv-dl dt {
+  color: var(--w95-dark);
+}
+
+.w95-adv-dl dd {
+  margin: 0;
+  color: var(--w95-dark);
+}
+
+.w95-adv-text {
+  margin: 0;
+  color: var(--w95-dark);
+}
+
+.w95-adv-checks {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.w95-display-font-size-row .w95-select {
-  flex: 1;
-  min-width: 0;
+.w95-adv-accel-slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
 }
 
-.w95-display-change-type-btn {
-  align-self: center;
-  min-width: 168px;
-  margin-top: 2px;
+.w95-adv-accel-desc {
+  margin: 8px 0 0;
+  color: var(--w95-dark);
+  min-height: 28px;
+  line-height: 1.35;
+}
+
+.w95-adv-display-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .w95-pattern-editor-dialog {
