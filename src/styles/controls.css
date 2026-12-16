@@ -159,20 +159,28 @@
 .w95-statusbar {
   display: flex;
   gap: 2px;
-  padding: 3px 2px 2px;
+  padding: 2px 0 0;
   background: var(--w95-face);
   flex-shrink: 0;
 }
 
-.w95-window--resizable .w95-statusbar {
-  padding-right: 17px;
+.w95-statusbar__pane {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  font-size: var(--w95-font-size);
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 
-.w95-statusbar__pane {
-  flex: 1;
-  padding: 2px 4px;
-  font-size: var(--w95-font-size);
-  line-height: 1.2;
+.w95-window--resizable .w95-statusbar__pane:last-child {
+  padding-right: 16px;
 }
 
 /* Authentic Windows 95 13x13 Checkbox */

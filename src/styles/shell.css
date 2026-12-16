@@ -25,12 +25,12 @@
 
 .w95-desktop-icon {
   position: absolute;
-  width: 74px;
+  width: 66px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 2px;
+  gap: 2px;
+  padding: 2px 0 0;
   border: 0;
   background: transparent;
   font: inherit;
@@ -90,13 +90,15 @@
   mask-repeat: no-repeat;
 }
 
+/* Label wraps within the 75px icon spacing cell and may overhang the 66px hit box */
 .w95-desktop-icon__label {
+  flex-shrink: 0;
   padding: 0 2px;
   font-size: var(--w95-font-size);
-  line-height: 1.2;
+  line-height: 13px;
   border: 1px solid transparent;
   width: fit-content;
-  max-width: 100%;
+  max-width: 75px;
 }
 
 .w95-desktop-icon--selected .w95-desktop-icon__label,
@@ -973,17 +975,17 @@
 }
 
 .w95-resize-handle--se {
-  bottom: 3px;
-  right: 3px;
-  width: 14px;
-  height: 14px;
+  bottom: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
   cursor: nwse-resize;
   z-index: 7;
-  background: var(--w95-face);
+  background: transparent;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 1px;
+  padding: 0;
   box-sizing: border-box;
 }
 

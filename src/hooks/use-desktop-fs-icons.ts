@@ -34,7 +34,7 @@ export function clampDesktopPoint(
   }
 }
 
-const STORAGE_KEY = 'w95.desktop.fs-pos.v1'
+const STORAGE_KEY = 'w95.desktop.fs-pos.v2'
 
 function loadPositions(): Record<string, Point> {
   try {

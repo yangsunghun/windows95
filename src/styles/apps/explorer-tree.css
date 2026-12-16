@@ -52,7 +52,7 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  padding: 2px 2px 0;
+  padding: 0;
   background: var(--w95-face);
 }
 
@@ -254,8 +254,4 @@
   text-align: right;
   padding-right: 4px;
   white-space: nowrap;
-}
-
-.w95-statusbar__pane--fixed {
-  flex: 0 0 110px;
 }

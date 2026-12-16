@@ -16,6 +16,7 @@ import { Win95RenameDialog } from '../../components/win95-rename-dialog'
 import { type MenubarMenu } from '../../components/win95-menubar'
 import {
   Win95ExplorerToolSprite,
+  Win95Rebar,
   Win95RebarAddressBand,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
@@ -1395,8 +1396,9 @@ export function ExplorerApp({
       style={{ outline: 'none' }}
       onKeyDown={handleKeyDown}
     >
-      {/* Row 1: Shared IE 4.01 Menu Bar + Black 'e' Throbber */}
-      <Win95RebarMenubarRow menus={menus} />
+      <Win95Rebar>
+        {/* Row 1: Shared IE 4.01 Menu Bar + Black 'e' Throbber */}
+        <Win95RebarMenubarRow menus={menus} />
 
       {/* Row 2: Shared IE 4.01 Desktop Update Standard Buttons Toolbar */}
       {showToolbar ? (
@@ -1503,6 +1505,7 @@ export function ExplorerApp({
           }))}
         />
       ) : null}
+      </Win95Rebar>
 
       <div ref={splitRef} className="w95-exp-split">
         {/* Left Tree Pane */}
@@ -1817,7 +1820,7 @@ export function ExplorerApp({
               ? t('explorer.statusSelected', { count: selectedKeys.size })
               : t('status.objects', { count: rightEntries.length })}
           </div>
-          <div className="w95-statusbar__pane w95-statusbar__pane--fixed w95-tray">
+          <div className="w95-statusbar__pane w95-statusbar__pane--size w95-tray">
             {formatFsSize(totalBytes, locale)}
           </div>
           <Win95ShellStatusZone label={t('app.computer.title')} />

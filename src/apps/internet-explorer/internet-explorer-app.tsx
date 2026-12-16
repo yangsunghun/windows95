@@ -10,6 +10,7 @@ import { Win95Alert } from '../../components/win95-alert'
 import { type MenubarMenu } from '../../components/win95-menubar'
 import {
   Win95DropdownArrow,
+  Win95Rebar,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
   Win95RebarSplitButton,
@@ -657,8 +658,9 @@ export function InternetExplorerApp({
         if (addressMenuOpen) setAddressMenuOpen(false)
       }}
     >
-      {/* Row 1: Shared IE 4.01 Menu Bar + Right-Docked Pure Black Throbber */}
-      <Win95RebarMenubarRow menus={menus} loading={loading} />
+      <Win95Rebar>
+        {/* Row 1: Shared IE 4.01 Menu Bar + Right-Docked Pure Black Throbber */}
+        <Win95RebarMenubarRow menus={menus} loading={loading} />
 
       {/* Row 2: Shared IE 4.01 Grayscale-to-Color Standard Toolbar */}
       {showToolbar && (
@@ -758,7 +760,7 @@ export function InternetExplorerApp({
             />
             <button
               type="button"
-              className="w95-rebar__combo-drop w95-bevel-out"
+              className="w95-rebar__combo-drop"
               aria-label="Address history"
               onClick={(e) => {
                 e.stopPropagation()
@@ -823,6 +825,7 @@ export function InternetExplorerApp({
           </div>
         </div>
       )}
+      </Win95Rebar>
 
       {/* Document Viewport */}
       <div

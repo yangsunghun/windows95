@@ -4,11 +4,13 @@ import { DESKTOP_APPS, type AppId } from '../apps/registry'
 export type Point = { x: number; y: number }
 export type Rect = { x: number; y: number; width: number; height: number }
 
-export const DESKTOP_GRID_ORIGIN_X = 10
-export const DESKTOP_GRID_ORIGIN_Y = 10
-export const DESKTOP_GRID_STEP_X = 80
-export const DESKTOP_GRID_STEP_Y = 76
-export const DESKTOP_ICON_WIDTH = 74
+// Win95 desktop ListView metrics (SM_CXICONSPACING / SM_CYICONSPACING = 75px):
+// 32px icon centered at x=33, icon top at y=4, labels wrap within a 75px cell.
+export const DESKTOP_GRID_ORIGIN_X = 0
+export const DESKTOP_GRID_ORIGIN_Y = 2
+export const DESKTOP_GRID_STEP_X = 75
+export const DESKTOP_GRID_STEP_Y = 75
+export const DESKTOP_ICON_WIDTH = 66
 export const DESKTOP_ICON_HEIGHT = 64
 
 function buildColumnPositions(

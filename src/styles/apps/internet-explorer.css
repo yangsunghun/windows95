@@ -14,16 +14,17 @@
   width: 38px;
   height: 22px;
   flex: 0 0 38px;
-  margin: 0 1px 0 4px;
+  margin: 0 0 0 4px;
   background: #000000;
   border-left: 1px solid var(--w95-shadow);
   border-top: 1px solid var(--w95-shadow);
   border-right: 1px solid var(--w95-highlight);
   border-bottom: 1px solid var(--w95-highlight);
-  box-sizing: content-box;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .w95-ie-throbber__film {
@@ -149,7 +150,7 @@
   overflow: auto;
   background: #ffffff;
   color: #000000;
-  margin: 2px 3px 0;
+  margin: 0;
   user-select: text;
 }
 
@@ -791,7 +792,7 @@
 }
 
 .w95-ie-status-zone {
-  flex: 0 0 108px;
+  flex: 0 0 132px;
   display: flex;
   align-items: center;
   gap: 4px;

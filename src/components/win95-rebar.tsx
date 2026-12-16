@@ -91,6 +91,11 @@ export function Win95ExplorerToolSprite({ name }: { name: ExplorerToolbarIconNam
   )
 }
 
+/** Shared IE 4.01 Rebar outer container (2px etched border + 3px bottom gap) */
+export function Win95Rebar({ children }: { children: ReactNode }) {
+  return <div className="w95-rebar">{children}</div>
+}
+
 /** Shared IE 4.01 Row 1: Gripper + Win95Menubar + Right-docked Black 'e' Throbber */
 export function Win95RebarMenubarRow({
   menus,
@@ -365,7 +370,7 @@ export function Win95RebarAddressBand({
         <span className="w95-rebar__combo-text">{text}</span>
         <button
           type="button"
-          className="w95-rebar__combo-drop w95-bevel-out"
+          className="w95-rebar__combo-drop"
           aria-label={label}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}

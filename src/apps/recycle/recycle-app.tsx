@@ -3,6 +3,7 @@ import { Win95IconLabel } from '../../components/win95-icon-label'
 import type { MenubarMenu } from '../../components/win95-menubar'
 import {
   Win95ExplorerToolSprite,
+  Win95Rebar,
   Win95RebarAddressBand,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
@@ -291,7 +292,8 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
       style={{ outline: 'none' }}
       onKeyDown={handleKeyDown}
     >
-      <Win95RebarMenubarRow menus={menus} />
+      <Win95Rebar>
+        <Win95RebarMenubarRow menus={menus} />
 
       {showToolbar ? (
         <Win95RebarToolbarRow>
@@ -385,6 +387,7 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
           locations={addressLocations}
         />
       ) : null}
+      </Win95Rebar>
 
       <div
         className={`w95-explorer-view w95-bevel-in${
@@ -497,7 +500,7 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
               ? t('explorer.statusSelected', { count: selectedItems.length })
               : t('status.objects', { count: items.length })}
           </div>
-          <div className="w95-statusbar__pane w95-tray">
+          <div className="w95-statusbar__pane w95-statusbar__pane--size w95-tray">
             {t('status.bytes', { count: totalBytes })}
           </div>
           <Win95ShellStatusZone label={t('app.computer.title')} />

@@ -8,6 +8,7 @@ import type { MenubarMenu } from '../../components/win95-menubar'
 import {
   Win95CheckGlyph,
   Win95ExplorerToolSprite,
+  Win95Rebar,
   Win95RebarAddressBand,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
@@ -318,7 +319,8 @@ export function PrintersApp({ close, openApp }: AppWindowProps) {
 
   return (
     <div className="w95-shell-app">
-      <Win95RebarMenubarRow menus={menus} />
+      <Win95Rebar>
+        <Win95RebarMenubarRow menus={menus} />
 
       {showToolbar ? (
         <Win95RebarToolbarRow>
@@ -414,6 +416,7 @@ export function PrintersApp({ close, openApp }: AppWindowProps) {
           locations={addressLocations}
         />
       ) : null}
+      </Win95Rebar>
 
       <div
         className={`w95-explorer-view w95-bevel-in${viewMode === 'details' ? ' w95-explorer-view--details' : ''}`}
