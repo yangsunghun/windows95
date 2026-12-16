@@ -188,6 +188,21 @@ export function useWindowManager() {
     )
   }, [])
 
+  const minimizeAllWindows = useCallback(() => {
+    setStartOpen(false)
+    setWindows((prev) => prev.map((w) => (w.minimized ? w : { ...w, minimized: true })))
+  }, [])
+
+  const restoreWindows = useCallback((windowIds: readonly string[]) => {
+    if (windowIds.length === 0) return
+    const idSet = new Set(windowIds)
+    setStartOpen(false)
+    setWindowsBlurred(false)
+    setWindows((prev) =>
+      prev.map((w) => (idSet.has(w.windowId) ? { ...w, minimized: false } : w)),
+    )
+  }, [])
+
   const toggleMaximize = useCallback((windowId: string) => {
     const nextZ = ++zCounterRef.current
     setStartOpen(false)
@@ -301,6 +316,8 @@ export function useWindowManager() {
     closeAllWindows,
     resetSessionWindows,
     minimizeWindow,
+    minimizeAllWindows,
+    restoreWindows,
     restoreWindow,
     maximizeWindow,
     toggleMaximize,

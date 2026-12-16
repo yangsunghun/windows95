@@ -8,6 +8,9 @@ export const TRANSLATIONS = {
     'shell.shutDownTitle': 'Shut Down Windows',
     'shell.shutDownMessage': "It's now safe to turn off your computer.",
     'shell.pageTitle': 'Windows 95',
+    'quickLaunch.ie': 'Launch Internet Explorer Browser',
+    'quickLaunch.showDesktop': 'Show Desktop',
+    'quickLaunch.computer': 'My Computer',
 
     // Start Menu
     'start.programs': 'Programs',
@@ -741,6 +744,9 @@ export const TRANSLATIONS = {
     'shell.shutDownTitle': 'Windows 종료',
     'shell.shutDownMessage': '이제 컴퓨터 전원을 끄셔도 됩니다.',
     'shell.pageTitle': 'Windows 95',
+    'quickLaunch.ie': 'Internet Explorer 브라우저 실행',
+    'quickLaunch.showDesktop': '바탕 화면 보기',
+    'quickLaunch.computer': '내 컴퓨터',
 
     // Start Menu
     'start.programs': '프로그램(P)',

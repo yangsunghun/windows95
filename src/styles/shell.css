@@ -243,6 +243,108 @@
   border-bottom: 1px solid var(--w95-shadow);
 }
 
+.w95-taskbar__band-handle--resizable {
+  cursor: ew-resize;
+  padding: 0 2px 0 1px;
+  touch-action: none;
+}
+
+/* IE 4.0 Desktop Update Quick Launch toolbar (TBSTYLE_FLAT buttons) */
+.w95-quicklaunch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  height: 22px;
+  padding: 0 2px;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.w95-quicklaunch__items {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.w95-ql-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.w95-ql-btn img,
+.w95-ql-btn svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.w95-ql-btn:hover,
+.w95-ql-chevron:hover {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-highlight),
+    inset -1px -1px 0 var(--w95-shadow);
+}
+
+.w95-ql-btn:active,
+.w95-ql-chevron:active,
+.w95-ql-chevron--open {
+  box-shadow:
+    inset 1px 1px 0 var(--w95-shadow),
+    inset -1px -1px 0 var(--w95-highlight);
+  padding: 1px 0 0 1px;
+}
+
+.w95-ql-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--w95-dark);
+  cursor: default;
+  outline: none;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.w95-ql-overflow {
+  z-index: 1250;
+  min-width: 168px;
+}
+
+.w95-ql-overflow__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.w95-ql-overflow__icon img,
+.w95-ql-overflow__icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
 .w95-taskbar__windows {
   display: flex;
   flex: 1;

@@ -53,6 +53,104 @@ import { useDisplay } from './theme/use-display'
 
 type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 
+const QL_STORAGE_KEY = 'w95.quicklaunch.v1'
+const QL_DEFAULT_WIDTH = 72
+const QL_MIN_WIDTH = 16
+const QL_ITEM_SLOT = 23
+const QL_ITEM_IDS = ['ie', 'show-desktop', 'computer'] as const
+type QuickLaunchItemId = (typeof QL_ITEM_IDS)[number]
+
+function renderQuickLaunchIcon(id: QuickLaunchItemId) {
+  if (id === 'ie') {
+    return <img src="/icons/ie-small.png" alt="" width={16} height={16} draggable={false} />
+  }
+  if (id === 'show-desktop') {
+    return <ShowDesktopIcon />
+  }
+  return <img src="/icons/computer-small.png" alt="" width={16} height={16} draggable={false} />
+}
+
+type QuickLaunchSide = 'left' | 'right'
+type QuickLaunchLayout = { width: number; side: QuickLaunchSide }
+
+function loadQuickLaunchLayout(): QuickLaunchLayout {
+  try {
+    const raw = window.localStorage.getItem(QL_STORAGE_KEY)
+    if (!raw) return { width: QL_DEFAULT_WIDTH, side: 'left' }
+    if (raw.startsWith('{')) {
+      const parsed = JSON.parse(raw) as Partial<QuickLaunchLayout>
+      const width =
+        typeof parsed.width === 'number' &&
+        Number.isFinite(parsed.width) &&
+        parsed.width >= QL_MIN_WIDTH &&
+        parsed.width <= 400
+          ? Math.round(parsed.width)
+          : QL_DEFAULT_WIDTH
+      const side: QuickLaunchSide = parsed.side === 'right' ? 'right' : 'left'
+      return { width, side }
+    }
+    const n = Number(raw)
+    if (Number.isFinite(n) && n >= QL_MIN_WIDTH && n <= 400) {
+      return { width: Math.round(n), side: 'left' }
+    }
+  } catch {
+    // ignore
+  }
+  return { width: QL_DEFAULT_WIDTH, side: 'left' }
+}
+
+function saveQuickLaunchLayout(layout: QuickLaunchLayout): void {
+  try {
+    window.localStorage.setItem(QL_STORAGE_KEY, JSON.stringify(layout))
+  } catch {
+    // ignore
+  }
+}
+
+function ChevronDoubleRightIcon() {
+  return (
+    <svg width="7" height="7" viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M0 1h1v1H0V1zm1 1h1v1H1V2zm1 1h1v1H2V3zM1 4h1v1H1V4zM0 5h1v1H0V5zm4-4h1v1H4V1zm1 1h1v1H5V2zm1 1h1v1H6V3zM5 4h1v1H5V4zM4 5h1v1H4V5z"
+      />
+    </svg>
+  )
+}
+
+function ShowDesktopIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      {/* Desk blotter (teal mat with dark outline & bevel) */}
+      <rect x="1" y="7" width="14" height="8" fill="#808080" />
+      <rect x="2" y="8" width="12" height="6" fill="#008080" />
+      <rect x="1" y="14" width="14" height="1" fill="#000000" />
+      <rect x="14" y="7" width="1" height="8" fill="#000000" />
+      <rect x="2" y="8" width="11" height="1" fill="#00a0a0" />
+      {/* White notepad sheet on blotter */}
+      <rect x="3" y="2" width="8" height="10" fill="#ffffff" />
+      <rect x="2" y="2" width="1" height="10" fill="#808080" />
+      <rect x="3" y="1" width="8" height="1" fill="#808080" />
+      <rect x="11" y="2" width="1" height="10" fill="#000000" />
+      <rect x="3" y="12" width="9" height="1" fill="#000000" />
+      {/* Notepad top header bar & ruled lines */}
+      <rect x="3" y="2" width="8" height="2" fill="#000080" />
+      <rect x="4" y="5" width="6" height="1" fill="#c0c0c0" />
+      <rect x="4" y="7" width="5" height="1" fill="#c0c0c0" />
+      <rect x="4" y="9" width="4" height="1" fill="#c0c0c0" />
+      {/* Diagonal yellow pencil */}
+      <rect x="13" y="3" width="2" height="2" fill="#ff8080" />
+      <rect x="12" y="4" width="2" height="2" fill="#ffff00" />
+      <rect x="11" y="5" width="2" height="2" fill="#ffff00" />
+      <rect x="10" y="6" width="2" height="2" fill="#ffff00" />
+      <rect x="9" y="7" width="2" height="2" fill="#ffff00" />
+      <rect x="8" y="8" width="2" height="2" fill="#ffff00" />
+      <rect x="7" y="9" width="2" height="2" fill="#c08000" />
+      <rect x="7" y="10" width="1" height="1" fill="#000000" />
+    </svg>
+  )
+}
+
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
@@ -128,6 +226,8 @@ function App() {
     closeAllWindows,
     resetSessionWindows,
     minimizeWindow,
+    minimizeAllWindows,
+    restoreWindows,
     restoreWindow,
     maximizeWindow,
     toggleMaximize,
@@ -169,11 +269,23 @@ function App() {
   const [zoomAnimations, setZoomAnimations] = useState<WindowZoomAnimation[]>([])
   const zoomSeqRef = useRef(0)
   const kbActionSeqRef = useRef(0)
+  const showDesktopSnapshotRef = useRef<string[] | null>(null)
   const pendingZoomCallbacksRef = useRef<Map<number, { windowId: string; onDone?: () => void }>>(
     new Map(),
   )
   const zoomingWindowIdsRef = useRef<Set<string>>(new Set())
   const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
+  const [qlLayout, setQlLayout] = useState<QuickLaunchLayout>(loadQuickLaunchLayout)
+  const [qlOverflowPos, setQlOverflowPos] = useState<{ left: number; top: number } | null>(null)
+  const qlResizeRef = useRef<{
+    handle: 'first' | 'middle'
+    startX: number
+    originWidth: number
+    originSide: QuickLaunchSide
+    layout: QuickLaunchLayout
+    swapped: boolean
+  } | null>(null)
+  const qlOverflowRef = useRef<HTMLUListElement>(null)
   const [powerState, setPowerState] = useState<PowerState>('running')
   const [volumeOpen, setVolumeOpen] = useState(false)
   const [dropHover, setDropHover] = useState<string | null>(null)
@@ -197,6 +309,26 @@ function App() {
   useEffect(() => {
     setSessionActive(powerState === 'running')
   }, [powerState, setSessionActive])
+
+  useEffect(() => {
+    if (!qlOverflowPos) return
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
+      if (qlOverflowRef.current?.contains(target)) return
+      if (target.closest('.w95-ql-chevron')) return
+      setQlOverflowPos(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQlOverflowPos(null)
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [qlOverflowPos])
 
   const getTaskbarButtonRect = useCallback((windowId: string): ZoomRectBox => {
     const btn = document.querySelector<HTMLElement>(`[data-taskbtn-id="${windowId}"]`)
@@ -387,6 +519,58 @@ function App() {
       windows,
     ],
   )
+
+  const handleShowDesktop = useCallback(() => {
+    setContextMenu(null)
+    setSystemMenu(null)
+    setVolumeOpen(false)
+    closeStartMenu()
+
+    const visible = windows.filter((w) => !w.minimized)
+    if (visible.length > 0) {
+      showDesktopSnapshotRef.current = visible.map((w) => w.windowId)
+      const topWin = visible.reduce((a, b) => (a.zIndex > b.zIndex ? a : b))
+      const app = APPS_BY_ID[topWin.appId]
+      const title = topWin.customTitle ?? t(app.titleKey)
+      const iconSrc = app.hideTitleIcon ? undefined : (app.smallIconSrc ?? app.iconSrc)
+      const from = getWindowTitlebarRect(topWin)
+      const to = getTaskbarButtonRect(topWin.windowId)
+      minimizeAllWindows()
+      startZoomAnimation(topWin.windowId, from, to, {
+        title,
+        iconSrc,
+        active: topWin.windowId === activeWindowId,
+      })
+      return
+    }
+
+    const snapshot = showDesktopSnapshotRef.current
+    if (snapshot && snapshot.length > 0) {
+      const toRestore = windows.filter((w) => snapshot.includes(w.windowId) && w.minimized)
+      showDesktopSnapshotRef.current = null
+      if (toRestore.length === 0) return
+      const topWin = toRestore.reduce((a, b) => (a.zIndex > b.zIndex ? a : b))
+      const app = APPS_BY_ID[topWin.appId]
+      const title = topWin.customTitle ?? t(app.titleKey)
+      const iconSrc = app.hideTitleIcon ? undefined : (app.smallIconSrc ?? app.iconSrc)
+      const from = getTaskbarButtonRect(topWin.windowId)
+      const to = getWindowTitlebarRect(topWin, topWin.maximized)
+      const ids = toRestore.map((w) => w.windowId)
+      startZoomAnimation(topWin.windowId, from, to, { title, iconSrc, active: true }, () => {
+        restoreWindows(ids)
+      })
+    }
+  }, [
+    activeWindowId,
+    closeStartMenu,
+    getTaskbarButtonRect,
+    getWindowTitlebarRect,
+    minimizeAllWindows,
+    restoreWindows,
+    startZoomAnimation,
+    t,
+    windows,
+  ])
 
   const handleOpenApp = useCallback(
     (appId: string, params?: AppLaunchParams) => {
@@ -726,10 +910,12 @@ function App() {
       setVolumeOpen(false)
       setContextMenu(null)
       setSystemMenu(null)
+      setQlOverflowPos(null)
       setKeyboardWindowAction(null)
       setZoomAnimations([])
       pendingZoomCallbacksRef.current.clear()
       zoomingWindowIdsRef.current.clear()
+      showDesktopSnapshotRef.current = null
       setSwitcher(null)
       setMarquee(null)
       pendingLaunchesRef.current.clear()
@@ -1171,11 +1357,257 @@ function App() {
 
   const clock = formatLocalizedTime(now, locale)
   const desktopHasFocus =
-    activeWindowId === null && !startOpen && !contextMenu && !systemMenu && !volumeOpen
+    activeWindowId === null &&
+    !startOpen &&
+    !contextMenu &&
+    !systemMenu &&
+    !qlOverflowPos &&
+    !volumeOpen
   const systemMenuWin = systemMenu
     ? windows.find((w) => w.windowId === systemMenu.windowId) ?? null
     : null
   const systemMenuApp = systemMenuWin ? APPS_BY_ID[systemMenuWin.appId] : null
+
+  const getQuickLaunchLabel = (id: QuickLaunchItemId) => {
+    if (id === 'ie') return t('quickLaunch.ie')
+    if (id === 'show-desktop') return t('quickLaunch.showDesktop')
+    return t('quickLaunch.computer')
+  }
+
+  const runQuickLaunchItem = (id: QuickLaunchItemId) => {
+    if (id === 'ie') handleOpenApp('internet-explorer')
+    else if (id === 'show-desktop') handleShowDesktop()
+    else handleOpenApp('computer')
+  }
+
+  const quickLaunchWidth = qlLayout.width
+  const quickLaunchSide = qlLayout.side
+  const qlHasOverflow = quickLaunchWidth < QL_DEFAULT_WIDTH
+  const qlVisibleCount = qlHasOverflow
+    ? Math.max(0, Math.min(QL_ITEM_IDS.length, Math.floor((quickLaunchWidth - 16) / QL_ITEM_SLOT)))
+    : QL_ITEM_IDS.length
+  const qlVisibleIds = QL_ITEM_IDS.slice(0, qlVisibleCount)
+  const qlHiddenIds = QL_ITEM_IDS.slice(qlVisibleCount)
+
+  const handleFirstBandPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    setQlOverflowPos(null)
+    qlResizeRef.current = {
+      handle: 'first',
+      startX: e.clientX,
+      originWidth: qlLayout.width,
+      originSide: qlLayout.side,
+      layout: qlLayout,
+      swapped: false,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handleMiddleBandPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    setQlOverflowPos(null)
+    qlResizeRef.current = {
+      handle: 'middle',
+      startX: e.clientX,
+      originWidth: qlLayout.width,
+      originSide: qlLayout.side,
+      layout: qlLayout,
+      swapped: false,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handleBandPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const drag = qlResizeRef.current
+    if (!drag) return
+    const dx = e.clientX - drag.startX
+    const maxWidth = Math.max(QL_DEFAULT_WIDTH, Math.min(280, window.innerWidth - 320))
+
+    if (drag.handle === 'first') {
+      // Dragging the leading band gripper past the neighboring band swaps Rebar band order
+      if (drag.originSide === 'left') {
+        const shouldSwap = dx > drag.originWidth + 14
+        const nextSide: QuickLaunchSide = shouldSwap ? 'right' : 'left'
+        if (drag.layout.side !== nextSide) {
+          const next: QuickLaunchLayout = {
+            width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
+            side: nextSide,
+          }
+          drag.layout = next
+          drag.swapped = shouldSwap
+          setQlLayout(next)
+        }
+      } else {
+        const shouldSwap = dx > 48
+        const nextSide: QuickLaunchSide = shouldSwap ? 'left' : 'right'
+        if (drag.layout.side !== nextSide) {
+          const next: QuickLaunchLayout = {
+            width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
+            side: nextSide,
+          }
+          drag.layout = next
+          drag.swapped = shouldSwap
+          setQlLayout(next)
+        }
+      }
+      return
+    }
+
+    // Middle divider between Quick Launch and Taskbar Windows
+    if (drag.originSide === 'left') {
+      const raw = drag.originWidth + dx
+      if (raw < QL_MIN_WIDTH - 14) {
+        if (drag.layout.side !== 'right') {
+          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'right' }
+          drag.layout = next
+          drag.swapped = true
+          setQlLayout(next)
+        }
+        return
+      }
+      const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
+      const next: QuickLaunchLayout = { width: nextWidth, side: 'left' }
+      drag.layout = next
+      drag.swapped = false
+      setQlLayout(next)
+    } else {
+      // Quick Launch is on the right: dragging left expands it, dragging right collapses & swaps back to left
+      const raw = drag.originWidth - dx
+      if (raw < QL_MIN_WIDTH - 14 || e.clientX < 120) {
+        if (drag.layout.side !== 'left') {
+          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'left' }
+          drag.layout = next
+          drag.swapped = true
+          setQlLayout(next)
+        }
+        return
+      }
+      const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
+      const next: QuickLaunchLayout = { width: nextWidth, side: 'right' }
+      drag.layout = next
+      drag.swapped = false
+      setQlLayout(next)
+    }
+  }
+
+  const handleBandPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const drag = qlResizeRef.current
+    qlResizeRef.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    if (drag) {
+      saveQuickLaunchLayout(drag.layout)
+    }
+  }
+
+  const handleMiddleBandDoubleClick = () => {
+    setQlOverflowPos(null)
+    const nextWidth = qlLayout.width < QL_DEFAULT_WIDTH ? QL_DEFAULT_WIDTH : QL_MIN_WIDTH
+    const next: QuickLaunchLayout = { ...qlLayout, width: nextWidth }
+    setQlLayout(next)
+    saveQuickLaunchLayout(next)
+  }
+
+  const quickLaunchBandEl = (
+    <div
+      className="w95-quicklaunch"
+      style={{ width: quickLaunchWidth }}
+      role="toolbar"
+      aria-label="Quick Launch"
+    >
+      <div className="w95-quicklaunch__items">
+        {qlVisibleIds.map((id) => {
+          const label = getQuickLaunchLabel(id)
+          return (
+            <button
+              key={id}
+              type="button"
+              className="w95-ql-btn"
+              title={label}
+              aria-label={label}
+              onClick={() => runQuickLaunchItem(id)}
+            >
+              {renderQuickLaunchIcon(id)}
+            </button>
+          )
+        })}
+      </div>
+      {qlHiddenIds.length > 0 ? (
+        <button
+          type="button"
+          className={`w95-ql-chevron${qlOverflowPos ? ' w95-ql-chevron--open' : ''}`}
+          aria-label="More Quick Launch items"
+          aria-haspopup="menu"
+          aria-expanded={Boolean(qlOverflowPos)}
+          onClick={(e) => {
+            setContextMenu(null)
+            setSystemMenu(null)
+            setVolumeOpen(false)
+            closeStartMenu()
+            if (qlOverflowPos) {
+              setQlOverflowPos(null)
+              return
+            }
+            const rect = e.currentTarget.getBoundingClientRect()
+            setQlOverflowPos({
+              left: Math.round(rect.left),
+              top: Math.round(rect.top),
+            })
+          }}
+        >
+          <ChevronDoubleRightIcon />
+        </button>
+      ) : null}
+    </div>
+  )
+
+  const taskbarWindowsBandEl = (
+    <div className="w95-taskbar__windows">
+      {windows.map((win) => {
+        const app = APPS_BY_ID[win.appId]
+        const smallIcon = app.smallIconSrc ?? app.iconSrc
+        const title = win.customTitle ?? t(app.titleKey)
+        const active = win.windowId === activeWindowId
+        return (
+          <button
+            key={win.windowId}
+            type="button"
+            data-taskbtn-id={win.windowId}
+            className={`w95-taskbtn w95-bevel-out${active ? ' w95-taskbtn--active' : ''}`}
+            onClick={() => {
+              setContextMenu(null)
+              setSystemMenu(null)
+              setVolumeOpen(false)
+              if (win.minimized) handleRestoreWindow(win.windowId, 'focus')
+              else if (!active) focusWindow(win.windowId)
+              else handleMinimizeWindow(win.windowId)
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              setContextMenu(null)
+              setVolumeOpen(false)
+              closeStartMenu()
+              setSystemMenu({
+                windowId: win.windowId,
+                x: e.clientX,
+                y: e.clientY,
+                source: 'taskbar',
+              })
+            }}
+          >
+            {app.hideTitleIcon ? null : (
+              <img src={smallIcon} alt="" width={16} height={16} />
+            )}
+            <span>{title}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <div className="w95-desktop">
@@ -1398,14 +1830,14 @@ function App() {
 
       <footer
         className={`w95-taskbar${
-          taskbarSettings.autoHide && !startOpen && !volumeOpen && !systemMenu
+          taskbarSettings.autoHide && !startOpen && !volumeOpen && !systemMenu && !qlOverflowPos
             ? ' w95-taskbar--autohide'
             : ''
         }${!taskbarSettings.alwaysOnTop ? ' w95-taskbar--behind' : ''}`}
         onMouseDown={(event) => {
           setContextMenu(null)
           const target = event.target as HTMLElement | null
-          if (!target?.closest('.w95-taskbtn, .w95-start')) {
+          if (!target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable')) {
             setSystemMenu(null)
             blurWindows()
           }
@@ -1413,7 +1845,7 @@ function App() {
         onContextMenu={(e) => {
           e.preventDefault()
           const target = e.target as HTMLElement | null
-          if (target?.closest('.w95-taskbtn, .w95-start')) return
+          if (target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable')) return
           handleOpenApp('taskbar-properties')
         }}
       >
@@ -1448,53 +1880,38 @@ function App() {
           />
         </div>
 
-        <div className="w95-taskbar__band-handle" aria-hidden="true">
+        <div
+          className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Move Taskbar Band"
+          onPointerDown={handleFirstBandPointerDown}
+          onPointerMove={handleBandPointerMove}
+          onPointerUp={handleBandPointerUp}
+          onPointerCancel={handleBandPointerUp}
+        >
           <span className="w95-taskbar__divider" />
           <span className="w95-taskbar__gripper" />
         </div>
 
-        <div className="w95-taskbar__windows">
-          {windows.map((win) => {
-            const app = APPS_BY_ID[win.appId]
-            const smallIcon = app.smallIconSrc ?? app.iconSrc
-            const title = win.customTitle ?? t(app.titleKey)
-            const active = win.windowId === activeWindowId
-            return (
-              <button
-                key={win.windowId}
-                type="button"
-                data-taskbtn-id={win.windowId}
-                className={`w95-taskbtn w95-bevel-out${active ? ' w95-taskbtn--active' : ''}`}
-                onClick={() => {
-                  setContextMenu(null)
-                  setSystemMenu(null)
-                  setVolumeOpen(false)
-                  if (win.minimized) handleRestoreWindow(win.windowId, 'focus')
-                  else if (!active) focusWindow(win.windowId)
-                  else handleMinimizeWindow(win.windowId)
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setContextMenu(null)
-                  setVolumeOpen(false)
-                  closeStartMenu()
-                  setSystemMenu({
-                    windowId: win.windowId,
-                    x: e.clientX,
-                    y: e.clientY,
-                    source: 'taskbar',
-                  })
-                }}
-              >
-                {app.hideTitleIcon ? null : (
-                  <img src={smallIcon} alt="" width={16} height={16} />
-                )}
-                <span>{title}</span>
-              </button>
-            )
-          })}
+        {quickLaunchSide === 'left' ? quickLaunchBandEl : taskbarWindowsBandEl}
+
+        <div
+          className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize Quick Launch"
+          onPointerDown={handleMiddleBandPointerDown}
+          onPointerMove={handleBandPointerMove}
+          onPointerUp={handleBandPointerUp}
+          onPointerCancel={handleBandPointerUp}
+          onDoubleClick={handleMiddleBandDoubleClick}
+        >
+          <span className="w95-taskbar__divider" />
+          <span className="w95-taskbar__gripper" />
         </div>
+
+        {quickLaunchSide === 'left' ? taskbarWindowsBandEl : quickLaunchBandEl}
 
         <div className="w95-system-tray w95-tray">
           <button
@@ -1545,6 +1962,40 @@ function App() {
           handleOpenApp('help')
         }}
       />
+
+      {qlOverflowPos && qlHiddenIds.length > 0
+        ? createPortal(
+            <ul
+              ref={qlOverflowRef}
+              className="w95-ctx w95-ql-overflow w95-window-frame"
+              style={{
+                left: Math.max(4, Math.min(qlOverflowPos.left, window.innerWidth - 200)),
+                bottom: Math.max(28, window.innerHeight - qlOverflowPos.top + 2),
+              }}
+              role="menu"
+              onMouseDown={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {qlHiddenIds.map((id) => (
+                <li key={id} className="w95-ctx__entry" role="none">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="w95-ctx__item"
+                    onClick={() => {
+                      setQlOverflowPos(null)
+                      runQuickLaunchItem(id)
+                    }}
+                  >
+                    <span className="w95-ql-overflow__icon">{renderQuickLaunchIcon(id)}</span>
+                    <span className="w95-ctx__label">{getQuickLaunchLabel(id)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>,
+            document.body,
+          )
+        : null}
 
       <WindowSystemMenu
         menu={systemMenuWin ? systemMenu : null}
