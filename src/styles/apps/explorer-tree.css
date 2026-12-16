@@ -32,17 +32,6 @@
   flex-shrink: 0;
 }
 
-.w95-exp-std-sprite {
-  display: block;
-  width: 16px;
-  height: 16px;
-  background-image: url('/wordpad/standard.png');
-  background-size: 272px 16px;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
 .w95-exp-toolbtn {
   display: inline-flex;
   align-items: center;
@@ -59,31 +48,12 @@
 
 .w95-exp-toolbtn:active:not(:disabled),
 .w95-exp-toolbtn--active {
-  background-color: var(--w95-face);
-  background-image:
-    linear-gradient(
-      45deg,
-      var(--w95-highlight) 25%,
-      transparent 25%,
-      transparent 75%,
-      var(--w95-highlight) 75%,
-      var(--w95-highlight)
-    ),
-    linear-gradient(
-      45deg,
-      var(--w95-highlight) 25%,
-      transparent 25%,
-      transparent 75%,
-      var(--w95-highlight) 75%,
-      var(--w95-highlight)
-    );
-  background-size: 2px 2px;
-  background-position: 0 0, 1px 1px;
   padding: 1px 0 0 1px;
+  background: var(--w95-light);
 }
 
-.w95-exp-toolbtn:disabled > * {
-  filter: grayscale(1) contrast(0.35) brightness(1.35) drop-shadow(1px 1px 0 var(--w95-highlight));
+.w95-exp-toolbtn:disabled {
+  opacity: 0.45;
 }
 
 .w95-exp-split {
@@ -131,12 +101,21 @@
   touch-action: none;
 }
 
+.w95-exp-frame {
+  flex: 1;
+  min-height: 0;
+  padding: 2px;
+  display: flex;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
 /* Authentic Win95 dotted folder tree */
 .w95-exp-tree {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px 4px 6px 4px;
+  padding: 3px 4px 6px 4px;
   background: var(--w95-window-bg, var(--w95-highlight));
   user-select: none;
 }
@@ -241,9 +220,23 @@
   background: var(--w95-window-bg, var(--w95-highlight));
 }
 
+.w95-exp-right-view.w95-explorer-view--details {
+  padding: 0;
+}
+
+.w95-exp-details-table {
+  min-width: 100%;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+}
+
 .w95-exp-details-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
-  grid-template-columns: minmax(120px, 1.6fr) 68px 104px 104px;
+  grid-template-columns: minmax(140px, 1.5fr) 64px 96px 108px;
   flex-shrink: 0;
 }
 
@@ -259,9 +252,14 @@
   text-align: right;
 }
 
+.w95-exp-details-body {
+  display: flex;
+  flex-direction: column;
+}
+
 .w95-exp-details-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.6fr) 68px 104px 104px;
+  grid-template-columns: minmax(140px, 1.5fr) 64px 96px 108px;
   align-items: center;
   width: 100%;
   padding: 2px 6px;

@@ -73,56 +73,61 @@ type ContextMenuState = {
   targetNodeId: string | null
 }
 
-function StdToolbarSprite({ index }: { index: number }) {
-  return (
-    <span
-      className="w95-exp-std-sprite"
-      style={{ backgroundPosition: `${-index * 16}px 0` }}
-      aria-hidden="true"
-    />
-  )
-}
-
 function UpLevelGlyph() {
   return (
-    <svg width="16" height="15" viewBox="0 0 16 15" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Classic Win95 COMCTL32 IDB_VIEW_SMALL_COLOR parent-folder bitmap */}
-      <rect x="2" y="2" width="4" height="1" fill="#000000" />
-      <rect x="1" y="3" width="1" height="10" fill="#000000" />
-      <rect x="6" y="3" width="1" height="1" fill="#000000" />
-      <rect x="7" y="4" width="7" height="1" fill="#000000" />
-      <rect x="14" y="5" width="1" height="8" fill="#000000" />
-      <rect x="2" y="13" width="12" height="1" fill="#000000" />
-      <rect x="2" y="3" width="4" height="2" fill="#ffff00" />
-      <rect x="2" y="5" width="12" height="8" fill="#ffff00" />
-      <rect x="2" y="5" width="11" height="1" fill="#ffffff" />
-      <rect x="2" y="12" width="12" height="1" fill="#808000" />
-      <rect x="13" y="5" width="1" height="7" fill="#808000" />
-      {/* Classic Win95 bent up-left arrow */}
-      <path d="M6 6h1v1h1v1h1v1H7v2h4v1H6V9H4V8h1V7h1V6z" fill="#000000" />
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="4" width="5" height="2" fill="#c08000" />
+      <rect x="2" y="6" width="12" height="8" fill="#ffff00" />
+      <rect x="2" y="5" width="12" height="1" fill="#808000" />
+      <rect x="1" y="4" width="1" height="10" fill="#000000" />
+      <rect x="14" y="6" width="1" height="8" fill="#000000" />
+      <rect x="2" y="14" width="12" height="1" fill="#000000" />
+      <path d="M8 7h1v1h1v1h1v1H9v3H7v-3H5V9h1V8h1V7h1z" fill="#000080" />
     </svg>
   )
 }
 
 function CutGlyph() {
-  return <StdToolbarSprite index={6} />
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 2h1v3h1v2h1V5h1V2h1v4H8v2H7v1h2v1h1v3H7v-3h1V9H6v1H5v3H2v-3h1V9h2V8H4V6H3V2h1zM3 11v1h1v-1H3zm5 0v1h1v-1H8z"
+      />
+    </svg>
+  )
 }
 
 function CopyGlyph() {
-  return <StdToolbarSprite index={7} />
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="2" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="6" y="5" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="8" y="7" width="3" height="1" fill="#000080" />
+      <rect x="8" y="9" width="3" height="1" fill="#000080" />
+      <rect x="8" y="11" width="2" height="1" fill="#000080" />
+    </svg>
+  )
 }
 
 function PasteGlyph() {
-  return <StdToolbarSprite index={8} />
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="3" y="3" width="9" height="11" fill="#c08000" stroke="#000000" strokeWidth="1" />
+      <rect x="5" y="1" width="5" height="3" fill="#c0c0c0" stroke="#000000" strokeWidth="1" />
+      <rect x="7" y="6" width="6" height="8" fill="#ffffff" stroke="#000000" strokeWidth="1" />
+      <rect x="8" y="8" width="4" height="1" fill="#808080" />
+      <rect x="8" y="10" width="4" height="1" fill="#808080" />
+    </svg>
+  )
 }
 
 function DeleteGlyph() {
   return (
-    <svg width="16" height="15" viewBox="0 0 16 15" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Authentic Win95 COMCTL32 STD_DELETE bold dark-red X */}
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
       <path
         fill="#800000"
-        d="M3 2h2v1h1v1h1v1h2V4h1V3h1V2h2v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-2v-1h-1v-1h-1V9H7v1H6v1H5v1H3v-2h1V9h1V8h1V6H5V5H4V4H3V2z"
+        d="M3 4h2v1h1v1h1v1h2V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-2h1v-1h1V9h1V8H5V7H4V6H3V4z"
       />
     </svg>
   )
@@ -130,64 +135,43 @@ function DeleteGlyph() {
 
 function LargeIconsGlyph() {
   return (
-    <svg width="16" height="15" viewBox="0 0 16 15" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Authentic Win95 COMCTL32 VIEW_LARGEICONS (4 mini document icons) */}
-      <rect x="2" y="1" width="5" height="6" fill="#ffffff" />
-      <path d="M1 1h5v1h1v5H1V1zm1 1v4h4V2H2z" fill="#000000" />
-      <rect x="3" y="3" width="2" height="2" fill="#000080" />
-      <rect x="10" y="1" width="5" height="6" fill="#ffffff" />
-      <path d="M9 1h5v1h1v5H9V1zm1 1v4h4V2h-4z" fill="#000000" />
-      <rect x="11" y="3" width="2" height="2" fill="#000080" />
-      <rect x="2" y="8" width="5" height="6" fill="#ffffff" />
-      <path d="M1 8h5v1h1v5H1V8zm1 1v4h4V9H2z" fill="#000000" />
-      <rect x="3" y="10" width="2" height="2" fill="#000080" />
-      <rect x="10" y="8" width="5" height="6" fill="#ffffff" />
-      <path d="M9 8h5v1h1v5H9V8zm1 1v4h4V9h-4z" fill="#000000" />
-      <rect x="11" y="10" width="2" height="2" fill="#000080" />
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="2" width="5" height="5" fill="#000080" />
+      <rect x="9" y="2" width="5" height="5" fill="#008080" />
+      <rect x="2" y="9" width="5" height="5" fill="#808000" />
+      <rect x="9" y="9" width="5" height="5" fill="#800000" />
     </svg>
   )
 }
 
 function SmallIconsGlyph() {
   return (
-    <svg width="16" height="15" viewBox="0 0 16 15" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Authentic Win95 COMCTL32 VIEW_SMALLICONS (2x3 mini icons + lines) */}
-      <rect x="1" y="2" width="3" height="3" fill="#000080" />
-      <rect x="2" y="3" width="1" height="1" fill="#ffffff" />
-      <rect x="5" y="3" width="2" height="1" fill="#000000" />
-      <rect x="9" y="2" width="3" height="3" fill="#000080" />
-      <rect x="10" y="3" width="1" height="1" fill="#ffffff" />
-      <rect x="13" y="3" width="2" height="1" fill="#000000" />
-
-      <rect x="1" y="6" width="3" height="3" fill="#000080" />
-      <rect x="2" y="7" width="1" height="1" fill="#ffffff" />
-      <rect x="5" y="7" width="2" height="1" fill="#000000" />
-      <rect x="9" y="6" width="3" height="3" fill="#000080" />
-      <rect x="10" y="7" width="1" height="1" fill="#ffffff" />
-      <rect x="13" y="7" width="2" height="1" fill="#000000" />
-
-      <rect x="1" y="10" width="3" height="3" fill="#000080" />
-      <rect x="2" y="11" width="1" height="1" fill="#ffffff" />
-      <rect x="5" y="11" width="2" height="1" fill="#000000" />
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="3" width="3" height="3" fill="#000080" />
+      <rect x="6" y="4" width="8" height="1" fill="currentColor" />
+      <rect x="2" y="8" width="3" height="3" fill="#008080" />
+      <rect x="6" y="9" width="8" height="1" fill="currentColor" />
+      <rect x="2" y="12" width="3" height="3" fill="#808000" />
+      <rect x="6" y="13" width="6" height="1" fill="currentColor" />
     </svg>
   )
 }
 
 function DetailsGlyph() {
   return (
-    <svg width="16" height="15" viewBox="0 0 16 15" shapeRendering="crispEdges" aria-hidden="true">
-      {/* Authentic Win95 COMCTL32 VIEW_DETAILS (column header + rows) */}
-      <rect x="1" y="2" width="3" height="2" fill="#000080" />
-      <rect x="5" y="3" width="4" height="1" fill="#000000" />
-      <rect x="10" y="3" width="5" height="1" fill="#000000" />
-
-      <rect x="1" y="6" width="3" height="2" fill="#000080" />
-      <rect x="5" y="7" width="4" height="1" fill="#000000" />
-      <rect x="10" y="7" width="5" height="1" fill="#000000" />
-
-      <rect x="1" y="10" width="3" height="2" fill="#000080" />
-      <rect x="5" y="11" width="4" height="1" fill="#000000" />
-      <rect x="10" y="11" width="5" height="1" fill="#000000" />
+    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="2" y="3" width="4" height="1" fill="currentColor" />
+      <rect x="7" y="3" width="3" height="1" fill="currentColor" />
+      <rect x="11" y="3" width="3" height="1" fill="currentColor" />
+      <rect x="2" y="6" width="4" height="1" fill="#808080" />
+      <rect x="7" y="6" width="3" height="1" fill="#808080" />
+      <rect x="11" y="6" width="3" height="1" fill="#808080" />
+      <rect x="2" y="9" width="4" height="1" fill="#808080" />
+      <rect x="7" y="9" width="3" height="1" fill="#808080" />
+      <rect x="11" y="9" width="3" height="1" fill="#808080" />
+      <rect x="2" y="12" width="4" height="1" fill="#808080" />
+      <rect x="7" y="12" width="3" height="1" fill="#808080" />
+      <rect x="11" y="12" width="3" height="1" fill="#808080" />
     </svg>
   )
 }
@@ -1365,7 +1349,8 @@ export function ExplorerApp({
         {/* Left Tree Pane */}
         <div className="w95-exp-pane w95-exp-pane--left" style={{ width: treeWidth }}>
           <div className="w95-exp-pane__header w95-tray">{t('explorer.allFolders')}</div>
-          <div className="w95-exp-tree w95-bevel-in" role="tree" aria-label={t('explorer.allFolders')}>
+          <div className="w95-exp-frame w95-bevel-in">
+            <div className="w95-exp-tree" role="tree" aria-label={t('explorer.allFolders')}>
             {treeRows.map((row) => {
               const isSelected = row.id === selectedTreeId
               return (
@@ -1427,6 +1412,7 @@ export function ExplorerApp({
                 </div>
               )
             })}
+            </div>
           </div>
         </div>
 
@@ -1471,11 +1457,12 @@ export function ExplorerApp({
           <div className="w95-exp-pane__header w95-tray">
             {t('explorer.contentsOf', { name: activeLabel })}
           </div>
-          <div
-            ref={rightViewRef}
-            className={`w95-explorer-view w95-exp-right-view w95-bevel-in${
-              viewMode === 'details' ? ' w95-explorer-view--details' : ''
-            }`}
+          <div className="w95-exp-frame w95-bevel-in">
+            <div
+              ref={rightViewRef}
+              className={`w95-explorer-view w95-exp-right-view${
+                viewMode === 'details' ? ' w95-explorer-view--details' : ''
+              }`}
             data-desktop-drop={
               selectedTreeId === FS_FOLDER_ID.TRASH
                 ? 'recycle'
@@ -1492,7 +1479,7 @@ export function ExplorerApp({
             role="presentation"
           >
             {viewMode === 'details' ? (
-              <>
+              <div className="w95-exp-details-table">
                 <div className="w95-exp-details-header">
                   <span className="w95-bevel-out">{t('menu.colName')}</span>
                   <span className="w95-bevel-out w95-exp-details-header--num">
@@ -1501,7 +1488,7 @@ export function ExplorerApp({
                   <span className="w95-bevel-out">{t('explorer.colType')}</span>
                   <span className="w95-bevel-out">{t('explorer.colModified')}</span>
                 </div>
-                <div className="w95-details-body">
+                <div className="w95-exp-details-body">
                   {rightEntries.map((entry) => {
                     const selected = selectedKeys.has(entry.key)
                     const cut = entry.kind === 'fs' && isNodeCut(clipboard, entry.node.id)
@@ -1551,7 +1538,7 @@ export function ExplorerApp({
                     )
                   })}
                 </div>
-              </>
+              </div>
             ) : viewMode === 'small' ? (
               <div className="w95-icon-list-small">
                 {rightEntries.map((entry) => {
@@ -1647,6 +1634,7 @@ export function ExplorerApp({
                 aria-hidden="true"
               />
             ) : null}
+            </div>
           </div>
         </div>
       </div>
