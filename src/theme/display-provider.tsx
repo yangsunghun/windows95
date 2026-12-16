@@ -115,11 +115,11 @@ export function DisplayProvider({ children }: Props) {
   )
 
   return (
-    <DisplayContext.Provider value={value}>
+    <DisplayContext value={value}>
       {children}
       {activeSaver && activeSaver !== 'none' ? (
         <ScreensaverOverlay saverId={activeSaver} onDismiss={dismissScreensaver} />
       ) : null}
-    </DisplayContext.Provider>
+    </DisplayContext>
   )
 }

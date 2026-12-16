@@ -242,8 +242,6 @@ function App() {
     }
   }, [])
 
-  const occupiedAppPositions = useMemo(() => Object.values(positions), [positions])
-
   const {
     desktopNodes,
     positions: fsIconPositions,
@@ -254,7 +252,7 @@ function App() {
     clearSelection: clearFsSelection,
     placeNodes: placeFsNodes,
   } = useDesktopFsIcons({
-    occupied: occupiedAppPositions,
+    occupied: Object.values(positions),
     workspaceWidth: workspaceSize.width,
     workspaceHeight: workspaceSize.height,
   })
@@ -1533,8 +1531,6 @@ function App() {
 
   const handleCloseSystemMenu = useCallback(() => setSystemMenu(null), [])
 
-  const handleOpenDateTime = useCallback(() => handleOpenApp('date-time'), [handleOpenApp])
-
   const handleKeyboardActionDoneForWindow = useCallback((windowId: string) => {
     setKeyboardWindowAction((prev) => (prev?.windowId === windowId ? null : prev))
   }, [])
@@ -2340,7 +2336,7 @@ function App() {
             <TaskbarClock
               locale={locale}
               title={t('app.dateTime.title')}
-              onDoubleClick={handleOpenDateTime}
+              onDoubleClick={() => handleOpenApp('date-time')}
             />
           ) : null}
 

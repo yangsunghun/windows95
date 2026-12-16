@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback } from 'react'
+import { Suspense } from 'react'
 import { INSTALLED_APPS, type AppId } from '../apps/registry'
 import type { AppLaunchParams, AppModule } from '../apps/types'
 import type { ManagedWindow } from '../hooks/use-window-manager'
@@ -34,7 +34,7 @@ type Props = {
   resizeWindow: (windowId: string, width: number, height: number) => void
 }
 
-export const ManagedWindowSlot = memo(function ManagedWindowSlot({
+export function ManagedWindowSlot({
   win,
   app,
   title,
@@ -58,39 +58,6 @@ export const ManagedWindowSlot = memo(function ManagedWindowSlot({
   const AppWindow = app.Window
   const smallIcon = app.smallIconSrc ?? app.iconSrc
 
-  const handleFocus = useCallback(() => onFocusWindow(windowId), [onFocusWindow, windowId])
-  const handleClose = useCallback(() => onCloseWindow(windowId), [onCloseWindow, windowId])
-  const handleMinimize = useCallback(() => onMinimizeWindow(windowId), [onMinimizeWindow, windowId])
-  const handleToggleMaximize = useCallback(
-    () => onToggleMaximizeWindow(windowId),
-    [onToggleMaximizeWindow, windowId],
-  )
-  const handleMove = useCallback(
-    (x: number, y: number) => onMoveWindow(windowId, x, y),
-    [onMoveWindow, windowId],
-  )
-  const handleResizeRect = useCallback(
-    (x: number, y: number, w: number, h: number) => onResizeWindowRect(windowId, x, y, w, h),
-    [onResizeWindowRect, windowId],
-  )
-  const handleOpenSysMenu = useCallback(
-    (pos: { x: number; y: number; source: 'icon' | 'titlebar' }) =>
-      onOpenSystemMenuForWindow(windowId, pos),
-    [onOpenSystemMenuForWindow, windowId],
-  )
-  const handleKbDone = useCallback(
-    () => onKeyboardActionDoneForWindow(windowId),
-    [onKeyboardActionDoneForWindow, windowId],
-  )
-  const handleSetTitle = useCallback(
-    (nextTitle: string) => setWindowTitle(windowId, nextTitle),
-    [setWindowTitle, windowId],
-  )
-  const handleResize = useCallback(
-    (w: number, h: number) => resizeWindow(windowId, w, h),
-    [resizeWindow, windowId],
-  )
-
   return (
     <Win95Window
       windowId={windowId}
@@ -109,29 +76,29 @@ export const ManagedWindowSlot = memo(function ManagedWindowSlot({
       noBodyPadding={app.noBodyPadding}
       hideMinMax={app.hideMinMax}
       keyboardAction={keyboardAction}
-      onFocus={handleFocus}
-      onClose={handleClose}
-      onMinimize={handleMinimize}
-      onToggleMaximize={handleToggleMaximize}
-      onMove={handleMove}
-      onResize={handleResizeRect}
-      onOpenSystemMenu={handleOpenSysMenu}
+      onFocus={() => onFocusWindow(windowId)}
+      onClose={() => onCloseWindow(windowId)}
+      onMinimize={() => onMinimizeWindow(windowId)}
+      onToggleMaximize={() => onToggleMaximizeWindow(windowId)}
+      onMove={(x, y) => onMoveWindow(windowId, x, y)}
+      onResize={(x, y, w, h) => onResizeWindowRect(windowId, x, y, w, h)}
+      onOpenSystemMenu={(pos) => onOpenSystemMenuForWindow(windowId, pos)}
       onCloseSystemMenu={onCloseSystemMenu}
-      onKeyboardActionDone={handleKbDone}
+      onKeyboardActionDone={() => onKeyboardActionDoneForWindow(windowId)}
     >
       <Suspense fallback={null}>
         <AppWindow
           windowId={windowId}
           appId={win.appId}
           launchParams={win.launchParams}
-          close={handleClose}
+          close={() => onCloseWindow(windowId)}
           openApp={openApp}
           openFsNode={openFsNode}
-          setTitle={handleSetTitle}
-          resize={handleResize}
+          setTitle={(nextTitle) => setWindowTitle(windowId, nextTitle)}
+          resize={(w, h) => resizeWindow(windowId, w, h)}
           installedApps={INSTALLED_APPS}
         />
       </Suspense>
     </Win95Window>
   )
-})
+}

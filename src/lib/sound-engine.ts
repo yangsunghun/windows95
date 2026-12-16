@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export type SoundEffect = 'startup' | 'shutdown' | 'ding' | 'chord' | 'chimes' | 'click'
 
@@ -238,18 +238,19 @@ export function setSoundSchemeAndEvents(
   })
 }
 
+function subscribeAudioSettings(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function getAudioSettingsSnapshot(): AudioSettings {
+  return currentSettings
+}
+
 export function useAudioSettings(): AudioSettings {
-  const [settings, setSettings] = useState<AudioSettings>(currentSettings)
-
-  useEffect(() => {
-    const sync = () => setSettings(currentSettings)
-    listeners.add(sync)
-    return () => {
-      listeners.delete(sync)
-    }
-  }, [])
-
-  return settings
+  return useSyncExternalStore(subscribeAudioSettings, getAudioSettingsSnapshot)
 }
 
 function getAudioContext(): AudioContext | null {

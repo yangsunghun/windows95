@@ -262,5 +262,5 @@ export function FsProvider({ children }: Props) {
     ],
   )
 
-  return <FsContext.Provider value={value}>{children}</FsContext.Provider>
+  return <FsContext value={value}>{children}</FsContext>
 }

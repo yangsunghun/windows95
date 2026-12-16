@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export type TaskbarSettings = {
   alwaysOnTop: boolean
@@ -49,16 +49,13 @@ export function setTaskbarSettings(next: TaskbarSettings): void {
   listeners.forEach((fn) => fn())
 }
 
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 export function useTaskbarSettings(): TaskbarSettings {
-  const [settings, setSettings] = useState<TaskbarSettings>(currentSettings)
-
-  useEffect(() => {
-    const sync = () => setSettings(currentSettings)
-    listeners.add(sync)
-    return () => {
-      listeners.delete(sync)
-    }
-  }, [])
-
-  return settings
+  return useSyncExternalStore(subscribe, getTaskbarSettings)
 }

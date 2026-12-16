@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'w95.recent-docs.v1'
 const MAX_RECENT = 12
@@ -41,16 +41,17 @@ export function clearRecentDocs(): void {
   persist([])
 }
 
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function getSnapshot(): readonly string[] {
+  return currentRecent
+}
+
 export function useRecentDocs(): readonly string[] {
-  const [ids, setIds] = useState<string[]>(currentRecent)
-
-  useEffect(() => {
-    const sync = () => setIds(currentRecent)
-    listeners.add(sync)
-    return () => {
-      listeners.delete(sync)
-    }
-  }, [])
-
-  return ids
+  return useSyncExternalStore(subscribe, getSnapshot)
 }

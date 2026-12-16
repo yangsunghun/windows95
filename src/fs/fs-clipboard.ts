@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export type FsClipboardMode = 'copy' | 'cut'
 
@@ -35,16 +35,13 @@ export function isNodeCut(clipboard: FsClipboardState, nodeId: string): boolean 
   return Boolean(clipboard && clipboard.mode === 'cut' && clipboard.nodeIds.includes(nodeId))
 }
 
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 export function useFsClipboard(): FsClipboardState {
-  const [state, setState] = useState<FsClipboardState>(currentClipboard)
-
-  useEffect(() => {
-    const sync = () => setState(currentClipboard)
-    listeners.add(sync)
-    return () => {
-      listeners.delete(sync)
-    }
-  }, [])
-
-  return state
+  return useSyncExternalStore(subscribe, getFsClipboard)
 }

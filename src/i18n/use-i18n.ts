@@ -1,8 +1,8 @@
-import { useContext } from 'react'
+import { use } from 'react'
 import { I18nContext, type I18nContextValue } from './i18n-context'
 
 export function useI18n(): I18nContextValue {
-  const ctx = useContext(I18nContext)
+  const ctx = use(I18nContext)
   if (!ctx) {
     throw new Error('useI18n must be used within I18nProvider')
   }

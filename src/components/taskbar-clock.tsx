@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatLocalizedTime } from '../i18n/format'
 import { DateTime } from '../lib/clock'
 
@@ -8,7 +8,7 @@ type Props = {
   onDoubleClick: () => void
 }
 
-export const TaskbarClock = memo(function TaskbarClock({ locale, title, onDoubleClick }: Props) {
+export function TaskbarClock({ locale, title, onDoubleClick }: Props) {
   const [now, setNow] = useState(() => DateTime.now())
 
   useEffect(() => {
@@ -35,4 +35,4 @@ export const TaskbarClock = memo(function TaskbarClock({ locale, title, onDouble
       <span className="w95-clock">{clock}</span>
     </button>
   )
-})
+}
