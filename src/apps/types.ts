@@ -7,7 +7,13 @@ export function lazyApp<T extends ComponentType<AppWindowProps>>(
   return lazy(() => loader().then((Component) => ({ default: Component })))
 }
 
-export type StartMenuGroup = 'programs' | 'accessories' | 'games' | 'settings' | 'find'
+export type StartMenuGroup =
+  | 'programs'
+  | 'accessories'
+  | 'internet-explorer'
+  | 'games'
+  | 'settings'
+  | 'find'
 
 export type InstalledAppInfo = {
   id: string
@@ -44,6 +50,7 @@ export type AppModule<Id extends string = string> = {
   startMenuLabelKey?: TranslationKey
   iconSrc: string
   smallIconSrc?: string
+  startMenuIconSrc?: string
   defaultWidth: number
   defaultHeight: number
   defaultX: number

@@ -68,7 +68,7 @@ export const INSTALLED_APPS: readonly InstalledAppInfo[] = APP_MODULES.map((app)
   titleKey: app.titleKey,
   shortLabelKey: app.startMenuLabelKey ?? app.desktopLabelKey,
   iconSrc: app.iconSrc,
-  smallIconSrc: app.smallIconSrc,
+  smallIconSrc: app.startMenuIconSrc ?? app.smallIconSrc,
 }))
 
 export function getAppsByStartGroup(group: NonNullable<AppModule['startMenuGroup']>) {

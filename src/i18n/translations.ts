@@ -15,6 +15,7 @@ export const TRANSLATIONS = {
     // Start Menu
     'start.programs': 'Programs',
     'start.accessories': 'Accessories',
+    'start.internetExplorer': 'Internet Explorer',
     'start.games': 'Games',
     'start.startup': 'StartUp',
     'start.documents': 'Documents',
@@ -866,6 +867,7 @@ export const TRANSLATIONS = {
     // Start Menu
     'start.programs': '프로그램(P)',
     'start.accessories': '보조프로그램',
+    'start.internetExplorer': 'Internet Explorer',
     'start.games': '게임',
     'start.startup': '시작프로그램',
     'start.documents': '문서(D)',

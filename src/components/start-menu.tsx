@@ -53,6 +53,7 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
 
   const programApps = getAppsByStartGroup('programs')
   const accessoryApps = getAppsByStartGroup('accessories')
+  const internetExplorerApps = getAppsByStartGroup('internet-explorer')
   const gameApps = getAppsByStartGroup('games')
   const settingApps = getAppsByStartGroup('settings')
   const findApps = getAppsByStartGroup('find')
@@ -109,7 +110,45 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
                       onClick={() => onOpenApp(app.id)}
                     >
                       <img
-                        src={app.smallIconSrc ?? app.iconSrc}
+                        src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
+                        alt=""
+                        width={16}
+                        height={16}
+                        draggable={false}
+                      />
+                      <span>{t(app.startMenuLabelKey ?? app.titleKey)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+
+            <li className="w95-start-menu__entry">
+              <button
+                type="button"
+                className="w95-start-menu__item w95-start-menu__item--sub"
+                aria-haspopup="menu"
+              >
+                <img
+                  src="/icons/folder-programs-small.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  draggable={false}
+                />
+                <span>{t('start.internetExplorer')}</span>
+                <SubmenuArrow />
+              </button>
+              <ul className="w95-start-submenu w95-window-frame" role="menu">
+                {internetExplorerApps.map((app) => (
+                  <li key={app.id} className="w95-start-menu__entry">
+                    <button
+                      type="button"
+                      className="w95-start-menu__item w95-start-menu__item--sub"
+                      onClick={() => onOpenApp(app.id)}
+                    >
+                      <img
+                        src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
                         alt=""
                         width={16}
                         height={16}
@@ -147,7 +186,7 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
                       onClick={() => onOpenApp(app.id)}
                     >
                       <img
-                        src={app.smallIconSrc ?? app.iconSrc}
+                        src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
                         alt=""
                         width={16}
                         height={16}
@@ -189,7 +228,7 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
                   onClick={() => onOpenApp(app.id)}
                 >
                   <img
-                    src={app.smallIconSrc ?? app.iconSrc}
+                    src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
                     alt=""
                     width={16}
                     height={16}
@@ -257,7 +296,7 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
                   onClick={() => onOpenApp(app.id)}
                 >
                   <img
-                    src={app.smallIconSrc ?? app.iconSrc}
+                    src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
                     alt=""
                     width={16}
                     height={16}
@@ -312,7 +351,7 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
                   onClick={() => onOpenApp(app.id)}
                 >
                   <img
-                    src={app.smallIconSrc ?? app.iconSrc}
+                    src={app.startMenuIconSrc ?? app.smallIconSrc ?? app.iconSrc}
                     alt=""
                     width={16}
                     height={16}
