@@ -7,29 +7,6 @@
   opacity: 0.45;
 }
 
-/* Windows Explorer SHDOCVW.DLL Toolbar Icon Strip (uses shared .w95-rebar__* chrome) */
-.w95-exp-toolbtn__sprite {
-  display: block;
-  width: 22px;
-  height: 20px;
-  flex: 0 0 20px;
-  background-image: url('/explorer/toolbar-mono.png');
-  background-repeat: no-repeat;
-  background-size: 220px 20px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.w95-rebar__toolbtn:hover:not(:disabled) .w95-exp-toolbtn__sprite,
-.w95-rebar__splitbtn:hover .w95-rebar__toolbtn:not(:disabled) .w95-exp-toolbtn__sprite,
-.w95-rebar__splitbtn--open .w95-rebar__toolbtn:not(:disabled) .w95-exp-toolbtn__sprite {
-  background-image: url('/explorer/toolbar-color.png');
-}
-
-.w95-rebar__toolbtn:disabled .w95-exp-toolbtn__sprite {
-  background-image: url('/explorer/toolbar-disabled.png');
-}
-
 .w95-exp-pane__header {
   display: flex;
   align-items: center;

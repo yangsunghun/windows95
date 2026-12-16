@@ -54,6 +54,43 @@ export function Win95CheckGlyph() {
   )
 }
 
+export type ExplorerToolbarIconName =
+  | 'back'
+  | 'forward'
+  | 'up'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'undo'
+  | 'delete'
+  | 'properties'
+  | 'views'
+
+const EXPLORER_TOOL_INDEX: Record<ExplorerToolbarIconName, number> = {
+  back: 0,
+  forward: 1,
+  up: 2,
+  cut: 3,
+  copy: 4,
+  paste: 5,
+  undo: 6,
+  delete: 7,
+  properties: 8,
+  views: 9,
+}
+
+/** Shared SHDOCVW.DLL Explorer/Folder 22x20 toolbar icon sprite */
+export function Win95ExplorerToolSprite({ name }: { name: ExplorerToolbarIconName }) {
+  const idx = EXPLORER_TOOL_INDEX[name]
+  return (
+    <span
+      className="w95-rebar__exp-sprite"
+      style={{ backgroundPosition: `${-idx * 22}px 0px` }}
+      aria-hidden="true"
+    />
+  )
+}
+
 /** Shared IE 4.01 Row 1: Gripper + Win95Menubar + Right-docked Black 'e' Throbber */
 export function Win95RebarMenubarRow({
   menus,

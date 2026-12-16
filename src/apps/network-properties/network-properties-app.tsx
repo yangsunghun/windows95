@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Win95Listbox } from '../../components/win95-listbox'
 import { Win95PropertySheet } from '../../components/win95-property-sheet'
+import { Win95Radio } from '../../components/win95-radio'
 import { Win95Select, type Win95SelectOption } from '../../components/win95-select'
 import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
@@ -183,26 +184,22 @@ export function NetworkPropertiesApp({ close }: AppWindowProps) {
           <fieldset className="w95-fieldset">
             <legend>{t('net.tabAccess')}</legend>
             <div className="w95-radio-group">
-              <label className="w95-radio">
-                <input
-                  type="radio"
-                  name="w95-net-access"
-                  checked={draft.accessMode === 'share'}
-                  onChange={() => setDraft((d) => ({ ...d, accessMode: 'share' }))}
-                />
-                <span>{t('net.accessShare')}</span>
-              </label>
+              <Win95Radio
+                name="w95-net-access"
+                checked={draft.accessMode === 'share'}
+                onChange={() => setDraft((d) => ({ ...d, accessMode: 'share' }))}
+              >
+                {t('net.accessShare')}
+              </Win95Radio>
               <p className="w95-net-access-note">{t('net.accessShareNote')}</p>
 
-              <label className="w95-radio">
-                <input
-                  type="radio"
-                  name="w95-net-access"
-                  checked={draft.accessMode === 'user'}
-                  onChange={() => setDraft((d) => ({ ...d, accessMode: 'user' }))}
-                />
-                <span>{t('net.accessUser')}</span>
-              </label>
+              <Win95Radio
+                name="w95-net-access"
+                checked={draft.accessMode === 'user'}
+                onChange={() => setDraft((d) => ({ ...d, accessMode: 'user' }))}
+              >
+                {t('net.accessUser')}
+              </Win95Radio>
               <p className="w95-net-access-note">{t('net.accessUserNote')}</p>
             </div>
           </fieldset>

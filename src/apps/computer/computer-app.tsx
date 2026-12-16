@@ -12,8 +12,20 @@ import {
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Dialog } from '../../components/win95-dialog'
 import { Win95IconLabel } from '../../components/win95-icon-label'
-import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import { type MenubarMenu } from '../../components/win95-menubar'
+import {
+  Win95DropdownArrow,
+  Win95ExplorerToolSprite,
+  Win95RebarMenubarRow,
+  Win95RebarSeparator,
+  Win95RebarSplitButton,
+  Win95RebarToolbarRow,
+  Win95RebarToolButton,
+  type RebarMenuItem,
+} from '../../components/win95-rebar'
+import { Win95RenameDialog } from '../../components/win95-rename-dialog'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
@@ -51,32 +63,61 @@ type ViewMode = 'large' | 'small' | 'details'
 type ComputerRootItem = {
   id: string
   labelKey: TranslationKey
+  typeKey: TranslationKey
   iconSrc: string
   targetAppId?: string
   folderId?: string
 }
 
 const ROOT_ITEMS: ComputerRootItem[] = [
-  { id: 'floppy', labelKey: 'computer.floppy', iconSrc: '/icons/diskette.png' },
+  {
+    id: 'floppy',
+    labelKey: 'computer.floppy',
+    typeKey: 'explorer.type.floppy',
+    iconSrc: '/icons/diskette.png',
+  },
   {
     id: 'drive-c',
     labelKey: 'computer.driveC',
+    typeKey: 'explorer.type.localDisk',
     iconSrc: '/icons/disk.png',
     folderId: FS_FOLDER_ID.C_DRIVE,
   },
   {
     id: 'control-panel',
     labelKey: 'computer.controlPanel',
+    typeKey: 'explorer.type.systemFolder',
     iconSrc: '/icons/control-panel.png',
     targetAppId: 'control-panel',
   },
   {
     id: 'printers',
     labelKey: 'computer.printers',
+    typeKey: 'explorer.type.systemFolder',
     iconSrc: '/icons/folder-printers.png',
     targetAppId: 'printers',
   },
 ]
+
+function formatSize(bytes: number, locale: 'en' | 'ko'): string {
+  if (bytes < 1024) {
+    return locale === 'ko' ? `${bytes}바이트` : `${bytes} bytes`
+  }
+  const kb = Math.max(1, Math.ceil(bytes / 1024))
+  return `${kb}KB`
+}
+
+function formatModified(ts: number, locale: 'en' | 'ko'): string {
+  const d = new Date(ts)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return locale === 'ko'
+    ? `${y}-${m}-${day} ${hh}:${mm}`
+    : `${m}/${day}/${String(y).slice(-2)} ${hh}:${mm}`
+}
 
 export function ComputerApp({
   close,
@@ -86,13 +127,21 @@ export function ComputerApp({
   setTitle,
 }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { listChildren, nodes, readNode, moveNode, copyNode, moveToTrash, renameNode } = useFs()
+  const { listChildren, nodes, canUndo, readNode, moveNode, copyNode, moveToTrash, renameNode, undo } =
+    useFs()
   const clipboard = useFsClipboard()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
+  const [navHistory, setNavHistory] = useState<{ stack: (string | null)[]; index: number }>(() => ({
+    stack: [launchParams?.folderId ?? null],
+    index: 0,
+  }))
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set())
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
+  const [showToolbar, setShowToolbar] = useState(true)
+  const [showAddressBar, setShowAddressBar] = useState(true)
   const [showStatusBar, setShowStatusBar] = useState(true)
+  const [addressMenuOpen, setAddressMenuOpen] = useState(false)
   const [iconLayout, setIconLayout] = useState(loadIconLayout)
   const [viewWidth, setViewWidth] = useState(0)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -119,6 +168,7 @@ export function ComputerApp({
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
   >([])
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [renameNodeId, setRenameNodeId] = useState<string | null>(null)
   const [floppyErrorOpen, setFloppyErrorOpen] = useState(false)
   const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
   const autoArrange = folderId ? (iconLayout[folderId]?.autoArrange ?? false) : false
@@ -397,7 +447,7 @@ export function ComputerApp({
   const handleViewPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     const target = event.target as HTMLElement | null
-    if (target?.closest('.w95-grid-icon')) return
+    if (target?.closest('[data-item-key]')) return
     const wasInactive = Boolean(shellRef.current?.closest('.w95-window--inactive'))
     shellRef.current?.focus()
     if (!wasInactive) {
@@ -428,7 +478,7 @@ export function ComputerApp({
     setViewMarquee({ x, y, width, height })
 
     const next = new Set<string>()
-    const buttons = el.querySelectorAll<HTMLElement>('.w95-grid-icon[data-item-key]')
+    const buttons = el.querySelectorAll<HTMLElement>('[data-item-key]')
     for (const btn of buttons) {
       const key = btn.dataset.itemKey
       if (!key) continue
@@ -529,19 +579,145 @@ export function ComputerApp({
     })
   }, [autoArrange, folderId, fsEntries, viewMode, viewWidth])
 
+  useEffect(() => {
+    if (!addressMenuOpen) return
+    const onPointerDown = () => setAddressMenuOpen(false)
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setAddressMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [addressMenuOpen])
+
   const objectCount = folderId ? fsEntries.length : ROOT_ITEMS.length
+
+  const navigateToFolder = useCallback(
+    (target: string | null) => {
+      setFolderId(target)
+      clearSelectedKeys()
+      setFocusedKey(null)
+      setAddressMenuOpen(false)
+      setNavHistory((prev) => {
+        if (prev.stack[prev.index] === target) return prev
+        const nextStack = [...prev.stack.slice(0, prev.index + 1), target]
+        return { stack: nextStack, index: nextStack.length - 1 }
+      })
+    },
+    [clearSelectedKeys],
+  )
+
+  const canGoBack = navHistory.index > 0
+  const canGoForward = navHistory.index < navHistory.stack.length - 1
+
+  const jumpToHistoryIndex = useCallback(
+    (nextIdx: number) => {
+      if (nextIdx < 0 || nextIdx >= navHistory.stack.length) return
+      const target = navHistory.stack[nextIdx]
+      setNavHistory((prev) => ({ ...prev, index: nextIdx }))
+      setFolderId(target)
+      clearSelectedKeys()
+      setFocusedKey(null)
+      setAddressMenuOpen(false)
+    },
+    [clearSelectedKeys, navHistory.stack],
+  )
+
+  const goBack = useCallback(() => {
+    if (!canGoBack) return
+    jumpToHistoryIndex(navHistory.index - 1)
+  }, [canGoBack, jumpToHistoryIndex, navHistory.index])
+
+  const goForward = useCallback(() => {
+    if (!canGoForward) return
+    jumpToHistoryIndex(navHistory.index + 1)
+  }, [canGoForward, jumpToHistoryIndex, navHistory.index])
+
+  const labelForFolder = useCallback(
+    (target: string | null): string => {
+      if (target === null) return t('app.computer.title')
+      if (target === FS_FOLDER_ID.C_DRIVE) return t('computer.driveC')
+      return nodes[target]?.name ?? formatPathLabel(target, nodes)
+    },
+    [nodes, t],
+  )
+
+  const typeLabelForNode = useCallback(
+    (node: FsNode): string => {
+      if (node.kind === 'folder') return t('explorer.type.folder')
+      if (node.kind === 'image') return t('explorer.type.bitmap')
+      if (node.kind === 'rtf-html') return t('explorer.type.document')
+      return t('explorer.type.text')
+    },
+    [t],
+  )
+
+  const backMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      navHistory.stack
+        .slice(0, navHistory.index)
+        .map((id, idx) => ({
+          key: `back-${idx}-${id ?? 'root'}`,
+          label: labelForFolder(id),
+          onSelect: () => jumpToHistoryIndex(idx),
+        }))
+        .reverse(),
+    [jumpToHistoryIndex, labelForFolder, navHistory.index, navHistory.stack],
+  )
+
+  const forwardMenuItems = useMemo<RebarMenuItem[]>(
+    () =>
+      navHistory.stack.slice(navHistory.index + 1).map((id, offset) => {
+        const idx = navHistory.index + 1 + offset
+        return {
+          key: `fwd-${idx}-${id ?? 'root'}`,
+          label: labelForFolder(id),
+          onSelect: () => jumpToHistoryIndex(idx),
+        }
+      }),
+    [jumpToHistoryIndex, labelForFolder, navHistory.index, navHistory.stack],
+  )
+
+  const cycleViewMode = useCallback(() => {
+    setViewMode((prev) => (prev === 'large' ? 'small' : prev === 'small' ? 'details' : 'large'))
+  }, [])
+
+  const viewsMenuItems = useMemo<RebarMenuItem[]>(
+    () => [
+      {
+        key: 'large',
+        label: t('menu.largeIcons'),
+        radio: viewMode === 'large',
+        onSelect: () => setViewMode('large'),
+      },
+      {
+        key: 'small',
+        label: t('menu.smallIcons'),
+        radio: viewMode === 'small',
+        onSelect: () => setViewMode('small'),
+      },
+      {
+        key: 'details',
+        label: t('menu.details'),
+        radio: viewMode === 'details',
+        onSelect: () => setViewMode('details'),
+      },
+    ],
+    [t, viewMode],
+  )
 
   const goUp = useCallback(() => {
     if (!folderId) return
     const folder = readNode(folderId)
     if (!folder?.parentId) {
-      setFolderId(null)
-      clearSelectedKeys()
+      navigateToFolder(null)
       return
     }
-    setFolderId(folder.parentId)
-    clearSelectedKeys()
-  }, [clearSelectedKeys, folderId, readNode])
+    navigateToFolder(folder.parentId)
+  }, [folderId, navigateToFolder, readNode])
 
   const openRootItem = useCallback(
     (item: ComputerRootItem) => {
@@ -555,27 +731,25 @@ export function ComputerApp({
       if (item.folderId) {
         const targetFolder = item.folderId
         scheduleWithBusy('wait', 280, () => {
-          setFolderId(targetFolder)
-          clearSelectedKeys()
+          navigateToFolder(targetFolder)
         })
         return
       }
       if (item.targetAppId) openApp(item.targetAppId)
     },
-    [clearSelectedKeys, openApp, setFloppyErrorOpen],
+    [navigateToFolder, openApp, setFloppyErrorOpen],
   )
 
   const openFsEntry = useCallback(
     (node: FsNode) => {
       if (node.kind === 'folder') {
         pulseBusy('appstarting', 150)
-        setFolderId(node.id)
-        clearSelectedKeys()
+        navigateToFolder(node.id)
         return
       }
       openFsNode(node.id)
     },
-    [clearSelectedKeys, openFsNode],
+    [navigateToFolder, openFsNode],
   )
 
   const selectedRoots = useMemo(
@@ -600,10 +774,8 @@ export function ComputerApp({
 
   const renameSelected = useCallback(() => {
     if (selectedFsEntries.length !== 1 || !selectedFs) return
-    const next = window.prompt(t('explorer.renamePrompt'), selectedFs.name)
-    if (!next) return
-    renameNode(selectedFs.id, next)
-  }, [renameNode, selectedFs, selectedFsEntries.length, t])
+    setRenameNodeId(selectedFs.id)
+  }, [selectedFs, selectedFsEntries.length, setRenameNodeId])
 
   const selectAllItems = useCallback(() => {
     if (folderId) {
@@ -680,13 +852,18 @@ export function ComputerApp({
           pasteIntoCurrent()
           return
         }
+        if (key === 'z' && canUndo) {
+          event.preventDefault()
+          if (undo()) clearSelectedKeys()
+          return
+        }
       }
       if (!event.altKey && !event.metaKey && isNavDirection(event.key)) {
         const el = viewRef.current
         if (!el) return
         event.preventDefault()
         const viewRect = el.getBoundingClientRect()
-        const buttons = Array.from(el.querySelectorAll<HTMLElement>('.w95-grid-icon[data-item-key]'))
+        const buttons = Array.from(el.querySelectorAll<HTMLElement>('[data-item-key]'))
         const items: SpatialItem<string>[] = []
         for (const btn of buttons) {
           const key = btn.dataset.itemKey
@@ -705,7 +882,7 @@ export function ComputerApp({
             selectSingleKey(nextKey, false)
           }
           const targetBtn = el.querySelector<HTMLElement>(
-            `.w95-grid-icon[data-item-key="${CSS.escape(nextKey)}"]`,
+            `[data-item-key="${CSS.escape(nextKey)}"]`,
           )
           targetBtn?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         }
@@ -717,6 +894,11 @@ export function ComputerApp({
         return
       }
       if (event.ctrlKey || event.altKey || event.metaKey) return
+      if (event.key === 'Backspace' && folderId) {
+        event.preventDefault()
+        goUp()
+        return
+      }
       if (event.key === 'Delete' && selectedFsEntries.length > 0) {
         event.preventDefault()
         deleteSelected()
@@ -747,12 +929,15 @@ export function ComputerApp({
       }
     },
     [
+      canUndo,
+      clearSelectedKeys,
       copySelected,
       cutSelected,
       deleteSelected,
       focusedKey,
       folderId,
       fsEntries,
+      goUp,
       openFsEntry,
       openRootItem,
       pasteIntoCurrent,
@@ -761,6 +946,7 @@ export function ComputerApp({
       selectSingleKey,
       selectedFsEntries,
       selectedRoots,
+      undo,
     ],
   )
 
@@ -786,6 +972,15 @@ export function ComputerApp({
         id: 'edit',
         label: t('menu.edit'),
         items: [
+          {
+            label: t('explorer.tbUndo'),
+            shortcut: 'Ctrl+Z',
+            disabled: !canUndo,
+            onSelect: () => {
+              if (undo()) clearSelectedKeys()
+            },
+          },
+          { type: 'divider' },
           {
             label: t('menu.cut'),
             shortcut: 'Ctrl+X',
@@ -830,14 +1025,25 @@ export function ComputerApp({
         label: t('menu.view'),
         items: [
           {
-            label: t('menu.upOneLevel'),
-            disabled: !folderId,
-            onSelect: goUp,
+            label: t('explorer.toolbar'),
+            checked: showToolbar,
+            onSelect: () => setShowToolbar((v) => !v),
+          },
+          {
+            label: t('explorer.addressBar'),
+            checked: showAddressBar,
+            onSelect: () => setShowAddressBar((v) => !v),
           },
           {
             label: t('menu.statusBar'),
             checked: showStatusBar,
             onSelect: () => setShowStatusBar((s) => !s),
+          },
+          { type: 'divider' },
+          {
+            label: t('menu.upOneLevel'),
+            disabled: !folderId,
+            onSelect: goUp,
           },
           { type: 'divider' },
           {
@@ -894,6 +1100,7 @@ export function ComputerApp({
       arrangeByName,
       autoArrange,
       canPaste,
+      canUndo,
       clearSelectedKeys,
       close,
       copySelected,
@@ -912,9 +1119,12 @@ export function ComputerApp({
       selectedFsEntries.length,
       selectedRoot,
       selectedRoots.length,
+      showAddressBar,
       showStatusBar,
+      showToolbar,
       t,
       toggleAutoArrange,
+      undo,
       viewMode,
     ],
   )
@@ -990,6 +1200,57 @@ export function ComputerApp({
     )
   }
 
+  const addressLocations = useMemo(
+    () => [
+      { value: null as string | null, label: t('app.computer.title'), iconSrc: '/icons/computer-small.png' },
+      { value: FS_FOLDER_ID.C_DRIVE, label: 'C:\\', iconSrc: '/icons/disk.png' },
+      {
+        value: FS_FOLDER_ID.MY_DOCUMENTS,
+        label: formatPathLabel(FS_FOLDER_ID.MY_DOCUMENTS, nodes),
+        iconSrc: '/icons/folder.png',
+      },
+      {
+        value: FS_FOLDER_ID.DESKTOP,
+        label: formatPathLabel(FS_FOLDER_ID.DESKTOP, nodes),
+        iconSrc: '/icons/folder.png',
+      },
+      {
+        value: FS_FOLDER_ID.WINDOWS,
+        label: formatPathLabel(FS_FOLDER_ID.WINDOWS, nodes),
+        iconSrc: '/icons/folder.png',
+      },
+      ...(folderId &&
+      ![
+        FS_FOLDER_ID.C_DRIVE,
+        FS_FOLDER_ID.MY_DOCUMENTS,
+        FS_FOLDER_ID.DESKTOP,
+        FS_FOLDER_ID.WINDOWS,
+      ].includes(folderId as typeof FS_FOLDER_ID.C_DRIVE)
+        ? [
+            {
+              value: folderId,
+              label: formatPathLabel(folderId, nodes),
+              iconSrc: '/icons/folder.png',
+            },
+          ]
+        : []),
+    ],
+    [folderId, nodes, t],
+  )
+
+  const currentAddressIcon =
+    folderId === null
+      ? '/icons/computer-small.png'
+      : folderId === FS_FOLDER_ID.C_DRIVE
+        ? '/icons/disk.png'
+        : '/icons/folder.png'
+  const currentAddressText =
+    folderId === null
+      ? t('app.computer.title')
+      : folderId === FS_FOLDER_ID.C_DRIVE
+        ? 'C:\\'
+        : formatPathLabel(folderId, nodes)
+
   return (
     <div
       ref={shellRef}
@@ -998,7 +1259,146 @@ export function ComputerApp({
       style={{ outline: 'none' }}
       onKeyDown={handleShellKeyDown}
     >
-      <Win95Menubar menus={menus} />
+      {/* Row 1: Shared IE 4.01 Menu Bar + Black 'e' Throbber */}
+      <Win95RebarMenubarRow menus={menus} />
+
+      {/* Row 2: Shared IE 4.01 Standard Buttons Toolbar */}
+      {showToolbar ? (
+        <Win95RebarToolbarRow>
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="back" />}
+            label={t('explorer.tbBack')}
+            disabled={!canGoBack}
+            menuItems={backMenuItems}
+            menuMaxWidth={240}
+            onClick={goBack}
+          />
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="forward" />}
+            label={t('explorer.tbForward')}
+            disabled={!canGoForward}
+            menuItems={forwardMenuItems}
+            menuMaxWidth={240}
+            onClick={goForward}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="up" />}
+            label={t('explorer.tbUp')}
+            title={t('menu.upOneLevel')}
+            disabled={!folderId}
+            onClick={goUp}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="cut" />}
+            label={t('explorer.tbCut')}
+            title={t('menu.cut')}
+            disabled={!folderId || selectedFsEntries.length === 0}
+            onClick={cutSelected}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="copy" />}
+            label={t('explorer.tbCopy')}
+            title={t('menu.copy')}
+            disabled={!folderId || selectedFsEntries.length === 0}
+            onClick={copySelected}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="paste" />}
+            label={t('explorer.tbPaste')}
+            title={t('menu.paste')}
+            disabled={!canPaste}
+            onClick={pasteIntoCurrent}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="undo" />}
+            label={t('explorer.tbUndo')}
+            disabled={!canUndo}
+            onClick={() => {
+              if (undo()) clearSelectedKeys()
+            }}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="delete" />}
+            label={t('explorer.tbDelete')}
+            title={t('ctx.delete')}
+            disabled={selectedFsEntries.length === 0}
+            onClick={deleteSelected}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="properties" />}
+            label={t('explorer.tbProperties')}
+            onClick={() => openApp('system-properties')}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="views" />}
+            label={t('explorer.tbViews')}
+            menuItems={viewsMenuItems}
+            showCheckColumn
+            menuMinWidth={118}
+            align="right"
+            onClick={cycleViewMode}
+          />
+        </Win95RebarToolbarRow>
+      ) : null}
+
+      {/* Row 3: Shared IE 4.01 Address Bar Band */}
+      {showAddressBar ? (
+        <div className="w95-rebar__row w95-rebar__address-row">
+          <span className="w95-rebar__gripper" aria-hidden="true" />
+          <span className="w95-rebar__address-label">{t('explorer.address')}</span>
+          <div
+            className="w95-rebar__combo w95-bevel-in"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <img
+              className="w95-rebar__combo-icon"
+              src={currentAddressIcon}
+              alt=""
+              width={16}
+              height={16}
+              draggable={false}
+            />
+            <span className="w95-rebar__combo-text">{currentAddressText}</span>
+            <button
+              type="button"
+              className="w95-rebar__combo-drop w95-bevel-out"
+              aria-label={t('explorer.address')}
+              onClick={() => setAddressMenuOpen((o) => !o)}
+            >
+              <Win95DropdownArrow />
+            </button>
+            {addressMenuOpen ? (
+              <div className="w95-rebar__combo-menu" role="listbox">
+                {addressLocations.map((loc) => (
+                  <button
+                    key={loc.value ?? 'root'}
+                    type="button"
+                    role="option"
+                    aria-selected={loc.value === folderId}
+                    className={`w95-rebar__combo-option${loc.value === folderId ? ' w95-rebar__combo-option--active' : ''}`}
+                    onClick={() => navigateToFolder(loc.value)}
+                  >
+                    <img src={loc.iconSrc} alt="" width={16} height={16} draggable={false} />
+                    <span>{loc.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div
         ref={viewRef}
@@ -1009,13 +1409,153 @@ export function ComputerApp({
         onPointerCancel={handleViewPointerUp}
         role="presentation"
       >
-        {folderId === null
-          ? viewMode === 'large'
-            ? renderRootLarge()
-            : renderRootLarge()
-          : viewMode === 'large'
-            ? renderFsLarge()
-            : renderFsLarge()}
+        {folderId === null ? (
+          viewMode === 'details' ? (
+            <div className="w95-exp-details-table">
+              <div className="w95-exp-details-header">
+                <span className="w95-bevel-out">{t('menu.colName')}</span>
+                <span className="w95-bevel-out w95-exp-details-header--num">
+                  {t('explorer.colSize')}
+                </span>
+                <span className="w95-bevel-out">{t('explorer.colType')}</span>
+                <span className="w95-bevel-out">{t('explorer.colModified')}</span>
+              </div>
+              <div className="w95-exp-details-body">
+                {ROOT_ITEMS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-item-key={item.id}
+                    className={`w95-exp-details-row${selectedKeys.has(item.id) ? ' w95-details-row--selected' : ''}`}
+                    onMouseDown={(e) => {
+                      e.stopPropagation()
+                      shellRef.current?.focus()
+                      selectSingleKey(item.id, e.ctrlKey || e.metaKey)
+                      setFocusedKey(item.id)
+                    }}
+                    onDoubleClick={() => openRootItem(item)}
+                  >
+                    <span className="w95-details-row__name">
+                      <img src={item.iconSrc} alt="" width={16} height={16} draggable={false} />
+                      <span className="w95-details-row__desc">{t(item.labelKey)}</span>
+                    </span>
+                    <span className="w95-exp-details-num" />
+                    <span className="w95-details-row__desc">{t(item.typeKey)}</span>
+                    <span className="w95-details-row__desc" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : viewMode === 'small' ? (
+            <div className="w95-icon-list-small">
+              {ROOT_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-item-key={item.id}
+                  className={`w95-small-icon${selectedKeys.has(item.id) ? ' w95-small-icon--selected' : ''}`}
+                  onMouseDown={(e) => {
+                    e.stopPropagation()
+                    shellRef.current?.focus()
+                    selectSingleKey(item.id, e.ctrlKey || e.metaKey)
+                    setFocusedKey(item.id)
+                  }}
+                  onDoubleClick={() => openRootItem(item)}
+                >
+                  <img src={item.iconSrc} alt="" width={16} height={16} draggable={false} />
+                  <span>{t(item.labelKey)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            renderRootLarge()
+          )
+        ) : viewMode === 'details' ? (
+          <div className="w95-exp-details-table">
+            <div className="w95-exp-details-header">
+              <span className="w95-bevel-out">{t('menu.colName')}</span>
+              <span className="w95-bevel-out w95-exp-details-header--num">
+                {t('explorer.colSize')}
+              </span>
+              <span className="w95-bevel-out">{t('explorer.colType')}</span>
+              <span className="w95-bevel-out">{t('explorer.colModified')}</span>
+            </div>
+            <div className="w95-exp-details-body">
+              {fsEntries.map((node) => (
+                <button
+                  key={node.id}
+                  type="button"
+                  data-item-key={node.id}
+                  data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
+                  data-fs-id={node.kind === 'folder' ? node.id : undefined}
+                  className={`w95-exp-details-row${selectedKeys.has(node.id) ? ' w95-details-row--selected' : ''}${
+                    isNodeCut(clipboard, node.id) ? ' w95-item--cut' : ''
+                  }`}
+                  onPointerDown={(e) => {
+                    shellRef.current?.focus()
+                    handleFsPointerDown(node, e)
+                  }}
+                  onPointerMove={(e) => handleFsPointerMove(node, e)}
+                  onPointerUp={(e) => handleFsPointerUp(node, e)}
+                  onPointerCancel={(e) => handleFsPointerUp(node, e)}
+                  onDoubleClick={() => openFsEntry(node)}
+                >
+                  <span className="w95-details-row__name">
+                    <img
+                      src={iconSrcForFsNode(node)}
+                      alt=""
+                      width={16}
+                      height={16}
+                      draggable={false}
+                    />
+                    <span className="w95-details-row__desc">{node.name}</span>
+                  </span>
+                  <span className="w95-exp-details-num">
+                    {node.kind === 'folder' ? '' : formatSize(node.size, locale)}
+                  </span>
+                  <span className="w95-details-row__desc">{typeLabelForNode(node)}</span>
+                  <span className="w95-details-row__desc">
+                    {formatModified(node.updatedAt, locale)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : viewMode === 'small' ? (
+          <div className="w95-icon-list-small">
+            {fsEntries.map((node) => (
+              <button
+                key={node.id}
+                type="button"
+                data-item-key={node.id}
+                data-desktop-drop={node.kind === 'folder' ? 'folder' : undefined}
+                data-fs-id={node.kind === 'folder' ? node.id : undefined}
+                className={`w95-small-icon${selectedKeys.has(node.id) ? ' w95-small-icon--selected' : ''}${
+                  isNodeCut(clipboard, node.id) ? ' w95-item--cut' : ''
+                }`}
+                onPointerDown={(e) => {
+                  shellRef.current?.focus()
+                  handleFsPointerDown(node, e)
+                }}
+                onPointerMove={(e) => handleFsPointerMove(node, e)}
+                onPointerUp={(e) => handleFsPointerUp(node, e)}
+                onPointerCancel={(e) => handleFsPointerUp(node, e)}
+                onDoubleClick={() => openFsEntry(node)}
+              >
+                <img
+                  src={iconSrcForFsNode(node)}
+                  alt=""
+                  width={16}
+                  height={16}
+                  draggable={false}
+                />
+                <span>{node.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          renderFsLarge()
+        )}
         {viewMarquee ? (
           <div
             className="w95-explorer-marquee"
@@ -1060,50 +1600,60 @@ export function ComputerApp({
             document.body,
           )
         : null}
+      {renameNodeId
+        ? (() => {
+            const target = readNode(renameNodeId)
+            if (!target) return null
+            return (
+              <Win95RenameDialog
+                initialName={target.name}
+                isFolder={target.kind === 'folder'}
+                iconSrc={iconSrcForFsNode(target)}
+                onSubmit={(nextName) => {
+                  renameNode(target.id, nextName)
+                  setRenameNodeId(null)
+                }}
+                onCancel={() => setRenameNodeId(null)}
+              />
+            )
+          })()
+        : null}
       {floppyErrorOpen
         ? createPortal(
-            <div className="w95-modal-backdrop" onMouseDown={(e) => e.stopPropagation()}>
-              <div className="w95-dialog w95-window-frame w95-alert" role="alertdialog" aria-modal="true">
-                <div className="w95-titlebar">
-                  <div className="w95-titlebar__title">
-                    <span>{t('floppy.errorTitle')}</span>
-                  </div>
-                  <div className="w95-titlebar__controls">
-                    <button
-                      type="button"
-                      className="w95-titlebtn w95-bevel-out"
-                      aria-label={t('common.close')}
-                      onClick={() => setFloppyErrorOpen(false)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-                <div className="w95-alert__body">
-                  <div className="w95-alert__content">
-                    <img src="/icons/diskette.png" alt="" width={32} height={32} draggable={false} />
-                    <p className="w95-alert__msg">{t('floppy.errorMessage')}</p>
-                  </div>
-                  <div className="w95-alert__actions">
-                    <Win95Button
-                      className="w95-btn--default"
-                      onClick={() => {
-                        setFloppyErrorOpen(false)
-                        scheduleWithBusy('wait', 360, () => {
-                          playSound('chord')
-                          setFloppyErrorOpen(true)
-                        })
-                      }}
-                    >
-                      {t('floppy.retry')}
-                    </Win95Button>
-                    <Win95Button onClick={() => setFloppyErrorOpen(false)}>
-                      {t('common.cancel')}
-                    </Win95Button>
-                  </div>
-                </div>
+            <Win95Dialog
+              title={t('floppy.errorTitle')}
+              dialogClassName="w95-alert__panel"
+              onClose={() => setFloppyErrorOpen(false)}
+            >
+              <div className="w95-alert__content">
+                <img
+                  className="w95-alert-icon"
+                  src="/icons/diskette.png"
+                  alt=""
+                  width={32}
+                  height={32}
+                  draggable={false}
+                />
+                <p className="w95-alert__message">{t('floppy.errorMessage')}</p>
               </div>
-            </div>,
+              <div className="w95-alert__actions">
+                <Win95Button
+                  className="w95-btn--default"
+                  onClick={() => {
+                    setFloppyErrorOpen(false)
+                    scheduleWithBusy('wait', 360, () => {
+                      playSound('chord')
+                      setFloppyErrorOpen(true)
+                    })
+                  }}
+                >
+                  {t('floppy.retry')}
+                </Win95Button>
+                <Win95Button onClick={() => setFloppyErrorOpen(false)}>
+                  {t('common.cancel')}
+                </Win95Button>
+              </div>
+            </Win95Dialog>,
             document.body,
           )
         : null}

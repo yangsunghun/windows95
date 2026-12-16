@@ -6,6 +6,21 @@ import { loadFsSnapshot, resetFsSnapshot, saveFsSnapshot } from './fs-storage'
 import { FsContext, type FsContextValue } from './fs-context'
 import type { CreateFileInput, FsNode } from './types'
 
+const MAX_UNDO_DEPTH = 20
+
+type FsState = {
+  nodes: Record<string, FsNode>
+  undoStack: Record<string, FsNode>[]
+}
+
+function pushUndo(
+  stack: readonly Record<string, FsNode>[],
+  snapshot: Record<string, FsNode>,
+): Record<string, FsNode>[] {
+  const next = [...stack, snapshot]
+  return next.length > MAX_UNDO_DEPTH ? next.slice(next.length - MAX_UNDO_DEPTH) : next
+}
+
 function newNodeId(): string {
   return `fs:node:${crypto.randomUUID()}`
 }
@@ -15,7 +30,11 @@ type Props = {
 }
 
 export function FsProvider({ children }: Props) {
-  const [nodes, setNodes] = useState<Record<string, FsNode>>(() => loadFsSnapshot().nodes)
+  const [state, setState] = useState<FsState>(() => ({
+    nodes: loadFsSnapshot().nodes,
+    undoStack: [],
+  }))
+  const { nodes, undoStack } = state
 
   useEffect(() => {
     saveFsSnapshot({ version: 1, nodes })
@@ -27,45 +46,60 @@ export function FsProvider({ children }: Props) {
 
   const formatPath = useCallback((nodeId: string) => formatPathLabel(nodeId, nodes), [nodes])
 
-  const createFolder = useCallback((parentId: string, name: string): FsNode | null => {
-    const result = ops.createFolder(nodes, parentId, name, newNodeId())
-    if ('error' in result) return null
-    setNodes(result.nodes)
-    return result.node
-  }, [nodes])
+  const createFolder = useCallback(
+    (parentId: string, name: string): FsNode | null => {
+      const result = ops.createFolder(nodes, parentId, name, newNodeId())
+      if ('error' in result) return null
+      setState((prev) => ({
+        nodes: result.nodes,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }))
+      return result.node
+    },
+    [nodes],
+  )
 
-  const createFile = useCallback((input: CreateFileInput): FsNode | null => {
-    const result = ops.createFile(nodes, input, newNodeId())
-    if ('error' in result) return null
-    setNodes(result.nodes)
-    recordRecentDoc(result.node.id)
-    return result.node
-  }, [nodes])
+  const createFile = useCallback(
+    (input: CreateFileInput): FsNode | null => {
+      const result = ops.createFile(nodes, input, newNodeId())
+      if ('error' in result) return null
+      setState((prev) => ({
+        nodes: result.nodes,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }))
+      recordRecentDoc(result.node.id)
+      return result.node
+    },
+    [nodes],
+  )
 
   const updateContent = useCallback((id: string, content: string) => {
     recordRecentDoc(id)
-    setNodes((prev) => {
-      const result = ops.updateContent(prev, id, content)
+    setState((prev) => {
+      const result = ops.updateContent(prev.nodes, id, content)
       if (typeof result === 'object' && 'error' in result) return prev
-      return result
+      return { ...prev, nodes: result }
     })
   }, [])
 
   const renameNode = useCallback((id: string, name: string): boolean => {
     let ok = false
-    setNodes((prev) => {
-      const result = ops.renameNode(prev, id, name)
+    setState((prev) => {
+      const result = ops.renameNode(prev.nodes, id, name)
       if (typeof result === 'object' && 'error' in result) return prev
       ok = true
-      return result
+      return {
+        nodes: result,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }
     })
     return ok
   }, [])
 
   const moveNode = useCallback((id: string, newParentId: string): boolean => {
     let ok = false
-    setNodes((prev) => {
-      const result = ops.moveNode(prev, id, newParentId)
+    setState((prev) => {
+      const result = ops.moveNode(prev.nodes, id, newParentId)
       if (
         typeof result === 'object' &&
         result !== null &&
@@ -75,7 +109,10 @@ export function FsProvider({ children }: Props) {
         return prev
       }
       ok = true
-      return result as Record<string, FsNode>
+      return {
+        nodes: result as Record<string, FsNode>,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }
     })
     return ok
   }, [])
@@ -83,11 +120,14 @@ export function FsProvider({ children }: Props) {
   const copyNode = useCallback(
     (id: string, targetParentId: string, locale: 'en' | 'ko' = 'ko'): FsNode | null => {
       let created: FsNode | null = null
-      setNodes((prev) => {
-        const result = ops.copyNode(prev, id, targetParentId, newNodeId, locale)
+      setState((prev) => {
+        const result = ops.copyNode(prev.nodes, id, targetParentId, newNodeId, locale)
         if ('error' in result) return prev
         created = result.node
-        return result.nodes
+        return {
+          nodes: result.nodes,
+          undoStack: pushUndo(prev.undoStack, prev.nodes),
+        }
       })
       return created
     },
@@ -95,40 +135,68 @@ export function FsProvider({ children }: Props) {
   )
 
   const moveToTrash = useCallback((id: string) => {
-    setNodes((prev) => {
-      const result = ops.moveToTrash(prev, id)
+    setState((prev) => {
+      const result = ops.moveToTrash(prev.nodes, id)
       if (typeof result === 'object' && 'error' in result) return prev
-      return result
+      return {
+        nodes: result,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }
     })
   }, [])
 
   const restoreFromTrash = useCallback((id: string): boolean => {
     let ok = false
-    setNodes((prev) => {
-      const result = ops.restoreFromTrash(prev, id)
+    setState((prev) => {
+      const result = ops.restoreFromTrash(prev.nodes, id)
       if (typeof result === 'object' && 'error' in result) return prev
       ok = true
-      return result
+      return {
+        nodes: result,
+        undoStack: pushUndo(prev.undoStack, prev.nodes),
+      }
     })
     return ok
   }, [])
 
   const emptyTrash = useCallback(() => {
-    setNodes((prev) => ops.emptyTrash(prev))
+    setState((prev) => ({
+      nodes: ops.emptyTrash(prev.nodes),
+      undoStack: [],
+    }))
+  }, [])
+
+  const undo = useCallback((): boolean => {
+    let undone = false
+    setState((prev) => {
+      if (prev.undoStack.length === 0) return prev
+      const previousNodes = prev.undoStack[prev.undoStack.length - 1]
+      undone = true
+      return {
+        nodes: previousNodes,
+        undoStack: prev.undoStack.slice(0, -1),
+      }
+    })
+    return undone
   }, [])
 
   const searchNodes = useCallback((query: string) => ops.searchNodes(nodes, query), [nodes])
 
   const resetFilesystem = useCallback(() => {
-    setNodes(resetFsSnapshot().nodes)
+    setState({
+      nodes: resetFsSnapshot().nodes,
+      undoStack: [],
+    })
   }, [])
 
   const trashCount = useMemo(() => ops.trashItemCount(nodes), [nodes])
+  const canUndo = undoStack.length > 0
 
   const value = useMemo<FsContextValue>(
     () => ({
       nodes,
       trashCount,
+      canUndo,
       listChildren,
       readNode,
       formatPath,
@@ -141,12 +209,14 @@ export function FsProvider({ children }: Props) {
       moveToTrash,
       restoreFromTrash,
       emptyTrash,
+      undo,
       searchNodes,
       resetFilesystem,
     }),
     [
       nodes,
       trashCount,
+      canUndo,
       listChildren,
       readNode,
       formatPath,
@@ -159,6 +229,7 @@ export function FsProvider({ children }: Props) {
       moveToTrash,
       restoreFromTrash,
       emptyTrash,
+      undo,
       searchNodes,
       resetFilesystem,
     ],

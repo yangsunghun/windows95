@@ -1,78 +1,13 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
-import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
+import { CONTROL_PANEL_APPLETS } from './applets'
 
 type ViewMode = 'large' | 'small' | 'details'
 
-type ControlPanelItem = {
-  id: string
-  labelKey: TranslationKey
-  descKey: TranslationKey
-  iconSrc: string
-  targetAppId?: string
-}
-
-const ITEMS: ControlPanelItem[] = [
-  {
-    id: 'date-time',
-    labelKey: 'cp.dateTime',
-    descKey: 'cp.dateTimeDesc',
-    iconSrc: '/icons/date-time.png',
-    targetAppId: 'date-time',
-  },
-  {
-    id: 'display',
-    labelKey: 'cp.display',
-    descKey: 'cp.displayDesc',
-    iconSrc: '/icons/computer-display.png',
-    targetAppId: 'display-properties',
-  },
-  {
-    id: 'keyboard',
-    labelKey: 'cp.keyboard',
-    descKey: 'cp.keyboardDesc',
-    iconSrc: '/icons/keyboard.png',
-    targetAppId: 'keyboard-properties',
-  },
-  {
-    id: 'mouse',
-    labelKey: 'cp.mouse',
-    descKey: 'cp.mouseDesc',
-    iconSrc: '/icons/mouse.png',
-    targetAppId: 'mouse-properties',
-  },
-  {
-    id: 'network',
-    labelKey: 'cp.network',
-    descKey: 'cp.networkDesc',
-    iconSrc: '/icons/network.png',
-    targetAppId: 'network-properties',
-  },
-  {
-    id: 'regional-settings',
-    labelKey: 'cp.regional',
-    descKey: 'cp.regionalDesc',
-    iconSrc: '/icons/regional.png',
-    targetAppId: 'regional-settings',
-  },
-  {
-    id: 'sounds',
-    labelKey: 'cp.sounds',
-    descKey: 'cp.soundsDesc',
-    iconSrc: '/icons/computer-sounds.png',
-    targetAppId: 'sounds-properties',
-  },
-  {
-    id: 'system',
-    labelKey: 'cp.system',
-    descKey: 'cp.systemDesc',
-    iconSrc: '/icons/system.png',
-    targetAppId: 'system-properties',
-  },
-]
+const ITEMS = CONTROL_PANEL_APPLETS
 
 export function ControlPanelApp({ close, openApp }: AppWindowProps) {
   const { t } = useI18n()

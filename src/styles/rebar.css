@@ -303,3 +303,26 @@
   background: var(--w95-title);
   color: var(--w95-title-text);
 }
+
+/* Shared SHDOCVW.DLL Explorer / My Computer / Folder Toolbar Icon Strip */
+.w95-rebar__exp-sprite {
+  display: block;
+  width: 22px;
+  height: 20px;
+  flex: 0 0 20px;
+  background-image: url('/explorer/toolbar-mono.png');
+  background-repeat: no-repeat;
+  background-size: 220px 20px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.w95-rebar__toolbtn:hover:not(:disabled) .w95-rebar__exp-sprite,
+.w95-rebar__splitbtn:hover .w95-rebar__toolbtn:not(:disabled) .w95-rebar__exp-sprite,
+.w95-rebar__splitbtn--open .w95-rebar__toolbtn:not(:disabled) .w95-rebar__exp-sprite {
+  background-image: url('/explorer/toolbar-color.png');
+}
+
+.w95-rebar__toolbtn:disabled .w95-rebar__exp-sprite {
+  background-image: url('/explorer/toolbar-disabled.png');
+}

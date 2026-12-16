@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Checkbox } from '../../components/win95-checkbox'
 import { Win95PropertySheet } from '../../components/win95-property-sheet'
 import { useI18n } from '../../i18n/use-i18n'
 import { clearRecentDocs, useRecentDocs } from '../../lib/recent-docs'
@@ -70,41 +71,33 @@ export function TaskbarPropertiesApp({ close }: AppWindowProps) {
           </div>
 
           <div className="w95-tb-checks">
-            <label className="w95-checkbox">
-              <input
-                type="checkbox"
-                checked={draft.alwaysOnTop}
-                onChange={(e) => setDraft((d) => ({ ...d, alwaysOnTop: e.target.checked }))}
-              />
-              <span>{t('taskbarProps.alwaysOnTop')}</span>
-            </label>
+            <Win95Checkbox
+              checked={draft.alwaysOnTop}
+              onChange={(checked) => setDraft((d) => ({ ...d, alwaysOnTop: checked }))}
+            >
+              {t('taskbarProps.alwaysOnTop')}
+            </Win95Checkbox>
 
-            <label className="w95-checkbox">
-              <input
-                type="checkbox"
-                checked={draft.autoHide}
-                onChange={(e) => setDraft((d) => ({ ...d, autoHide: e.target.checked }))}
-              />
-              <span>{t('taskbarProps.autoHide')}</span>
-            </label>
+            <Win95Checkbox
+              checked={draft.autoHide}
+              onChange={(checked) => setDraft((d) => ({ ...d, autoHide: checked }))}
+            >
+              {t('taskbarProps.autoHide')}
+            </Win95Checkbox>
 
-            <label className="w95-checkbox">
-              <input
-                type="checkbox"
-                checked={draft.smallStartIcons}
-                onChange={(e) => setDraft((d) => ({ ...d, smallStartIcons: e.target.checked }))}
-              />
-              <span>{t('taskbarProps.smallIcons')}</span>
-            </label>
+            <Win95Checkbox
+              checked={draft.smallStartIcons}
+              onChange={(checked) => setDraft((d) => ({ ...d, smallStartIcons: checked }))}
+            >
+              {t('taskbarProps.smallIcons')}
+            </Win95Checkbox>
 
-            <label className="w95-checkbox">
-              <input
-                type="checkbox"
-                checked={draft.showClock}
-                onChange={(e) => setDraft((d) => ({ ...d, showClock: e.target.checked }))}
-              />
-              <span>{t('taskbarProps.showClock')}</span>
-            </label>
+            <Win95Checkbox
+              checked={draft.showClock}
+              onChange={(checked) => setDraft((d) => ({ ...d, showClock: checked }))}
+            >
+              {t('taskbarProps.showClock')}
+            </Win95Checkbox>
           </div>
         </div>
       ) : (

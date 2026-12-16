@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { Win95Alert } from '../../components/win95-alert'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Dialog } from '../../components/win95-dialog'
 import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
 import { Win95Select, type Win95SelectOption } from '../../components/win95-select'
@@ -264,26 +266,14 @@ export function PrintersApp({ close, openApp }: AppWindowProps) {
       )}
 
       {/* Add Printer Wizard Modal */}
-      {wizardOpen && (
-        <div className="w95-modal-backdrop" onMouseDown={(e) => e.stopPropagation()}>
-          <div className="w95-dialog w95-window-frame w95-printer-dialog" role="dialog" aria-modal="true">
-            <div className="w95-titlebar">
-              <div className="w95-titlebar__title">
-                <img src="/icons/folder-printers-small.png" alt="" width={16} height={16} />
-                <span>{t('printers.wizardTitle')}</span>
-              </div>
-              <div className="w95-titlebar__controls">
-                <button
-                  type="button"
-                  className="w95-titlebtn w95-bevel-out"
-                  aria-label={t('common.close')}
-                  onClick={() => setWizardOpen(false)}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-            <div className="w95-printer-dialog__body">
+      {wizardOpen
+        ? createPortal(
+            <Win95Dialog
+              title={t('printers.wizardTitle')}
+              dialogClassName="w95-printer-dialog"
+              bodyClassName="w95-printer-dialog__body"
+              onClose={() => setWizardOpen(false)}
+            >
               <div className="w95-printer-dialog__top">
                 <img src="/icons/printer.png" alt="" width={32} height={32} draggable={false} />
                 <p className="w95-mouse-desc">{t('printers.wizardIntro')}</p>
@@ -314,36 +304,26 @@ export function PrintersApp({ close, openApp }: AppWindowProps) {
                   {t('common.cancel')}
                 </Win95Button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </Win95Dialog>,
+            document.body,
+          )
+        : null}
 
       {/* Printer Queue / Details Modal */}
-      {inspectedPrinter && (
-        <div className="w95-modal-backdrop" onMouseDown={(e) => e.stopPropagation()}>
-          <div className="w95-dialog w95-window-frame w95-printer-dialog" role="dialog" aria-modal="true">
-            <div className="w95-titlebar">
-              <div className="w95-titlebar__title">
-                <img src="/icons/folder-printers-small.png" alt="" width={16} height={16} />
-                <span>{inspectedPrinter.name}</span>
-              </div>
-              <div className="w95-titlebar__controls">
-                <button
-                  type="button"
-                  className="w95-titlebtn w95-bevel-out"
-                  aria-label={t('common.close')}
-                  onClick={() => setInspectPrinterId(null)}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-            <div className="w95-printer-dialog__body">
+      {inspectedPrinter
+        ? createPortal(
+            <Win95Dialog
+              title={inspectedPrinter.name}
+              dialogClassName="w95-printer-dialog"
+              bodyClassName="w95-printer-dialog__body"
+              onClose={() => setInspectPrinterId(null)}
+            >
               <div className="w95-printer-dialog__top">
                 <img src="/icons/printer.png" alt="" width={32} height={32} draggable={false} />
                 <div>
-                  <div><strong>{inspectedPrinter.name}</strong></div>
+                  <div>
+                    <strong>{inspectedPrinter.name}</strong>
+                  </div>
                   <div className="w95-mouse-hint">
                     {t('printers.portLabel')} {inspectedPrinter.port} · {t('printers.statusReady')}
                   </div>
@@ -368,10 +348,10 @@ export function PrintersApp({ close, openApp }: AppWindowProps) {
                   {t('common.close')}
                 </Win95Button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </Win95Dialog>,
+            document.body,
+          )
+        : null}
 
       {testAlert && (
         <Win95Alert

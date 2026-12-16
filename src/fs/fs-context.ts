@@ -4,6 +4,7 @@ import type { CreateFileInput, FsNode, FsSearchHit } from './types'
 export type FsContextValue = {
   nodes: Record<string, FsNode>
   trashCount: number
+  canUndo: boolean
   listChildren: (folderId: string) => FsNode[]
   readNode: (id: string) => FsNode | undefined
   formatPath: (nodeId: string) => string
@@ -16,6 +17,7 @@ export type FsContextValue = {
   moveToTrash: (id: string) => void
   restoreFromTrash: (id: string) => boolean
   emptyTrash: () => void
+  undo: () => boolean
   searchNodes: (query: string) => FsSearchHit[]
   resetFilesystem: () => void
 }

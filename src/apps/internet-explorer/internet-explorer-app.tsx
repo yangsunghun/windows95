@@ -446,22 +446,26 @@ export function InternetExplorerApp({
         items: [
           {
             id: 'toggle-toolbar',
-            label: `${showToolbar ? '✓ ' : '   '}${t('ie.menu.toolbar')}`,
+            label: t('ie.menu.toolbar'),
+            checked: showToolbar,
             onSelect: () => setShowToolbar((v) => !v),
           },
           {
             id: 'toggle-address',
-            label: `${showAddressBar ? '✓ ' : '   '}${t('ie.menu.addressBar')}`,
+            label: t('ie.menu.addressBar'),
+            checked: showAddressBar,
             onSelect: () => setShowAddressBar((v) => !v),
           },
           {
             id: 'toggle-links',
-            label: `${showLinksBar ? '✓ ' : '   '}${t('ie.menu.linksBar')}`,
+            label: t('ie.menu.linksBar'),
+            checked: showLinksBar,
             onSelect: () => setShowLinksBar((v) => !v),
           },
           {
             id: 'toggle-status',
-            label: `${showStatusBar ? '✓ ' : '   '}${t('ie.menu.statusBar')}`,
+            label: t('ie.menu.statusBar'),
+            checked: showStatusBar,
             onSelect: () => setShowStatusBar((v) => !v),
           },
           { type: 'divider' },

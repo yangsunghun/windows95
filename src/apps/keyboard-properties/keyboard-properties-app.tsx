@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
+import { Win95Checkbox } from '../../components/win95-checkbox'
 import { Win95PropertySheet } from '../../components/win95-property-sheet'
 import { Win95Slider } from '../../components/win95-slider'
 import { useI18n } from '../../i18n/use-i18n'
@@ -193,14 +194,12 @@ export function KeyboardPropertiesApp({ close, openApp }: AppWindowProps) {
             </div>
           </fieldset>
 
-          <label className="w95-checkbox">
-            <input
-              type="checkbox"
-              checked={draft.showIndicator}
-              onChange={(e) => setDraft((d) => ({ ...d, showIndicator: e.target.checked }))}
-            />
-            <span>{t('kb.enableIndicator')}</span>
-          </label>
+          <Win95Checkbox
+            checked={draft.showIndicator}
+            onChange={(checked) => setDraft((d) => ({ ...d, showIndicator: checked }))}
+          >
+            {t('kb.enableIndicator')}
+          </Win95Checkbox>
         </div>
       )}
     </Win95PropertySheet>

@@ -12,9 +12,11 @@ import {
 import { createPortal } from 'react-dom'
 import { FsMoveErrorAlert } from '../../components/fs-move-error-alert'
 import { Win95IconLabel } from '../../components/win95-icon-label'
+import { Win95RenameDialog } from '../../components/win95-rename-dialog'
 import { type MenubarMenu } from '../../components/win95-menubar'
 import {
   Win95DropdownArrow,
+  Win95ExplorerToolSprite,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
   Win95RebarSplitButton,
@@ -34,10 +36,10 @@ import {
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import type { FsNode } from '../../fs/types'
 import { useFs } from '../../fs/use-fs'
-import type { TranslationKey } from '../../i18n/translations'
 import { useI18n } from '../../i18n/use-i18n'
 import { playSound } from '../../lib/sound-engine'
 import { findSpatialNeighbor, isNavDirection, type SpatialItem } from '../../lib/spatial-nav'
+import { CONTROL_PANEL_APPLETS } from '../control-panel/applets'
 import type { AppWindowProps } from '../types'
 
 type ViewMode = 'large' | 'small' | 'details'
@@ -84,42 +86,6 @@ type ContextMenuState = {
   targetNodeId: string | null
 }
 
-type ExplorerToolbarIconName =
-  | 'back'
-  | 'forward'
-  | 'up'
-  | 'cut'
-  | 'copy'
-  | 'paste'
-  | 'undo'
-  | 'delete'
-  | 'properties'
-  | 'views'
-
-const EXPLORER_TOOL_INDEX: Record<ExplorerToolbarIconName, number> = {
-  back: 0,
-  forward: 1,
-  up: 2,
-  cut: 3,
-  copy: 4,
-  paste: 5,
-  undo: 6,
-  delete: 7,
-  properties: 8,
-  views: 9,
-}
-
-function ExplorerToolSprite({ name }: { name: ExplorerToolbarIconName }) {
-  const idx = EXPLORER_TOOL_INDEX[name]
-  return (
-    <span
-      className="w95-exp-toolbtn__sprite"
-      style={{ backgroundPosition: `${-idx * 22}px 0px` }}
-      aria-hidden="true"
-    />
-  )
-}
-
 /** Authentic Win95 SysTreeView32 9x9 pixel-exact +/- button */
 function TreeToggleGlyph({ expanded }: { expanded: boolean }) {
   return (
@@ -131,18 +97,6 @@ function TreeToggleGlyph({ expanded }: { expanded: boolean }) {
     </svg>
   )
 }
-
-const CONTROL_PANEL_APPLETS: readonly { id: string; labelKey: TranslationKey; iconSrc: string }[] = [
-  { id: 'date-time', labelKey: 'cp.dateTime', iconSrc: '/icons/date-time.png' },
-  { id: 'display-properties', labelKey: 'cp.display', iconSrc: '/icons/computer-display.png' },
-  { id: 'keyboard-properties', labelKey: 'cp.keyboard', iconSrc: '/icons/keyboard.png' },
-  { id: 'mouse-properties', labelKey: 'cp.mouse', iconSrc: '/icons/mouse.png' },
-  { id: 'network-properties', labelKey: 'cp.network', iconSrc: '/icons/network.png' },
-  { id: 'printers', labelKey: 'computer.printers', iconSrc: '/icons/folder-printers.png' },
-  { id: 'regional-settings', labelKey: 'cp.regional', iconSrc: '/icons/regional.png' },
-  { id: 'sounds-properties', labelKey: 'cp.sounds', iconSrc: '/icons/computer-sounds.png' },
-  { id: 'system-properties', labelKey: 'cp.system', iconSrc: '/icons/system.png' },
-]
 
 function formatSize(bytes: number, locale: 'en' | 'ko'): string {
   if (bytes < 1024) {
@@ -172,6 +126,7 @@ export function ExplorerApp({
   const { locale, t } = useI18n()
   const {
     nodes,
+    canUndo,
     listChildren,
     readNode,
     createFolder,
@@ -182,6 +137,7 @@ export function ExplorerApp({
     moveToTrash,
     restoreFromTrash,
     emptyTrash,
+    undo,
   } = useFs()
   const clipboard = useFsClipboard()
 
@@ -206,6 +162,7 @@ export function ExplorerApp({
   const [treeWidth, setTreeWidth] = useState(196)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [renameTargetId, setRenameTargetId] = useState<string | null>(null)
   const [dragGhosts, setDragGhosts] = useState<
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
   >([])
@@ -544,7 +501,7 @@ export function ExplorerApp({
         label: t(applet.labelKey),
         iconSrc: applet.iconSrc,
         typeLabel: t('explorer.type.controlPanelItem'),
-        targetAppId: applet.id,
+        targetAppId: applet.targetAppId,
       }))
     }
 
@@ -813,10 +770,8 @@ export function ExplorerApp({
 
   const handleRename = useCallback(() => {
     if (selectedFsNodes.length !== 1 || selectedTreeId === FS_FOLDER_ID.TRASH) return
-    const node = selectedFsNodes[0]
-    const next = window.prompt(t('explorer.renamePrompt'), node.name)
-    if (next) renameNode(node.id, next)
-  }, [renameNode, selectedFsNodes, selectedTreeId, t])
+    setRenameTargetId(selectedFsNodes[0].id)
+  }, [selectedFsNodes, selectedTreeId])
 
   const handleNewFolder = useCallback(() => {
     if (!activeRealFolderId) return
@@ -893,6 +848,12 @@ export function ExplorerApp({
           handlePaste()
           return
         }
+        if (k === 'z' && canUndo) {
+          event.preventDefault()
+          undo()
+          setSelectedKeys(new Set())
+          return
+        }
       }
 
       if (!event.altKey && !event.metaKey && isNavDirection(event.key)) {
@@ -949,6 +910,7 @@ export function ExplorerApp({
       }
     },
     [
+      canUndo,
       focusedKey,
       goUp,
       handleCopy,
@@ -962,6 +924,7 @@ export function ExplorerApp({
       selectSingleKey,
       selectedFsNodes.length,
       selectedKeys,
+      undo,
     ],
   )
 
@@ -1263,6 +1226,15 @@ export function ExplorerApp({
         label: t('menu.edit'),
         items: [
           {
+            label: t('explorer.tbUndo'),
+            shortcut: 'Ctrl+Z',
+            disabled: !canUndo,
+            onSelect: () => {
+              if (undo()) setSelectedKeys(new Set())
+            },
+          },
+          { type: 'divider' },
+          {
             label: t('menu.cut'),
             shortcut: 'Ctrl+X',
             disabled: selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH,
@@ -1394,6 +1366,7 @@ export function ExplorerApp({
       canGoBack,
       canGoForward,
       canPaste,
+      canUndo,
       close,
       goBack,
       goForward,
@@ -1420,6 +1393,7 @@ export function ExplorerApp({
       showStatusBar,
       showToolbar,
       t,
+      undo,
       viewMode,
     ],
   )
@@ -1452,7 +1426,7 @@ export function ExplorerApp({
       {showToolbar ? (
         <Win95RebarToolbarRow>
           <Win95RebarSplitButton
-            icon={<ExplorerToolSprite name="back" />}
+            icon={<Win95ExplorerToolSprite name="back" />}
             label={t('explorer.tbBack')}
             disabled={!canGoBack}
             menuItems={backMenuItems}
@@ -1460,7 +1434,7 @@ export function ExplorerApp({
             onClick={goBack}
           />
           <Win95RebarSplitButton
-            icon={<ExplorerToolSprite name="forward" />}
+            icon={<Win95ExplorerToolSprite name="forward" />}
             label={t('explorer.tbForward')}
             disabled={!canGoForward}
             menuItems={forwardMenuItems}
@@ -1468,7 +1442,7 @@ export function ExplorerApp({
             onClick={goForward}
           />
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="up" />}
+            icon={<Win95ExplorerToolSprite name="up" />}
             label={t('explorer.tbUp')}
             title={t('menu.upOneLevel')}
             disabled={selectedTreeId === 'desktop'}
@@ -1478,21 +1452,21 @@ export function ExplorerApp({
           <Win95RebarSeparator />
 
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="cut" />}
+            icon={<Win95ExplorerToolSprite name="cut" />}
             label={t('explorer.tbCut')}
             title={t('menu.cut')}
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCut}
           />
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="copy" />}
+            icon={<Win95ExplorerToolSprite name="copy" />}
             label={t('explorer.tbCopy')}
             title={t('menu.copy')}
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCopy}
           />
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="paste" />}
+            icon={<Win95ExplorerToolSprite name="paste" />}
             label={t('explorer.tbPaste')}
             title={t('menu.paste')}
             disabled={!canPaste}
@@ -1502,22 +1476,25 @@ export function ExplorerApp({
           <Win95RebarSeparator />
 
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="undo" />}
+            icon={<Win95ExplorerToolSprite name="undo" />}
             label={t('explorer.tbUndo')}
-            disabled
+            disabled={!canUndo}
+            onClick={() => {
+              if (undo()) setSelectedKeys(new Set())
+            }}
           />
 
           <Win95RebarSeparator />
 
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="delete" />}
+            icon={<Win95ExplorerToolSprite name="delete" />}
             label={t('explorer.tbDelete')}
             title={t('ctx.delete')}
             disabled={selectedFsNodes.length === 0}
             onClick={handleDelete}
           />
           <Win95RebarToolButton
-            icon={<ExplorerToolSprite name="properties" />}
+            icon={<Win95ExplorerToolSprite name="properties" />}
             label={t('explorer.tbProperties')}
             onClick={openProperties}
           />
@@ -1525,7 +1502,7 @@ export function ExplorerApp({
           <Win95RebarSeparator />
 
           <Win95RebarSplitButton
-            icon={<ExplorerToolSprite name="views" />}
+            icon={<Win95ExplorerToolSprite name="views" />}
             label={t('explorer.tbViews')}
             menuItems={viewsMenuItems}
             showCheckColumn
@@ -2094,6 +2071,25 @@ export function ExplorerApp({
             <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />,
             document.body,
           )
+        : null}
+
+      {renameTargetId
+        ? (() => {
+            const target = readNode(renameTargetId)
+            if (!target) return null
+            return (
+              <Win95RenameDialog
+                initialName={target.name}
+                isFolder={target.kind === 'folder'}
+                iconSrc={iconSrcForFsNode(target)}
+                onSubmit={(nextName) => {
+                  renameNode(target.id, nextName)
+                  setRenameTargetId(null)
+                }}
+                onCancel={() => setRenameTargetId(null)}
+              />
+            )
+          })()
         : null}
     </div>
   )

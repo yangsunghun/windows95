@@ -104,7 +104,7 @@ export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialo
     >
       <form className="w95-sol-dialog-form" onSubmit={handleSubmit}>
         <div className="w95-sol-options-groups">
-          <fieldset className="w95-groupbox">
+          <fieldset className="w95-fieldset">
             <legend>{t('solitaire.options.draw')}</legend>
             <div className="w95-sol-radio-col">
               <Win95Radio
@@ -124,7 +124,7 @@ export function SolitaireOptionsDialog({ prefs, onApply, onClose }: OptionsDialo
             </div>
           </fieldset>
 
-          <fieldset className="w95-groupbox">
+          <fieldset className="w95-fieldset">
             <legend>{t('solitaire.options.scoring')}</legend>
             <div className="w95-sol-radio-col">
               <Win95Radio

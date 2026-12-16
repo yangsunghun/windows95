@@ -29,6 +29,7 @@ import { PowerScreen } from './components/power-screen'
 import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialog'
 import { StartMenu } from './components/start-menu'
 import { VolumePopover } from './components/volume-popover'
+import { Win95RenameDialog } from './components/win95-rename-dialog'
 import { Win95Window } from './components/win95-window'
 import {
   WindowSystemMenu,
@@ -397,6 +398,7 @@ function App() {
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
   >([])
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [renameTargetId, setRenameTargetId] = useState<string | null>(null)
   const [switcher, setSwitcher] = useState<{
     items: SwitcherItem[]
     index: number
@@ -960,9 +962,8 @@ function App() {
           return
         }
         if (event.key === 'F2' && selectedNodeIds.size === 1 && selectedNodeId) {
-          const node = readNode(selectedNodeId)
-          const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')
-          if (next) renameNode(selectedNodeId, next)
+          event.preventDefault()
+          setRenameTargetId(selectedNodeId)
           return
         }
       }
@@ -2145,9 +2146,7 @@ function App() {
           clearFsSelection()
         }}
         onFsRename={(nodeId) => {
-          const node = readNode(nodeId)
-          const next = window.prompt(t('explorer.renamePrompt'), node?.name ?? '')
-          if (next) renameNode(nodeId, next)
+          setRenameTargetId(nodeId)
         }}
       />
 
@@ -2407,6 +2406,25 @@ function App() {
       {moveErrorName ? (
         <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />
       ) : null}
+
+      {renameTargetId
+        ? (() => {
+            const target = readNode(renameTargetId)
+            if (!target) return null
+            return (
+              <Win95RenameDialog
+                initialName={target.name}
+                isFolder={target.kind === 'folder'}
+                iconSrc={iconSrcForFsNode(target)}
+                onSubmit={(nextName) => {
+                  renameNode(target.id, nextName)
+                  setRenameTargetId(null)
+                }}
+                onCancel={() => setRenameTargetId(null)}
+              />
+            )
+          })()
+        : null}
 
       <ShutdownDialog
         open={shutdownDialogOpen}

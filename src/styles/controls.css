@@ -98,6 +98,43 @@
   flex-shrink: 0;
 }
 
+.w95-rename-dialog {
+  width: min(340px, calc(100vw - 24px));
+}
+
+.w95-rename-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.w95-rename-dialog__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.w95-rename-dialog__icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.w95-rename-dialog__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.w95-rename-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 /* --------------------------------------------------------------------------
  * Standard App Chrome (Menubar & Statusbar)
  * -------------------------------------------------------------------------- */
