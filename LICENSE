@@ -1,15 +1,4 @@
-The MIT license below applies only to original source code in this
-repository. That is the `src/` tree and project configuration written
-for this repository, including `index.html`, `vite.config.ts`,
-`package.json`, and `tsconfig*.json`.
-
-It does not apply to third-party works. Those works are listed in
-NOTICE and stay under the terms named there. This file does not
-license icons, cursors, bitmaps, wallpapers, sounds, or font files
-taken from Microsoft Windows.
-
-In the MIT license text, "the Software" means only the original source
-code described above.
+This project is not affiliated with or endorsed by Microsoft Corporation.
 
 MIT License
 

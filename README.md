@@ -69,8 +69,8 @@ pnpm preview
 
 ## 라이선스
 
-직접 작성한 소스는 [MIT 라이선스](LICENSE)로 공개합니다. MIT는 `src/`와 이 저장소의 설정 파일에만 적용됩니다.
+이 프로젝트는 Microsoft Corporation과 무관하며, Microsoft의 승인을 받지 않았습니다.
 
-Windows에서 추출한 아이콘, 비트맵, 배경, 커서, 소리, `MS Sans Serif` 파일에는 라이선스를 부여하지 않습니다. 림굴과 M갈무리는 SIL Open Font License 1.1이고, `HBIOS-SYS`는 Creative Commons 저작자표시-동일조건변경허락 4.0입니다. 목록은 [NOTICE](NOTICE)에 있습니다.
+직접 작성한 코드는 [MIT 라이선스](LICENSE)로 공개합니다.
 
 Copyright (c) 2026 yangsunghun
