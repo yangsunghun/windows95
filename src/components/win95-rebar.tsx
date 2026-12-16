@@ -303,3 +303,112 @@ export function Win95RebarSplitButton({
     </div>
   )
 }
+
+export type RebarAddressLocation = {
+  key: string
+  label: string
+  iconSrc: string
+  active?: boolean
+  onSelect: () => void
+}
+
+/** Shared IE 4.01 Row 3: Gripper + Address label + Folder/Shell combobox */
+export function Win95RebarAddressBand({
+  label,
+  iconSrc,
+  text,
+  locations,
+}: {
+  label: string
+  iconSrc: string
+  text: string
+  locations: readonly RebarAddressLocation[]
+}) {
+  const [open, setOpen] = useState(false)
+  const comboRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (comboRef.current && !comboRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div className="w95-rebar__row w95-rebar__address-row">
+      <span className="w95-rebar__gripper" aria-hidden="true" />
+      <span className="w95-rebar__address-label">{label}</span>
+      <div
+        ref={comboRef}
+        className="w95-rebar__combo w95-bevel-in"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <img
+          className="w95-rebar__combo-icon"
+          src={iconSrc}
+          alt=""
+          width={16}
+          height={16}
+          draggable={false}
+        />
+        <span className="w95-rebar__combo-text">{text}</span>
+        <button
+          type="button"
+          className="w95-rebar__combo-drop w95-bevel-out"
+          aria-label={label}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Win95DropdownArrow />
+        </button>
+        {open ? (
+          <div className="w95-rebar__combo-menu" role="listbox">
+            {locations.map((loc) => (
+              <button
+                key={loc.key}
+                type="button"
+                role="option"
+                aria-selected={Boolean(loc.active)}
+                className={`w95-rebar__combo-option${loc.active ? ' w95-rebar__combo-option--active' : ''}`}
+                onClick={() => {
+                  setOpen(false)
+                  loc.onSelect()
+                }}
+              >
+                <img src={loc.iconSrc} alt="" width={16} height={16} draggable={false} />
+                <span>{loc.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** IE 4.01 Shell Folder Status Bar right zone pane ("My Computer" / "내 컴퓨터") */
+export function Win95ShellStatusZone({ label }: { label: string }) {
+  return (
+    <div className="w95-statusbar__pane w95-statusbar__pane--zone w95-tray">
+      <img
+        src="/icons/computer-small.png"
+        alt=""
+        width={16}
+        height={16}
+        draggable={false}
+      />
+      <span>{label}</span>
+    </div>
+  )
+}

@@ -15,13 +15,15 @@ import { Win95IconLabel } from '../../components/win95-icon-label'
 import { Win95RenameDialog } from '../../components/win95-rename-dialog'
 import { type MenubarMenu } from '../../components/win95-menubar'
 import {
-  Win95DropdownArrow,
   Win95ExplorerToolSprite,
+  Win95RebarAddressBand,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
   Win95RebarSplitButton,
   Win95RebarToolbarRow,
   Win95RebarToolButton,
+  Win95ShellStatusZone,
+  type RebarAddressLocation,
   type RebarMenuItem,
 } from '../../components/win95-rebar'
 import { FS_FOLDER_ID } from '../../fs'
@@ -141,7 +143,6 @@ export function ExplorerApp({
   const [showAddressBar, setShowAddressBar] = useState(true)
   const [showAllFolders, setShowAllFolders] = useState(true)
   const [showStatusBar, setShowStatusBar] = useState(true)
-  const [addressMenuOpen, setAddressMenuOpen] = useState(false)
   const [treeWidth, setTreeWidth] = useState(196)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
@@ -201,15 +202,13 @@ export function ExplorerApp({
   }, [getTreeLabel, selectedTreeId, setTitle, t])
 
   useEffect(() => {
-    if (!contextMenu && !addressMenuOpen) return
+    if (!contextMenu) return
     const onPointerDown = () => {
       setContextMenu(null)
-      setAddressMenuOpen(false)
     }
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
         setContextMenu(null)
-        setAddressMenuOpen(false)
       }
     }
     window.addEventListener('pointerdown', onPointerDown)
@@ -218,7 +217,7 @@ export function ExplorerApp({
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [addressMenuOpen, contextMenu])
+  }, [contextMenu])
 
   const getChildFolders = useCallback(
     (folderId: string): FsNode[] =>
@@ -510,7 +509,6 @@ export function ExplorerApp({
       setSelectedKeys(new Set())
       setFocusedKey(null)
       setContextMenu(null)
-      setAddressMenuOpen(false)
       // Auto-expand ancestor path in tree
       setExpandedKeys((prev) => {
         const next = new Set(prev)
@@ -1492,49 +1490,18 @@ export function ExplorerApp({
 
       {/* Row 3: Shared IE 4.01 Address Bar Band */}
       {showAddressBar ? (
-        <div className="w95-rebar__row w95-rebar__address-row">
-          <span className="w95-rebar__gripper" aria-hidden="true" />
-          <span className="w95-rebar__address-label">{t('explorer.address')}</span>
-          <div
-            className="w95-rebar__combo w95-bevel-in"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <img
-              className="w95-rebar__combo-icon"
-              src={currentAddressIcon}
-              alt=""
-              width={16}
-              height={16}
-              draggable={false}
-            />
-            <span className="w95-rebar__combo-text">{currentAddressText}</span>
-            <button
-              type="button"
-              className="w95-rebar__combo-drop w95-bevel-out"
-              aria-label={t('explorer.address')}
-              onClick={() => setAddressMenuOpen((o) => !o)}
-            >
-              <Win95DropdownArrow />
-            </button>
-            {addressMenuOpen ? (
-              <div className="w95-rebar__combo-menu" role="listbox">
-                {toolbarLocations.map((loc) => (
-                  <button
-                    key={loc.value}
-                    type="button"
-                    role="option"
-                    aria-selected={loc.value === selectedTreeId}
-                    className={`w95-rebar__combo-option${loc.value === selectedTreeId ? ' w95-rebar__combo-option--active' : ''}`}
-                    onClick={() => navigateToTree(loc.value)}
-                  >
-                    <img src={loc.iconSrc} alt="" width={16} height={16} draggable={false} />
-                    <span>{loc.label}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <Win95RebarAddressBand
+          label={t('explorer.address')}
+          iconSrc={currentAddressIcon}
+          text={currentAddressText}
+          locations={toolbarLocations.map<RebarAddressLocation>((loc) => ({
+            key: loc.value,
+            label: loc.label,
+            iconSrc: loc.iconSrc,
+            active: loc.value === selectedTreeId,
+            onSelect: () => navigateToTree(loc.value),
+          }))}
+        />
       ) : null}
 
       <div ref={splitRef} className="w95-exp-split">
@@ -1853,6 +1820,7 @@ export function ExplorerApp({
           <div className="w95-statusbar__pane w95-statusbar__pane--fixed w95-tray">
             {formatFsSize(totalBytes, locale)}
           </div>
+          <Win95ShellStatusZone label={t('app.computer.title')} />
         </div>
       ) : null}
 

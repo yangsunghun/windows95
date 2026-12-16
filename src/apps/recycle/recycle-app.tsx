@@ -1,11 +1,22 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Win95IconLabel } from '../../components/win95-icon-label'
-import { Win95Menubar, type MenubarMenu } from '../../components/win95-menubar'
+import type { MenubarMenu } from '../../components/win95-menubar'
+import {
+  Win95ExplorerToolSprite,
+  Win95RebarAddressBand,
+  Win95RebarMenubarRow,
+  Win95RebarSeparator,
+  Win95RebarSplitButton,
+  Win95RebarToolbarRow,
+  Win95RebarToolButton,
+  Win95ShellStatusZone,
+  type RebarAddressLocation,
+  type RebarMenuItem,
+} from '../../components/win95-rebar'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatFsSize, fsNodeTypeKey } from '../../fs/fs-format'
-import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
-import type { FsNode } from '../../fs/types'
+import { formatPathLabel } from '../../fs/fs-path'
 import { useFs } from '../../fs/use-fs'
 import { useI18n } from '../../i18n/use-i18n'
 import { scheduleWithBusy } from '../../lib/busy-cursor'
@@ -16,25 +27,24 @@ type ViewMode = 'large' | 'small' | 'details'
 
 export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { listChildren, nodes, restoreFromTrash, emptyTrash } = useFs()
-  const items = useMemo(() => listChildren(FS_FOLDER_ID.TRASH), [listChildren])
+  const { listChildren, nodes, canUndo, restoreFromTrash, emptyTrash, undo } = useFs()
+  const items = listChildren(FS_FOLDER_ID.TRASH)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('large')
+  const [showToolbar, setShowToolbar] = useState(true)
+  const [showAddressBar, setShowAddressBar] = useState(true)
   const [showStatusBar, setShowStatusBar] = useState(true)
   const shellRef = useRef<HTMLDivElement>(null)
 
-  const selectedItems = useMemo(
-    () => items.filter((item) => selectedIds.has(item.id)),
-    [items, selectedIds],
+  const selectedItems = items.filter((item) => selectedIds.has(item.id))
+
+  const totalBytes = (selectedItems.length > 0 ? selectedItems : items).reduce(
+    (sum, item) => sum + (item.kind === 'folder' ? 0 : item.size),
+    0,
   )
 
-  const totalBytes = useMemo(() => {
-    const source = selectedItems.length > 0 ? selectedItems : items
-    return source.reduce((sum, item) => sum + (item.kind === 'folder' ? 0 : item.size), 0)
-  }, [items, selectedItems])
-
-  const selectItem = useCallback((id: string, additive: boolean) => {
+  const selectItem = (id: string, additive: boolean) => {
     setSelectedIds((prev) => {
       if (!additive) return new Set([id])
       const next = new Set(prev)
@@ -43,14 +53,14 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
       return next
     })
     setFocusedId(id)
-  }, [])
+  }
 
-  const selectAll = useCallback(() => {
+  const selectAll = () => {
     setSelectedIds(new Set(items.map((item) => item.id)))
     if (items[0]) setFocusedId(items[0].id)
-  }, [items])
+  }
 
-  const invertSelection = useCallback(() => {
+  const invertSelection = () => {
     setSelectedIds((prev) => {
       const next = new Set<string>()
       for (const item of items) {
@@ -58,132 +68,218 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
       }
       return next
     })
-  }, [items])
+  }
 
-  const restoreSelected = useCallback(() => {
+  const restoreSelected = () => {
     if (selectedItems.length === 0) return
     let restoredAny = false
     for (const item of selectedItems) {
       if (restoreFromTrash(item.id)) restoredAny = true
     }
     if (restoredAny) setSelectedIds(new Set())
-  }, [restoreFromTrash, selectedItems])
+  }
 
-  const typeLabelForNode = useCallback(
-    (node: FsNode): string => t(fsNodeTypeKey(node)),
-    [t],
-  )
+  const handleEmptyRecycle = () => {
+    if (items.length === 0) return
+    scheduleWithBusy('wait', 360, () => {
+      emptyTrash()
+      playSound('ding')
+      setSelectedIds(new Set())
+    })
+  }
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a') {
+  const cycleViewMode = () => {
+    setViewMode((prev) => (prev === 'large' ? 'small' : prev === 'small' ? 'details' : 'large'))
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const mod = event.ctrlKey || event.metaKey
+    if (mod && !event.altKey) {
+      const k = event.key.toLowerCase()
+      if (k === 'a') {
         event.preventDefault()
         selectAll()
+        return
       }
-    },
-    [selectAll],
-  )
+      if (k === 'z' && canUndo) {
+        event.preventDefault()
+        if (undo()) setSelectedIds(new Set())
+      }
+    }
+  }
 
-  const menus = useMemo<MenubarMenu[]>(
-    () => [
-      {
-        id: 'file',
-        label: t('menu.file'),
-        items: [
-          {
-            label: t('recycle.restore'),
-            disabled: selectedItems.length === 0,
-            onSelect: restoreSelected,
+  const viewsMenuItems: RebarMenuItem[] = [
+    {
+      key: 'large',
+      label: t('menu.largeIcons'),
+      radio: viewMode === 'large',
+      onSelect: () => setViewMode('large'),
+    },
+    {
+      key: 'small',
+      label: t('menu.smallIcons'),
+      radio: viewMode === 'small',
+      onSelect: () => setViewMode('small'),
+    },
+    {
+      key: 'details',
+      label: t('menu.details'),
+      radio: viewMode === 'details',
+      onSelect: () => setViewMode('details'),
+    },
+  ]
+
+  const addressLocations: RebarAddressLocation[] = [
+    {
+      key: 'recycle',
+      label: t('app.recycle.title'),
+      iconSrc: '/icons/recycle-bin-small.png',
+      active: true,
+      onSelect: () => {},
+    },
+    {
+      key: 'computer',
+      label: t('app.computer.title'),
+      iconSrc: '/icons/computer-small.png',
+      onSelect: () => openApp('computer'),
+    },
+    {
+      key: 'drive-c',
+      label: 'C:\\',
+      iconSrc: '/icons/disk.png',
+      onSelect: () => openApp('computer', { folderId: FS_FOLDER_ID.C_DRIVE }),
+    },
+    {
+      key: 'control-panel',
+      label: t('computer.controlPanel'),
+      iconSrc: '/icons/control-panel.png',
+      onSelect: () => openApp('control-panel'),
+    },
+    {
+      key: 'printers',
+      label: t('computer.printers'),
+      iconSrc: '/icons/folder-printers-small.png',
+      onSelect: () => openApp('printers'),
+    },
+  ]
+
+  const menus: MenubarMenu[] = [
+    {
+      id: 'file',
+      label: t('menu.file'),
+      items: [
+        {
+          label: t('recycle.restore'),
+          disabled: selectedItems.length === 0,
+          onSelect: restoreSelected,
+        },
+        {
+          label: t('menu.emptyRecycle'),
+          disabled: items.length === 0,
+          onSelect: handleEmptyRecycle,
+        },
+        { type: 'divider' },
+        { label: t('menu.close'), onSelect: close },
+      ],
+    },
+    {
+      id: 'edit',
+      label: t('menu.edit'),
+      items: [
+        {
+          label: t('explorer.tbUndo'),
+          shortcut: 'Ctrl+Z',
+          disabled: !canUndo,
+          onSelect: () => {
+            if (undo()) setSelectedIds(new Set())
           },
-          {
-            label: t('menu.emptyRecycle'),
-            disabled: items.length === 0,
-            onSelect: () => {
-              scheduleWithBusy('wait', 360, () => {
-                emptyTrash()
-                playSound('ding')
-                setSelectedIds(new Set())
-              })
-            },
-          },
-          { type: 'divider' },
-          { label: t('menu.close'), onSelect: close },
-        ],
-      },
-      {
-        id: 'edit',
-        label: t('menu.edit'),
-        items: [
-          {
-            label: t('recycle.restore'),
-            disabled: selectedItems.length === 0,
-            onSelect: restoreSelected,
-          },
-          { type: 'divider' },
-          {
-            label: t('menu.selectAll'),
-            shortcut: 'Ctrl+A',
-            disabled: items.length === 0,
-            onSelect: selectAll,
-          },
-          {
-            label: t('menu.invertSelection'),
-            disabled: items.length === 0,
-            onSelect: invertSelection,
-          },
-        ],
-      },
-      {
-        id: 'view',
-        label: t('menu.view'),
-        items: [
-          {
-            label: t('menu.statusBar'),
-            checked: showStatusBar,
-            onSelect: () => setShowStatusBar((s) => !s),
-          },
-          { type: 'divider' },
-          {
-            label: t('menu.largeIcons'),
-            checked: viewMode === 'large',
-            onSelect: () => setViewMode('large'),
-          },
-          {
-            label: t('menu.smallIcons'),
-            checked: viewMode === 'small',
-            onSelect: () => setViewMode('small'),
-          },
-          {
-            label: t('menu.details'),
-            checked: viewMode === 'details',
-            onSelect: () => setViewMode('details'),
-          },
-        ],
-      },
-      {
-        id: 'help',
-        label: t('menu.help'),
-        items: [
-          { label: t('menu.helpTopics'), onSelect: () => openApp('help') },
-          { type: 'divider' },
-          { label: t('menu.aboutWindows'), onSelect: () => openApp('welcome') },
-        ],
-      },
-    ],
-    [
-      close,
-      emptyTrash,
-      invertSelection,
-      items.length,
-      openApp,
-      restoreSelected,
-      selectAll,
-      selectedItems.length,
-      showStatusBar,
-      t,
-      viewMode,
-    ],
-  )
+        },
+        { type: 'divider' },
+        {
+          label: t('recycle.restore'),
+          disabled: selectedItems.length === 0,
+          onSelect: restoreSelected,
+        },
+        { type: 'divider' },
+        {
+          label: t('menu.selectAll'),
+          shortcut: 'Ctrl+A',
+          disabled: items.length === 0,
+          onSelect: selectAll,
+        },
+        {
+          label: t('menu.invertSelection'),
+          disabled: items.length === 0,
+          onSelect: invertSelection,
+        },
+      ],
+    },
+    {
+      id: 'view',
+      label: t('menu.view'),
+      items: [
+        {
+          label: t('explorer.toolbar'),
+          checked: showToolbar,
+          onSelect: () => setShowToolbar((v) => !v),
+        },
+        {
+          label: t('explorer.addressBar'),
+          checked: showAddressBar,
+          onSelect: () => setShowAddressBar((v) => !v),
+        },
+        {
+          label: t('menu.statusBar'),
+          checked: showStatusBar,
+          onSelect: () => setShowStatusBar((s) => !s),
+        },
+        { type: 'divider' },
+        {
+          label: t('menu.largeIcons'),
+          checked: viewMode === 'large',
+          onSelect: () => setViewMode('large'),
+        },
+        {
+          label: t('menu.smallIcons'),
+          checked: viewMode === 'small',
+          onSelect: () => setViewMode('small'),
+        },
+        {
+          label: t('menu.details'),
+          checked: viewMode === 'details',
+          onSelect: () => setViewMode('details'),
+        },
+      ],
+    },
+    {
+      id: 'go',
+      label: t('explorer.menuGo'),
+      items: [
+        { label: t('app.computer.title'), onSelect: () => openApp('computer') },
+        { label: t('app.explorer.short'), onSelect: () => openApp('explorer') },
+      ],
+    },
+    {
+      id: 'favorites',
+      label: t('explorer.menuFavorites'),
+      items: [
+        { label: t('app.ie.title'), onSelect: () => openApp('internet-explorer') },
+        {
+          label: formatPathLabel(FS_FOLDER_ID.MY_DOCUMENTS, nodes),
+          onSelect: () => openApp('computer', { folderId: FS_FOLDER_ID.MY_DOCUMENTS }),
+        },
+      ],
+    },
+    {
+      id: 'help',
+      label: t('menu.help'),
+      items: [
+        { label: t('menu.helpTopics'), onSelect: () => openApp('help') },
+        { type: 'divider' },
+        { label: t('menu.aboutWindows'), onSelect: () => openApp('welcome') },
+      ],
+    },
+  ]
 
   const primarySelected = selectedItems[0] ?? null
 
@@ -195,7 +291,101 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
       style={{ outline: 'none' }}
       onKeyDown={handleKeyDown}
     >
-      <Win95Menubar menus={menus} />
+      <Win95RebarMenubarRow menus={menus} />
+
+      {showToolbar ? (
+        <Win95RebarToolbarRow>
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="back" />}
+            label={t('explorer.tbBack')}
+            disabled
+            menuItems={[]}
+            onClick={() => {}}
+          />
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="forward" />}
+            label={t('explorer.tbForward')}
+            disabled
+            menuItems={[]}
+            onClick={() => {}}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="up" />}
+            label={t('explorer.tbUp')}
+            title={t('menu.upOneLevel')}
+            disabled
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="cut" />}
+            label={t('explorer.tbCut')}
+            title={t('menu.cut')}
+            disabled
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="copy" />}
+            label={t('explorer.tbCopy')}
+            title={t('menu.copy')}
+            disabled
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="paste" />}
+            label={t('explorer.tbPaste')}
+            title={t('menu.paste')}
+            disabled
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="undo" />}
+            label={t('explorer.tbUndo')}
+            disabled={!canUndo}
+            onClick={() => {
+              if (undo()) setSelectedIds(new Set())
+            }}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="delete" />}
+            label={t('explorer.tbDelete')}
+            title={t('menu.emptyRecycle')}
+            disabled={items.length === 0}
+            onClick={handleEmptyRecycle}
+          />
+          <Win95RebarToolButton
+            icon={<Win95ExplorerToolSprite name="properties" />}
+            label={t('explorer.tbProperties')}
+            onClick={() => openApp('system-properties')}
+          />
+
+          <Win95RebarSeparator />
+
+          <Win95RebarSplitButton
+            icon={<Win95ExplorerToolSprite name="views" />}
+            label={t('explorer.tbViews')}
+            menuItems={viewsMenuItems}
+            showCheckColumn
+            menuMinWidth={118}
+            align="right"
+            onClick={cycleViewMode}
+          />
+        </Win95RebarToolbarRow>
+      ) : null}
+
+      {showAddressBar ? (
+        <Win95RebarAddressBand
+          label={t('explorer.address')}
+          iconSrc="/icons/recycle-bin-small.png"
+          text={t('app.recycle.title')}
+          locations={addressLocations}
+        />
+      ) : null}
+
       <div
         className={`w95-explorer-view w95-bevel-in${
           viewMode === 'details' ? ' w95-explorer-view--details' : ''
@@ -245,7 +435,7 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
                     <span className="w95-exp-details-num">
                       {node.kind === 'folder' ? '' : formatFsSize(node.size, locale)}
                     </span>
-                    <span className="w95-details-row__desc">{typeLabelForNode(node)}</span>
+                    <span className="w95-details-row__desc">{t(fsNodeTypeKey(node))}</span>
                     <span className="w95-details-row__desc">{origPath}</span>
                   </button>
                 )
@@ -299,6 +489,7 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
           </div>
         )}
       </div>
+
       {showStatusBar ? (
         <div className="w95-statusbar">
           <div className="w95-statusbar__pane w95-tray">
@@ -309,8 +500,10 @@ export function RecycleApp({ close, openApp, openFsNode }: AppWindowProps) {
           <div className="w95-statusbar__pane w95-tray">
             {t('status.bytes', { count: totalBytes })}
           </div>
+          <Win95ShellStatusZone label={t('app.computer.title')} />
         </div>
       ) : null}
+
       {primarySelected ? (
         <p className="w95-sr-only" aria-live="polite">
           {formatPathLabel(primarySelected.id, nodes)}

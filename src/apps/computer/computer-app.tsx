@@ -16,13 +16,15 @@ import { Win95Dialog } from '../../components/win95-dialog'
 import { Win95IconLabel } from '../../components/win95-icon-label'
 import { type MenubarMenu } from '../../components/win95-menubar'
 import {
-  Win95DropdownArrow,
   Win95ExplorerToolSprite,
+  Win95RebarAddressBand,
   Win95RebarMenubarRow,
   Win95RebarSeparator,
   Win95RebarSplitButton,
   Win95RebarToolbarRow,
   Win95RebarToolButton,
+  Win95ShellStatusZone,
+  type RebarAddressLocation,
   type RebarMenuItem,
 } from '../../components/win95-rebar'
 import { Win95RenameDialog } from '../../components/win95-rename-dialog'
@@ -122,7 +124,6 @@ export function ComputerApp({
   const [showToolbar, setShowToolbar] = useState(true)
   const [showAddressBar, setShowAddressBar] = useState(true)
   const [showStatusBar, setShowStatusBar] = useState(true)
-  const [addressMenuOpen, setAddressMenuOpen] = useState(false)
   const [iconLayout, setIconLayout] = useState(loadIconLayout)
   const [viewWidth, setViewWidth] = useState(0)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -560,20 +561,6 @@ export function ComputerApp({
     })
   }, [autoArrange, folderId, fsEntries, viewMode, viewWidth])
 
-  useEffect(() => {
-    if (!addressMenuOpen) return
-    const onPointerDown = () => setAddressMenuOpen(false)
-    const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setAddressMenuOpen(false)
-    }
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [addressMenuOpen])
-
   const objectCount = folderId ? fsEntries.length : ROOT_ITEMS.length
 
   const navigateToFolder = useCallback(
@@ -581,7 +568,6 @@ export function ComputerApp({
       setFolderId(target)
       clearSelectedKeys()
       setFocusedKey(null)
-      setAddressMenuOpen(false)
       setNavHistory((prev) => {
         if (prev.stack[prev.index] === target) return prev
         const nextStack = [...prev.stack.slice(0, prev.index + 1), target]
@@ -602,7 +588,6 @@ export function ComputerApp({
       setFolderId(target)
       clearSelectedKeys()
       setFocusedKey(null)
-      setAddressMenuOpen(false)
     },
     [clearSelectedKeys, navHistory.stack],
   )
@@ -1063,6 +1048,34 @@ export function ComputerApp({
         ],
       },
       {
+        id: 'go',
+        label: t('explorer.menuGo'),
+        items: [
+          { label: t('explorer.tbBack'), disabled: !canGoBack, onSelect: goBack },
+          { label: t('explorer.tbForward'), disabled: !canGoForward, onSelect: goForward },
+          { label: t('menu.upOneLevel'), disabled: !folderId, onSelect: goUp },
+          { type: 'divider' },
+          {
+            label: t('app.computer.title'),
+            onSelect: () => navigateToFolder(null),
+          },
+        ],
+      },
+      {
+        id: 'favorites',
+        label: t('explorer.menuFavorites'),
+        items: [
+          {
+            label: t('app.ie.title'),
+            onSelect: () => openApp('internet-explorer'),
+          },
+          {
+            label: formatPathLabel(FS_FOLDER_ID.MY_DOCUMENTS, nodes),
+            onSelect: () => navigateToFolder(FS_FOLDER_ID.MY_DOCUMENTS),
+          },
+        ],
+      },
+      {
         id: 'help',
         label: t('menu.help'),
         items: [
@@ -1075,6 +1088,8 @@ export function ComputerApp({
     [
       arrangeByName,
       autoArrange,
+      canGoBack,
+      canGoForward,
       canPaste,
       canUndo,
       clearSelectedKeys,
@@ -1082,7 +1097,11 @@ export function ComputerApp({
       copySelected,
       cutSelected,
       folderId,
+      goBack,
+      goForward,
       lineUpIcons,
+      navigateToFolder,
+      nodes,
       openApp,
       pasteIntoCurrent,
       deleteSelected,
@@ -1331,49 +1350,18 @@ export function ComputerApp({
 
       {/* Row 3: Shared IE 4.01 Address Bar Band */}
       {showAddressBar ? (
-        <div className="w95-rebar__row w95-rebar__address-row">
-          <span className="w95-rebar__gripper" aria-hidden="true" />
-          <span className="w95-rebar__address-label">{t('explorer.address')}</span>
-          <div
-            className="w95-rebar__combo w95-bevel-in"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <img
-              className="w95-rebar__combo-icon"
-              src={currentAddressIcon}
-              alt=""
-              width={16}
-              height={16}
-              draggable={false}
-            />
-            <span className="w95-rebar__combo-text">{currentAddressText}</span>
-            <button
-              type="button"
-              className="w95-rebar__combo-drop w95-bevel-out"
-              aria-label={t('explorer.address')}
-              onClick={() => setAddressMenuOpen((o) => !o)}
-            >
-              <Win95DropdownArrow />
-            </button>
-            {addressMenuOpen ? (
-              <div className="w95-rebar__combo-menu" role="listbox">
-                {addressLocations.map((loc) => (
-                  <button
-                    key={loc.value ?? 'root'}
-                    type="button"
-                    role="option"
-                    aria-selected={loc.value === folderId}
-                    className={`w95-rebar__combo-option${loc.value === folderId ? ' w95-rebar__combo-option--active' : ''}`}
-                    onClick={() => navigateToFolder(loc.value)}
-                  >
-                    <img src={loc.iconSrc} alt="" width={16} height={16} draggable={false} />
-                    <span>{loc.label}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <Win95RebarAddressBand
+          label={t('explorer.address')}
+          iconSrc={currentAddressIcon}
+          text={currentAddressText}
+          locations={addressLocations.map<RebarAddressLocation>((loc) => ({
+            key: loc.value ?? 'root',
+            label: loc.label,
+            iconSrc: loc.iconSrc,
+            active: loc.value === folderId,
+            onSelect: () => navigateToFolder(loc.value),
+          }))}
+        />
       ) : null}
 
       <div
@@ -1549,8 +1537,22 @@ export function ComputerApp({
       {showStatusBar ? (
         <div className="w95-statusbar">
           <div className="w95-statusbar__pane w95-tray">
-            {t('status.objects', { count: objectCount })}
+            {selectedKeys.size > 0
+              ? t('explorer.statusSelected', { count: selectedKeys.size })
+              : t('status.objects', { count: objectCount })}
           </div>
+          {folderId ? (
+            <div className="w95-statusbar__pane w95-tray">
+              {formatFsSize(
+                (selectedFsEntries.length > 0 ? selectedFsEntries : fsEntries).reduce(
+                  (sum, n) => sum + (n.kind === 'folder' ? 0 : n.size),
+                  0,
+                ),
+                locale,
+              )}
+            </div>
+          ) : null}
+          <Win95ShellStatusZone label={t('app.computer.title')} />
         </div>
       ) : null}
       {dragGhosts.length > 0

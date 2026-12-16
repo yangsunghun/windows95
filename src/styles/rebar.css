@@ -326,3 +326,20 @@
 .w95-rebar__toolbtn:disabled .w95-rebar__exp-sprite {
   background-image: url('/explorer/toolbar-disabled.png');
 }
+
+/* IE 4.01 Shell Folder Status Bar Security Zone Pane */
+.w95-statusbar__pane--zone {
+  flex: 0 0 auto;
+  min-width: 112px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.w95-statusbar__pane--zone img {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
