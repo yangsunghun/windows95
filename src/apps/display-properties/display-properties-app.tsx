@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Win95Button } from '../../components/win95-button'
 import { Win95Checkbox } from '../../components/win95-checkbox'
 import { Win95Listbox } from '../../components/win95-listbox'
@@ -14,20 +14,24 @@ import { loadMazeSettings, saveMazeSettings } from '../../lib/maze-3d-webgl'
 import { PATTERN_OPTIONS, PATTERN_ROW_MASKS } from '../../theme/desktop-patterns'
 import {
   applyDisplaySettingsToDocument,
-  COLOR_SCHEME_OPTIONS,
-  COLOR_SCHEMES,
+  getBaseTokensForScheme,
+  loadCustomColorSchemes,
+  resolveThemeTokens,
+  saveCustomColorSchemes,
   SCREENSAVER_OPTIONS,
   SCREENSAVER_TIMEOUT_OPTIONS,
   WALLPAPER_OPTIONS,
   type ColorSchemeId,
+  type CustomColorScheme,
   type DisplaySettings,
   type ScreensaverId,
+  type ThemeTokens,
   type WallpaperId,
 } from '../../theme/display-settings'
 import { useDisplay } from '../../theme/use-display'
 import type { AppWindowProps } from '../types'
-import { AppearancePreview } from './appearance-preview'
 import { CrtPreview } from './crt-preview'
+import { DisplayAppearanceTab } from './display-appearance-tab'
 import { PATTERN_LABEL_KEYS, WALLPAPER_LABEL_KEYS } from './display-labels'
 import { DisplaySettingsTab } from './display-settings-tab'
 import { FlowerBoxSettingsDialog } from './flower-box-settings-dialog'
@@ -35,14 +39,6 @@ import { MazeSettingsDialog } from './maze-settings-dialog'
 import { PatternEditorDialog } from './pattern-editor-dialog'
 
 type TabId = 'background' | 'screensaver' | 'appearance' | 'settings'
-
-const SCHEME_LABEL_KEYS: Record<ColorSchemeId, TranslationKey> = {
-  standard: 'display.scheme.standard',
-  desert: 'display.scheme.desert',
-  dusk: 'display.scheme.dusk',
-  'rainy-day': 'display.scheme.rainyDay',
-  'high-contrast-black': 'display.scheme.highContrast',
-}
 
 const SAVER_LABEL_KEYS: Record<ScreensaverId, TranslationKey> = {
   none: 'display.saver.none',
@@ -73,6 +69,7 @@ function settingsEqual(a: DisplaySettings, b: DisplaySettings): boolean {
     a.wallpaper === b.wallpaper &&
     a.wallpaperMode === b.wallpaperMode &&
     a.desktopColor === b.desktopColor &&
+    JSON.stringify(a.appearanceOverrides ?? null) === JSON.stringify(b.appearanceOverrides ?? null) &&
     a.customWallpaperUrl === b.customWallpaperUrl &&
     a.customWallpaperName === b.customWallpaperName &&
     JSON.stringify(a.customPatternRows) === JSON.stringify(b.customPatternRows) &&
@@ -96,6 +93,9 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   const { settings, commitSettings, previewScreensaver } = useDisplay()
   const [tab, setTab] = useState<TabId>('background')
   const [draft, setDraft] = useState<DisplaySettings>(() => ({ ...settings }))
+  const [customSchemes, setCustomSchemes] = useState<CustomColorScheme[]>(() =>
+    loadCustomColorSchemes(),
+  )
   const timeoutIndex = SCREENSAVER_TIMEOUT_OPTIONS.findIndex((sec) => sec === draft.screensaverTimeoutSec)
   const stepScreensaverTimeout = (dir: -1 | 1) => {
     setDraft((prev) => {
@@ -149,10 +149,6 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
     if (extra <= 1) lastGrowRef.current = 0
   }, [locale, resize])
 
-  useEffect(() => {
-    applyDisplaySettingsToDocument(draft)
-  }, [draft])
-
   const dirty = !settingsEqual(draft, settings)
 
   const revertAndClose = () => {
@@ -166,14 +162,66 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
   }
 
   const setScheme = (scheme: ColorSchemeId) => {
+    const base = getBaseTokensForScheme(scheme, customSchemes)
     setDraft((prev) => ({
       ...prev,
       scheme,
-      desktopColor: COLOR_SCHEMES[scheme].desktop,
+      desktopColor: base.desktop,
+      appearanceOverrides: undefined,
     }))
   }
 
-  const tokens = COLOR_SCHEMES[draft.scheme]
+  const patchAppearanceTokens = (patch: Partial<ThemeTokens>) => {
+    setDraft((prev) => {
+      const nextOverrides: Partial<ThemeTokens> = {
+        ...prev.appearanceOverrides,
+        ...patch,
+      }
+      return {
+        ...prev,
+        desktopColor: patch.desktop ?? prev.desktopColor,
+        appearanceOverrides: nextOverrides,
+      }
+    })
+  }
+
+  const handleSaveCustomScheme = (name: string, savedTokens: ThemeTokens) => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9가-힣]+/g, '-')
+      .replace(/^-|-$/g, '')
+    const existingByName = customSchemes.find((s) => s.name.toLowerCase() === name.toLowerCase())
+    const id: `custom:${string}` =
+      existingByName?.id ?? `custom:${slug || 'scheme'}-${Date.now().toString(36)}`
+    const nextList = existingByName
+      ? customSchemes.map((s) => (s.id === id ? { id, name, tokens: { ...savedTokens } } : s))
+      : [...customSchemes, { id, name, tokens: { ...savedTokens } }]
+    setCustomSchemes(nextList)
+    saveCustomColorSchemes(nextList)
+    setDraft((prev) => ({
+      ...prev,
+      scheme: id,
+      desktopColor: savedTokens.desktop,
+      appearanceOverrides: undefined,
+    }))
+  }
+
+  const handleDeleteCustomScheme = (schemeId: `custom:${string}`) => {
+    const nextList = customSchemes.filter((s) => s.id !== schemeId)
+    setCustomSchemes(nextList)
+    saveCustomColorSchemes(nextList)
+    if (draft.scheme === schemeId) {
+      const base = getBaseTokensForScheme('standard', nextList)
+      setDraft((prev) => ({
+        ...prev,
+        scheme: 'standard',
+        desktopColor: base.desktop,
+        appearanceOverrides: undefined,
+      }))
+    }
+  }
+
+  const tokens = resolveThemeTokens(draft, customSchemes)
 
   const wallpaperListValue: WallpaperId | 'custom' = draft.customWallpaperUrl ? 'custom' : draft.wallpaper
 
@@ -434,22 +482,15 @@ export function DisplayPropertiesApp({ close, resize }: AppWindowProps) {
         </fieldset>
       </div>
 
-      <div className="w95-display-appearance-tab" style={{ display: tab === 'appearance' ? undefined : 'none' }}>
-        <AppearancePreview scheme={draft.scheme} />
-        <fieldset className="w95-fieldset w95-fieldset--grow">
-          <legend>{t('display.schemeList')}</legend>
-          <Win95Listbox
-            id="scheme"
-            className="w95-display-listbox"
-            aria-label={t('display.schemeList')}
-            value={draft.scheme}
-            options={COLOR_SCHEME_OPTIONS.map((id) => ({
-              value: id,
-              label: t(SCHEME_LABEL_KEYS[id]),
-            }))}
-            onChange={setScheme}
-          />
-        </fieldset>
+      <div style={{ display: tab === 'appearance' ? undefined : 'none' }}>
+        <DisplayAppearanceTab
+          draft={draft}
+          customSchemes={customSchemes}
+          onSelectScheme={setScheme}
+          onPatchTokens={patchAppearanceTokens}
+          onSaveCustomScheme={handleSaveCustomScheme}
+          onDeleteCustomScheme={handleDeleteCustomScheme}
+        />
       </div>
 
       <div style={{ display: tab === 'settings' ? undefined : 'none' }}>

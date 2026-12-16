@@ -1,6 +1,7 @@
 export type Win95UpDownProps = {
   value: string | number
   readOnly?: boolean
+  disabled?: boolean
   onChangeText?: (raw: string) => void
   onIncrement: () => void
   onDecrement: () => void
@@ -16,6 +17,7 @@ export type Win95UpDownProps = {
 export function Win95UpDown({
   value,
   readOnly = true,
+  disabled = false,
   onChangeText,
   onIncrement,
   onDecrement,
@@ -27,7 +29,9 @@ export function Win95UpDown({
   className,
   inputClassName,
 }: Win95UpDownProps) {
-  const rootClasses = ['w95-updown', className ?? ''].filter(Boolean).join(' ')
+  const rootClasses = ['w95-updown', disabled ? 'w95-updown--disabled' : '', className ?? '']
+    .filter(Boolean)
+    .join(' ')
   const inputClasses = ['w95-updown__value', inputClassName ?? ''].filter(Boolean).join(' ')
 
   return (
@@ -37,10 +41,12 @@ export function Win95UpDown({
         inputMode="numeric"
         className={inputClasses}
         readOnly={readOnly}
+        disabled={disabled}
         value={value}
         aria-label={ariaLabel}
         onChange={onChangeText ? (e) => onChangeText(e.target.value) : undefined}
         onKeyDown={(e) => {
+          if (disabled) return
           if (e.key === 'ArrowUp') {
             e.preventDefault()
             if (canIncrement) onIncrement()
@@ -54,13 +60,13 @@ export function Win95UpDown({
         <button
           type="button"
           aria-label={increaseLabel}
-          disabled={!canIncrement}
+          disabled={disabled || !canIncrement}
           onClick={onIncrement}
         />
         <button
           type="button"
           aria-label={decreaseLabel}
-          disabled={!canDecrement}
+          disabled={disabled || !canDecrement}
           onClick={onDecrement}
         />
       </span>

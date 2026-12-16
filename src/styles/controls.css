@@ -817,6 +817,11 @@
     inset -2px -2px 0 var(--w95-light);
 }
 
+.w95-updown--disabled .w95-updown__value {
+  background: var(--w95-face);
+  color: var(--w95-shadow);
+}
+
 .w95-updown__value:focus {
   outline: 1px dotted var(--w95-dark);
   outline-offset: -3px;

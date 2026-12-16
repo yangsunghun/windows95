@@ -592,6 +592,7 @@
   list-style: none;
   margin: 0;
   padding: 3px;
+  background: var(--w95-menu-bg, var(--w95-face));
   z-index: 1200;
 }
 
@@ -609,7 +610,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  color: var(--w95-dark);
+  color: var(--w95-menu-text, var(--w95-dark));
   text-align: left;
   white-space: nowrap;
   cursor: default;
@@ -627,8 +628,8 @@
 
 .w95-ctx__entry:hover > .w95-ctx__item:not(:disabled),
 .w95-ctx__entry:focus-within > .w95-ctx__item:not(:disabled) {
-  background: var(--w95-title);
-  color: var(--w95-title-text);
+  background: var(--w95-selected-bg, var(--w95-title));
+  color: var(--w95-selected-text, var(--w95-title-text));
 }
 
 .w95-ctx__check {
@@ -917,7 +918,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 18px;
+  height: var(--w95-titlebar-height, 18px);
   padding: 0 2px;
   background: var(--w95-title);
   color: var(--w95-title-text);
@@ -937,8 +938,10 @@
   min-width: 0;
   flex: 1;
   padding: 0 2px;
-  font-size: var(--w95-font-size);
-  font-weight: bold;
+  font-family: var(--w95-titlebar-font, var(--w95-font));
+  font-size: var(--w95-titlebar-font-size, var(--w95-font-size));
+  font-weight: var(--w95-titlebar-font-weight, bold);
+  font-style: var(--w95-titlebar-font-style, normal);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

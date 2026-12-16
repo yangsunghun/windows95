@@ -201,6 +201,17 @@
   --w95-title-text: #ffffff;
   --w95-title-inactive: #808080;
   --w95-title-inactive-text: #c0c0c0;
+  --w95-window-bg: #ffffff;
+  --w95-window-text: #000000;
+  --w95-menu-bg: #c0c0c0;
+  --w95-menu-text: #000000;
+  --w95-selected-bg: #000080;
+  --w95-selected-text: #ffffff;
+  --w95-titlebar-height: 18px;
+  --w95-titlebar-font: var(--w95-font);
+  --w95-titlebar-font-size: var(--w95-font-size);
+  --w95-titlebar-font-weight: bold;
+  --w95-titlebar-font-style: normal;
   --w95-tip-bg: #ffffe1;
   --w95-font: "MS Sans Serif", "Limgul12", Gulim, "굴림", Tahoma, sans-serif;
   --w95-mono-font: "Fixedsys", "LimgulMono12", "Courier New", monospace;
