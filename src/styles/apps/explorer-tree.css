@@ -52,8 +52,45 @@
   background: var(--w95-light);
 }
 
-.w95-exp-toolbtn:disabled {
-  opacity: 0.45;
+.w95-exp-toolbtn__icon {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+}
+
+.w95-exp-toolbtn__icon img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+/* Authentic Win32 COMCTL32 DSS_DISABLED embossed gray silhouette */
+.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon img {
+  visibility: hidden;
+}
+
+.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::before,
+.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask-image: var(--w95-tool-mask);
+  -webkit-mask-image: var(--w95-tool-mask);
+  mask-size: 16px 16px;
+  -webkit-mask-size: 16px 16px;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::before {
+  background: var(--w95-highlight);
+  transform: translate(1px, 1px);
+}
+
+.w95-exp-toolbtn:disabled .w95-exp-toolbtn__icon::after {
+  background: var(--w95-shadow);
 }
 
 .w95-exp-split {

@@ -73,106 +73,15 @@ type ContextMenuState = {
   targetNodeId: string | null
 }
 
-function UpLevelGlyph() {
+function ExplorerToolIcon({ src }: { src: string }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="4" width="5" height="2" fill="#c08000" />
-      <rect x="2" y="6" width="12" height="8" fill="#ffff00" />
-      <rect x="2" y="5" width="12" height="1" fill="#808000" />
-      <rect x="1" y="4" width="1" height="10" fill="#000000" />
-      <rect x="14" y="6" width="1" height="8" fill="#000000" />
-      <rect x="2" y="14" width="12" height="1" fill="#000000" />
-      <path d="M8 7h1v1h1v1h1v1H9v3H7v-3H5V9h1V8h1V7h1z" fill="#000080" />
-    </svg>
-  )
-}
-
-function CutGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M4 2h1v3h1v2h1V5h1V2h1v4H8v2H7v1h2v1h1v3H7v-3h1V9H6v1H5v3H2v-3h1V9h2V8H4V6H3V2h1zM3 11v1h1v-1H3zm5 0v1h1v-1H8z"
-      />
-    </svg>
-  )
-}
-
-function CopyGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="2" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
-      <rect x="6" y="5" width="7" height="9" fill="#ffffff" stroke="#000000" strokeWidth="1" />
-      <rect x="8" y="7" width="3" height="1" fill="#000080" />
-      <rect x="8" y="9" width="3" height="1" fill="#000080" />
-      <rect x="8" y="11" width="2" height="1" fill="#000080" />
-    </svg>
-  )
-}
-
-function PasteGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="3" y="3" width="9" height="11" fill="#c08000" stroke="#000000" strokeWidth="1" />
-      <rect x="5" y="1" width="5" height="3" fill="#c0c0c0" stroke="#000000" strokeWidth="1" />
-      <rect x="7" y="6" width="6" height="8" fill="#ffffff" stroke="#000000" strokeWidth="1" />
-      <rect x="8" y="8" width="4" height="1" fill="#808080" />
-      <rect x="8" y="10" width="4" height="1" fill="#808080" />
-    </svg>
-  )
-}
-
-function DeleteGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <path
-        fill="#800000"
-        d="M3 4h2v1h1v1h1v1h2V6h1V5h1V4h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-2h1v-1h1V9h1V8H5V7H4V6H3V4z"
-      />
-    </svg>
-  )
-}
-
-function LargeIconsGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="2" width="5" height="5" fill="#000080" />
-      <rect x="9" y="2" width="5" height="5" fill="#008080" />
-      <rect x="2" y="9" width="5" height="5" fill="#808000" />
-      <rect x="9" y="9" width="5" height="5" fill="#800000" />
-    </svg>
-  )
-}
-
-function SmallIconsGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="3" width="3" height="3" fill="#000080" />
-      <rect x="6" y="4" width="8" height="1" fill="currentColor" />
-      <rect x="2" y="8" width="3" height="3" fill="#008080" />
-      <rect x="6" y="9" width="8" height="1" fill="currentColor" />
-      <rect x="2" y="12" width="3" height="3" fill="#808000" />
-      <rect x="6" y="13" width="6" height="1" fill="currentColor" />
-    </svg>
-  )
-}
-
-function DetailsGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <rect x="2" y="3" width="4" height="1" fill="currentColor" />
-      <rect x="7" y="3" width="3" height="1" fill="currentColor" />
-      <rect x="11" y="3" width="3" height="1" fill="currentColor" />
-      <rect x="2" y="6" width="4" height="1" fill="#808080" />
-      <rect x="7" y="6" width="3" height="1" fill="#808080" />
-      <rect x="11" y="6" width="3" height="1" fill="#808080" />
-      <rect x="2" y="9" width="4" height="1" fill="#808080" />
-      <rect x="7" y="9" width="3" height="1" fill="#808080" />
-      <rect x="11" y="9" width="3" height="1" fill="#808080" />
-      <rect x="2" y="12" width="4" height="1" fill="#808080" />
-      <rect x="7" y="12" width="3" height="1" fill="#808080" />
-      <rect x="11" y="12" width="3" height="1" fill="#808080" />
-    </svg>
+    <span
+      className="w95-exp-toolbtn__icon"
+      style={{ '--w95-tool-mask': `url("${src}")` } as CSSProperties}
+      aria-hidden="true"
+    >
+      <img src={src} alt="" width={16} height={16} draggable={false} />
+    </span>
   )
 }
 
@@ -1264,7 +1173,7 @@ export function ExplorerApp({
             disabled={selectedTreeId === 'desktop'}
             onClick={goUp}
           >
-            <UpLevelGlyph />
+            <ExplorerToolIcon src="/explorer/up.png" />
           </button>
 
           <span className="w95-exp-toolbar__sep" aria-hidden="true" />
@@ -1277,7 +1186,7 @@ export function ExplorerApp({
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCut}
           >
-            <CutGlyph />
+            <ExplorerToolIcon src="/explorer/cut.png" />
           </button>
           <button
             type="button"
@@ -1287,7 +1196,7 @@ export function ExplorerApp({
             disabled={selectedFsNodes.length === 0 || selectedTreeId === FS_FOLDER_ID.TRASH}
             onClick={handleCopy}
           >
-            <CopyGlyph />
+            <ExplorerToolIcon src="/explorer/copy.png" />
           </button>
           <button
             type="button"
@@ -1297,7 +1206,7 @@ export function ExplorerApp({
             disabled={!canPaste}
             onClick={handlePaste}
           >
-            <PasteGlyph />
+            <ExplorerToolIcon src="/explorer/paste.png" />
           </button>
 
           <span className="w95-exp-toolbar__sep" aria-hidden="true" />
@@ -1310,7 +1219,7 @@ export function ExplorerApp({
             disabled={selectedFsNodes.length === 0}
             onClick={handleDelete}
           >
-            <DeleteGlyph />
+            <ExplorerToolIcon src="/explorer/delete.png" />
           </button>
 
           <span className="w95-exp-toolbar__sep" aria-hidden="true" />
@@ -1322,7 +1231,7 @@ export function ExplorerApp({
             aria-label={t('menu.largeIcons')}
             onClick={() => setViewMode('large')}
           >
-            <LargeIconsGlyph />
+            <ExplorerToolIcon src="/explorer/view-large.png" />
           </button>
           <button
             type="button"
@@ -1331,7 +1240,7 @@ export function ExplorerApp({
             aria-label={t('menu.smallIcons')}
             onClick={() => setViewMode('small')}
           >
-            <SmallIconsGlyph />
+            <ExplorerToolIcon src="/explorer/view-small.png" />
           </button>
           <button
             type="button"
@@ -1340,7 +1249,7 @@ export function ExplorerApp({
             aria-label={t('menu.details')}
             onClick={() => setViewMode('details')}
           >
-            <DetailsGlyph />
+            <ExplorerToolIcon src="/explorer/view-details.png" />
           </button>
         </div>
       ) : null}
