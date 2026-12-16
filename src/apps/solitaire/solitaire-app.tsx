@@ -15,7 +15,12 @@ import { useI18n } from '../../i18n/use-i18n'
 import type { AppWindowProps } from '../types'
 import { CardBackArt, CardFaceArt, EmptySlotArt } from './card-art'
 import { CARD_HEIGHT, CARD_WIDTH } from './card-canvas'
-import { DeckBackDialog, SolitaireOptionsDialog } from './dialogs'
+import {
+  DeckBackDialog,
+  SolitaireNewRecordDialog,
+  SolitaireOptionsDialog,
+  SolitaireRankingsDialog,
+} from './dialogs'
 import {
   canAutoComplete,
   canMoveCards,
@@ -37,6 +42,14 @@ import {
   type SolitairePrefs,
   type SolitaireState,
 } from './engine'
+import {
+  addSolitaireRecord,
+  getSolitaireRecords,
+  previewSolitaireRank,
+  resetSolitaireRecords,
+  useSolitaireRecords,
+  type SolitaireRecordCandidate,
+} from './records'
 import {
   playCardFlip,
   playCardPlace,
@@ -154,7 +167,22 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
 
   const [showDeckDialog, setShowDeckDialog] = useState(false)
   const [showOptionsDialog, setShowOptionsDialog] = useState(false)
+  const [showRankings, setShowRankings] = useState(false)
+  const [highlightRecordId, setHighlightRecordId] = useState<string | null>(null)
+  const [pendingRecord, setPendingRecord] = useState<{
+    candidate: SolitaireRecordCandidate
+    rank: number
+    timeBonus: number
+  } | null>(null)
   const [showAbout, setShowAbout] = useState(false)
+
+  const rankingStore = useSolitaireRecords()
+  const pendingVictoryRecordRef = useRef<{
+    candidate: SolitaireRecordCandidate
+    rank: number
+    timeBonus: number
+  } | null>(null)
+  const dealAgainAfterRankingsRef = useRef(false)
 
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null)
   const dragRef = useRef<ActiveDrag | null>(null)
@@ -241,6 +269,16 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
           setFoundationOrigins(origins)
         }
         setShowVictoryCascade(true)
+        const candidate: SolitaireRecordCandidate = {
+          score: finalState.score,
+          scoring: prefsRef.current.scoring,
+          drawCount: prefsRef.current.drawCount,
+          seconds: prefsRef.current.timed ? elapsedRef.current : null,
+          moves: finalState.moves,
+        }
+        const rank = previewSolitaireRank(getSolitaireRecords(), candidate)
+        pendingVictoryRecordRef.current =
+          rank !== null ? { candidate, rank, timeBonus: finalState.timeBonus } : null
       } else if (soundKind === 'foundation') {
         playFoundationPlace(foundationRank)
       } else if (soundKind === 'flip') {
@@ -265,6 +303,9 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
     setAutoCompleting(false)
     setShowVictoryCascade(false)
     setShowDealAgain(false)
+    setPendingRecord(null)
+    pendingVictoryRecordRef.current = null
+    dealAgainAfterRankingsRef.current = false
     playCardShuffle()
   }, [])
 
@@ -321,7 +362,16 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
   // Keyboard shortcuts (F2 new game, Ctrl+Z undo)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showDeckDialog || showOptionsDialog || showAbout || showDealAgain) return
+      if (
+        showDeckDialog ||
+        showOptionsDialog ||
+        showRankings ||
+        Boolean(pendingRecord) ||
+        showAbout ||
+        showDealAgain
+      ) {
+        return
+      }
       if (e.key === 'F2') {
         e.preventDefault()
         handleDealNew()
@@ -334,7 +384,16 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleDealNew, handleUndo, showAbout, showDealAgain, showDeckDialog, showOptionsDialog])
+  }, [
+    handleDealNew,
+    handleUndo,
+    pendingRecord,
+    showAbout,
+    showDealAgain,
+    showDeckDialog,
+    showOptionsDialog,
+    showRankings,
+  ])
 
   const handleStockClick = () => {
     if (game.won || autoCompleting) return
@@ -631,6 +690,16 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
           },
           { type: 'divider' },
           {
+            id: 'rankings',
+            label: t('solitaire.menu.rankings'),
+            onSelect: () => {
+              dealAgainAfterRankingsRef.current = false
+              setHighlightRecordId(null)
+              setShowRankings(true)
+            },
+          },
+          { type: 'divider' },
+          {
             id: 'exit',
             label: t('menu.exit'),
             onSelect: close,
@@ -678,8 +747,37 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
 
   const handleDismissVictory = useCallback(() => {
     setShowVictoryCascade(false)
-    setShowDealAgain(true)
+    const pending = pendingVictoryRecordRef.current
+    pendingVictoryRecordRef.current = null
+    if (pending) {
+      setPendingRecord(pending)
+    } else {
+      setShowDealAgain(true)
+    }
   }, [])
+
+  const handleSubmitRecord = (name: string) => {
+    if (!pendingRecord) return
+    const { entry } = addSolitaireRecord(pendingRecord.candidate, name)
+    setPendingRecord(null)
+    setHighlightRecordId(entry.id)
+    dealAgainAfterRankingsRef.current = true
+    setShowRankings(true)
+  }
+
+  const handleSkipRecord = () => {
+    setPendingRecord(null)
+    setShowDealAgain(true)
+  }
+
+  const handleCloseRankings = () => {
+    setShowRankings(false)
+    setHighlightRecordId(null)
+    if (dealAgainAfterRankingsRef.current) {
+      dealAgainAfterRankingsRef.current = false
+      setShowDealAgain(true)
+    }
+  }
 
   const isDraggingCards = Boolean(activeDrag?.dragging)
   const hoveredTarget = activeDrag?.dragging ? activeDrag.hoveredTarget : null
@@ -1003,6 +1101,30 @@ export function SolitaireApp({ close, openApp }: AppWindowProps) {
             }
           }}
           onClose={() => setShowOptionsDialog(false)}
+        />
+      )}
+
+      {pendingRecord && (
+        <SolitaireNewRecordDialog
+          candidate={pendingRecord.candidate}
+          rank={pendingRecord.rank}
+          timeBonus={pendingRecord.timeBonus}
+          defaultName={rankingStore.lastPlayerName}
+          onSubmit={handleSubmitRecord}
+          onSkip={handleSkipRecord}
+        />
+      )}
+
+      {showRankings && (
+        <SolitaireRankingsDialog
+          store={rankingStore}
+          initialDrawCount={prefs.drawCount}
+          highlightId={highlightRecordId}
+          onReset={(mode) => {
+            resetSolitaireRecords(mode)
+            setHighlightRecordId(null)
+          }}
+          onClose={handleCloseRankings}
         />
       )}
 
