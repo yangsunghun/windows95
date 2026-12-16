@@ -329,7 +329,10 @@ export function Win95Window({
         current.nextY = Math.round(Math.max(0, Math.min(maxY, current.nextY + dy)))
       } else {
         const workspaceRight = window.innerWidth
-        const workspaceBottom = window.innerHeight - 28
+        const taskbarH =
+        parseInt(getComputedStyle(document.documentElement).getPropertyValue('--w95-taskbar-height'), 10) ||
+        28
+      const workspaceBottom = window.innerHeight - taskbarH
         const maxW = Math.max(latest.minWidth, workspaceRight - current.nextX)
         const maxH = Math.max(latest.minHeight, workspaceBottom - current.nextY)
         current.nextW = Math.round(Math.min(maxW, Math.max(latest.minWidth, current.nextW + dx)))
@@ -443,7 +446,10 @@ export function Win95Window({
       const dy = event.clientY - r.startY
       if (!r.moved && Math.hypot(dx, dy) < 2) return
       r.moved = true
-      const workspaceBottom = window.innerHeight - 28
+      const taskbarH =
+        parseInt(getComputedStyle(document.documentElement).getPropertyValue('--w95-taskbar-height'), 10) ||
+        28
+      const workspaceBottom = window.innerHeight - taskbarH
       const maxH = Math.max(minHeight, workspaceBottom - r.originY)
 
       let nextX = r.originX

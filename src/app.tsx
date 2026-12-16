@@ -57,7 +57,31 @@ import { useDisplay } from './theme/use-display'
 type PowerState = 'running' | 'booting' | 'shutdown' | 'msdos'
 
 const QL_STORAGE_KEY = 'w95.quicklaunch.v1'
+const TASKBAR_ROWS_STORAGE_KEY = 'w95.taskbar.rows.v1'
+const TASKBAR_BASE_HEIGHT = 28
+const TASKBAR_ROW_STEP = 24
 const QL_DEFAULT_WIDTH = 72
+
+function loadTaskbarRows(): number {
+  try {
+    const raw = window.localStorage.getItem(TASKBAR_ROWS_STORAGE_KEY)
+    if (!raw) return 1
+    const n = Number(raw)
+    if (Number.isFinite(n) && n >= 1 && n <= 12) return Math.round(n)
+  } catch {
+    // ignore
+  }
+  return 1
+}
+
+function getMaxTaskbarRows(): number {
+  const maxPx = Math.floor(window.innerHeight * 0.5)
+  return Math.max(1, Math.floor((maxPx - (TASKBAR_BASE_HEIGHT - TASKBAR_ROW_STEP)) / TASKBAR_ROW_STEP))
+}
+
+function taskbarHeightForRows(rows: number): number {
+  return TASKBAR_BASE_HEIGHT + Math.max(0, rows - 1) * TASKBAR_ROW_STEP
+}
 const QL_MIN_WIDTH = 16
 const QL_ITEM_SLOT = 23
 const QL_ITEM_IDS = ['ie', 'show-desktop', 'computer'] as const
@@ -74,32 +98,35 @@ function renderQuickLaunchIcon(id: QuickLaunchItemId) {
 }
 
 type QuickLaunchSide = 'left' | 'right'
-type QuickLaunchLayout = { width: number; side: QuickLaunchSide }
+type QuickLaunchDock = 'inline' | 'top' | 'bottom'
+type QuickLaunchLayout = { width: number; side: QuickLaunchSide; dock: QuickLaunchDock }
 
 function loadQuickLaunchLayout(): QuickLaunchLayout {
   try {
     const raw = window.localStorage.getItem(QL_STORAGE_KEY)
-    if (!raw) return { width: QL_DEFAULT_WIDTH, side: 'left' }
+    if (!raw) return { width: QL_DEFAULT_WIDTH, side: 'left', dock: 'inline' }
     if (raw.startsWith('{')) {
       const parsed = JSON.parse(raw) as Partial<QuickLaunchLayout>
       const width =
         typeof parsed.width === 'number' &&
         Number.isFinite(parsed.width) &&
         parsed.width >= QL_MIN_WIDTH &&
-        parsed.width <= 400
+        parsed.width <= 3000
           ? Math.round(parsed.width)
           : QL_DEFAULT_WIDTH
       const side: QuickLaunchSide = parsed.side === 'right' ? 'right' : 'left'
-      return { width, side }
+      const dock: QuickLaunchDock =
+        parsed.dock === 'bottom' || parsed.dock === 'top' ? parsed.dock : 'inline'
+      return { width, side, dock }
     }
     const n = Number(raw)
-    if (Number.isFinite(n) && n >= QL_MIN_WIDTH && n <= 400) {
-      return { width: Math.round(n), side: 'left' }
+    if (Number.isFinite(n) && n >= QL_MIN_WIDTH && n <= 3000) {
+      return { width: Math.round(n), side: 'left', dock: 'inline' }
     }
   } catch {
     // ignore
   }
-  return { width: QL_DEFAULT_WIDTH, side: 'left' }
+  return { width: QL_DEFAULT_WIDTH, side: 'left', dock: 'inline' }
 }
 
 function saveQuickLaunchLayout(layout: QuickLaunchLayout): void {
@@ -283,13 +310,21 @@ function App() {
   )
   const zoomingWindowIdsRef = useRef<Set<string>>(new Set())
   const [shutdownDialogOpen, setShutdownDialogOpen] = useState(false)
+  const [taskbarRows, setTaskbarRows] = useState<number>(loadTaskbarRows)
+  const [taskbarOutlineHeight, setTaskbarOutlineHeight] = useState<number | null>(null)
+  const taskbarResizeRef = useRef<{ originRows: number; nextRows: number; moved: boolean } | null>(
+    null,
+  )
   const [qlLayout, setQlLayout] = useState<QuickLaunchLayout>(loadQuickLaunchLayout)
   const [qlOverflowPos, setQlOverflowPos] = useState<{ left: number; top: number } | null>(null)
+  const rebarRef = useRef<HTMLDivElement>(null)
   const qlResizeRef = useRef<{
-    handle: 'first' | 'middle'
+    handle: 'first' | 'middle' | 'stacked-top' | 'stacked-bottom'
     startX: number
+    startY: number
     originWidth: number
     originSide: QuickLaunchSide
+    originDock: QuickLaunchDock
     layout: QuickLaunchLayout
     swapped: boolean
   } | null>(null)
@@ -315,6 +350,34 @@ function App() {
     }, 1000)
     return () => window.clearInterval(id)
   }, [])
+
+  const taskbarHeight = taskbarHeightForRows(taskbarRows)
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--w95-taskbar-height', `${taskbarHeight}px`)
+  }, [taskbarHeight])
+
+  useEffect(() => {
+    const onResize = () => {
+      const maxRows = getMaxTaskbarRows()
+      setTaskbarRows((prev) => (prev > maxRows ? maxRows : prev))
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // Allow pressing Escape during wireframe taskbar resize to cancel (authentic Win95 behavior)
+  useEffect(() => {
+    if (taskbarOutlineHeight === null) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      taskbarResizeRef.current = null
+      setTaskbarOutlineHeight(null)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [taskbarOutlineHeight])
 
   useEffect(() => {
     setSessionActive(powerState === 'running')
@@ -1411,40 +1474,37 @@ function App() {
     else handleOpenApp('computer')
   }
 
-  const quickLaunchWidth = qlLayout.width
   const quickLaunchSide = qlLayout.side
-  const qlHasOverflow = quickLaunchWidth < QL_DEFAULT_WIDTH
+  const quickLaunchStacked = taskbarRows >= 2 && (qlLayout.dock === 'bottom' || qlLayout.dock === 'top')
+  const quickLaunchDockedBottom = taskbarRows >= 2 && qlLayout.dock === 'bottom'
+  const quickLaunchDockedTop = taskbarRows >= 2 && qlLayout.dock === 'top'
+  const maxInlineQlWidth = Math.max(
+    QL_DEFAULT_WIDTH,
+    workspaceSize.width - 210,
+  )
+  const quickLaunchWidth = Math.min(qlLayout.width, maxInlineQlWidth)
+  const qlHasOverflow = !quickLaunchStacked && quickLaunchWidth < QL_DEFAULT_WIDTH
   const qlVisibleCount = qlHasOverflow
     ? Math.max(0, Math.min(QL_ITEM_IDS.length, Math.floor((quickLaunchWidth - 16) / QL_ITEM_SLOT)))
     : QL_ITEM_IDS.length
   const qlVisibleIds = QL_ITEM_IDS.slice(0, qlVisibleCount)
   const qlHiddenIds = QL_ITEM_IDS.slice(qlVisibleCount)
 
-  const handleFirstBandPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+  const startBandDrag = (
+    handle: 'first' | 'middle' | 'stacked-top' | 'stacked-bottom',
+    e: PointerEvent<HTMLDivElement>,
+  ) => {
     if (e.button !== 0) return
     e.preventDefault()
     setQlOverflowPos(null)
     qlResizeRef.current = {
-      handle: 'first',
+      handle,
       startX: e.clientX,
-      originWidth: qlLayout.width,
+      startY: e.clientY,
+      originWidth: quickLaunchWidth,
       originSide: qlLayout.side,
-      layout: qlLayout,
-      swapped: false,
-    }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  const handleMiddleBandPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
-    e.preventDefault()
-    setQlOverflowPos(null)
-    qlResizeRef.current = {
-      handle: 'middle',
-      startX: e.clientX,
-      originWidth: qlLayout.width,
-      originSide: qlLayout.side,
-      layout: qlLayout,
+      originDock: qlLayout.dock,
+      layout: { ...qlLayout, width: quickLaunchWidth },
       swapped: false,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -1454,17 +1514,87 @@ function App() {
     const drag = qlResizeRef.current
     if (!drag) return
     const dx = e.clientX - drag.startX
-    const maxWidth = Math.max(QL_DEFAULT_WIDTH, Math.min(280, window.innerWidth - 320))
+    const dy = e.clientY - drag.startY
+    const rebarRect = rebarRef.current?.getBoundingClientRect()
+    const rebarW = rebarRect?.width ?? Math.max(240, window.innerWidth - 180)
+    const maxWidth = Math.max(QL_DEFAULT_WIDTH, Math.round(rebarW - 36))
+
+    // Stacked (top / bottom) band dragging: drag horizontally or vertically to re-order or merge inline
+    if (drag.handle === 'stacked-top' || drag.handle === 'stacked-bottom') {
+      const movingQl =
+        (drag.handle === 'stacked-top' && drag.originDock === 'top') ||
+        (drag.handle === 'stacked-bottom' && drag.originDock === 'bottom')
+
+      // Dragging vertically swaps top <-> bottom
+      if (Math.abs(dy) > 20 && Math.abs(dy) >= Math.abs(dx)) {
+        const nextDock: QuickLaunchDock =
+          drag.handle === 'stacked-bottom'
+            ? dy < -20
+              ? movingQl
+                ? 'top'
+                : 'bottom'
+              : drag.originDock
+            : dy > 20
+              ? movingQl
+                ? 'bottom'
+                : 'top'
+              : drag.originDock
+        if (nextDock !== drag.layout.dock) {
+          const next: QuickLaunchLayout = { ...drag.layout, dock: nextDock }
+          drag.layout = next
+          drag.swapped = true
+          setQlLayout(next)
+        }
+        return
+      }
+
+      // Dragging horizontally merges both bands back side-by-side at that X split!
+      if (dx > 28 && rebarRect) {
+        const relX = Math.max(QL_MIN_WIDTH, Math.min(maxWidth, Math.round(e.clientX - rebarRect.left)))
+        const next: QuickLaunchLayout = movingQl
+          ? { width: Math.max(QL_MIN_WIDTH, Math.round(rebarW - relX)), side: 'right', dock: 'inline' }
+          : { width: relX, side: 'left', dock: 'inline' }
+        drag.layout = next
+        drag.swapped = true
+        setQlLayout(next)
+      }
+      return
+    }
+
+    // Inline (side-by-side) in multi-row taskbar: dragging vertically splits into stacked top/bottom rows!
+    if (taskbarRows >= 2 && Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      const draggingQl =
+        (drag.handle === 'first' && drag.originSide === 'left') ||
+        (drag.handle === 'middle' && drag.originSide === 'right')
+      const nextDock: QuickLaunchDock = draggingQl
+        ? dy > 0
+          ? 'bottom'
+          : 'top'
+        : dy > 0
+          ? 'top'
+          : 'bottom'
+      if (drag.layout.dock !== nextDock) {
+        const next: QuickLaunchLayout = {
+          ...drag.layout,
+          width: QL_DEFAULT_WIDTH,
+          dock: nextDock,
+        }
+        drag.layout = next
+        drag.swapped = true
+        setQlLayout(next)
+      }
+      return
+    }
 
     if (drag.handle === 'first') {
-      // Dragging the leading band gripper past the neighboring band swaps Rebar band order
       if (drag.originSide === 'left') {
         const shouldSwap = dx > drag.originWidth + 14
         const nextSide: QuickLaunchSide = shouldSwap ? 'right' : 'left'
-        if (drag.layout.side !== nextSide) {
+        if (drag.layout.side !== nextSide || drag.layout.dock !== 'inline') {
           const next: QuickLaunchLayout = {
             width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
             side: nextSide,
+            dock: 'inline',
           }
           drag.layout = next
           drag.swapped = shouldSwap
@@ -1473,10 +1603,11 @@ function App() {
       } else {
         const shouldSwap = dx > 48
         const nextSide: QuickLaunchSide = shouldSwap ? 'left' : 'right'
-        if (drag.layout.side !== nextSide) {
+        if (drag.layout.side !== nextSide || drag.layout.dock !== 'inline') {
           const next: QuickLaunchLayout = {
             width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
             side: nextSide,
+            dock: 'inline',
           }
           drag.layout = next
           drag.swapped = shouldSwap
@@ -1486,12 +1617,12 @@ function App() {
       return
     }
 
-    // Middle divider between Quick Launch and Taskbar Windows
+    // Middle divider between Quick Launch and Taskbar Windows — full unrestricted Rebar width!
     if (drag.originSide === 'left') {
       const raw = drag.originWidth + dx
       if (raw < QL_MIN_WIDTH - 14) {
-        if (drag.layout.side !== 'right') {
-          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'right' }
+        if (drag.layout.side !== 'right' || drag.layout.dock !== 'inline') {
+          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'right', dock: 'inline' }
           drag.layout = next
           drag.swapped = true
           setQlLayout(next)
@@ -1499,16 +1630,15 @@ function App() {
         return
       }
       const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
-      const next: QuickLaunchLayout = { width: nextWidth, side: 'left' }
+      const next: QuickLaunchLayout = { width: nextWidth, side: 'left', dock: 'inline' }
       drag.layout = next
       drag.swapped = false
       setQlLayout(next)
     } else {
-      // Quick Launch is on the right: dragging left expands it, dragging right collapses & swaps back to left
       const raw = drag.originWidth - dx
-      if (raw < QL_MIN_WIDTH - 14 || e.clientX < 120) {
-        if (drag.layout.side !== 'left') {
-          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'left' }
+      if (raw < QL_MIN_WIDTH - 14) {
+        if (drag.layout.side !== 'left' || drag.layout.dock !== 'inline') {
+          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'left', dock: 'inline' }
           drag.layout = next
           drag.swapped = true
           setQlLayout(next)
@@ -1516,7 +1646,7 @@ function App() {
         return
       }
       const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
-      const next: QuickLaunchLayout = { width: nextWidth, side: 'right' }
+      const next: QuickLaunchLayout = { width: nextWidth, side: 'right', dock: 'inline' }
       drag.layout = next
       drag.swapped = false
       setQlLayout(next)
@@ -1544,8 +1674,8 @@ function App() {
 
   const quickLaunchBandEl = (
     <div
-      className="w95-quicklaunch"
-      style={{ width: quickLaunchWidth }}
+      className={`w95-quicklaunch${quickLaunchStacked ? ' w95-quicklaunch--stacked' : ''}`}
+      style={quickLaunchStacked ? undefined : { width: quickLaunchWidth }}
       role="toolbar"
       aria-label="Quick Launch"
     >
@@ -1861,14 +1991,17 @@ function App() {
 
       <footer
         className={`w95-taskbar${
+          taskbarRows > 1 ? ' w95-taskbar--multi-row' : ''
+        }${
           taskbarSettings.autoHide && !startOpen && !volumeOpen && !systemMenu && !qlOverflowPos
             ? ' w95-taskbar--autohide'
             : ''
         }${!taskbarSettings.alwaysOnTop ? ' w95-taskbar--behind' : ''}`}
+        style={{ height: taskbarHeight }}
         onMouseDown={(event) => {
           setContextMenu(null)
           const target = event.target as HTMLElement | null
-          if (!target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable')) {
+          if (!target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable, .w95-taskbar__resize-edge')) {
             setSystemMenu(null)
             blurWindows()
           }
@@ -1876,10 +2009,69 @@ function App() {
         onContextMenu={(e) => {
           e.preventDefault()
           const target = e.target as HTMLElement | null
-          if (target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable')) return
+          if (target?.closest('.w95-taskbtn, .w95-start, .w95-ql-btn, .w95-ql-chevron, .w95-taskbar__band-handle--resizable, .w95-taskbar__resize-edge')) return
           handleOpenApp('taskbar-properties')
         }}
       >
+        <div
+          className="w95-taskbar__resize-edge"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize Taskbar"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return
+            e.preventDefault()
+            e.stopPropagation()
+            setContextMenu(null)
+            setSystemMenu(null)
+            setQlOverflowPos(null)
+            setQuickResPos(null)
+            setVolumeOpen(false)
+            closeStartMenu()
+            taskbarResizeRef.current = {
+              originRows: taskbarRows,
+              nextRows: taskbarRows,
+              moved: false,
+            }
+            setTaskbarOutlineHeight(taskbarHeight)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            const drag = taskbarResizeRef.current
+            if (!drag) return
+            const desiredHeight = window.innerHeight - e.clientY
+            const rawRows = Math.round((desiredHeight - TASKBAR_BASE_HEIGHT) / TASKBAR_ROW_STEP) + 1
+            const nextRows = Math.max(1, Math.min(getMaxTaskbarRows(), rawRows))
+            if (nextRows !== drag.nextRows) {
+              drag.moved = true
+              drag.nextRows = nextRows
+              setTaskbarOutlineHeight(taskbarHeightForRows(nextRows))
+            }
+          }}
+          onPointerUp={(e) => {
+            const drag = taskbarResizeRef.current
+            taskbarResizeRef.current = null
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+            setTaskbarOutlineHeight(null)
+            if (drag && drag.nextRows !== drag.originRows) {
+              setTaskbarRows(drag.nextRows)
+              try {
+                window.localStorage.setItem(TASKBAR_ROWS_STORAGE_KEY, String(drag.nextRows))
+              } catch {
+                // ignore
+              }
+            }
+          }}
+          onPointerCancel={(e) => {
+            taskbarResizeRef.current = null
+            setTaskbarOutlineHeight(null)
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId)
+            }
+          }}
+        />
         <div className="w95-taskbar__start-wrap">
           <button
             type="button"
@@ -1911,94 +2103,142 @@ function App() {
           />
         </div>
 
-        <div
-          className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Move Taskbar Band"
-          onPointerDown={handleFirstBandPointerDown}
-          onPointerMove={handleBandPointerMove}
-          onPointerUp={handleBandPointerUp}
-          onPointerCancel={handleBandPointerUp}
-        >
-          <span className="w95-taskbar__divider" />
-          <span className="w95-taskbar__gripper" />
-        </div>
-
-        {quickLaunchSide === 'left' ? quickLaunchBandEl : taskbarWindowsBandEl}
+        <span className="w95-taskbar__vsep" aria-hidden="true" />
 
         <div
-          className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize Quick Launch"
-          onPointerDown={handleMiddleBandPointerDown}
-          onPointerMove={handleBandPointerMove}
-          onPointerUp={handleBandPointerUp}
-          onPointerCancel={handleBandPointerUp}
-          onDoubleClick={handleMiddleBandDoubleClick}
+          ref={rebarRef}
+          className={`w95-taskbar__rebar${quickLaunchStacked ? ' w95-taskbar__rebar--stacked' : ''}`}
         >
-          <span className="w95-taskbar__divider" />
-          <span className="w95-taskbar__gripper" />
+          {quickLaunchStacked ? (
+            <>
+              <div className="w95-taskbar__rebar-row w95-taskbar__rebar-row--grow">
+                <div
+                  className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Move Top Band"
+                  onPointerDown={(e) => startBandDrag('stacked-top', e)}
+                  onPointerMove={handleBandPointerMove}
+                  onPointerUp={handleBandPointerUp}
+                  onPointerCancel={handleBandPointerUp}
+                >
+                  <span className="w95-taskbar__gripper" />
+                </div>
+                {quickLaunchDockedTop ? quickLaunchBandEl : taskbarWindowsBandEl}
+              </div>
+              <div className="w95-taskbar__hsep" aria-hidden="true" />
+              <div className="w95-taskbar__rebar-row w95-taskbar__rebar-row--grow">
+                <div
+                  className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Move Bottom Band"
+                  onPointerDown={(e) => startBandDrag('stacked-bottom', e)}
+                  onPointerMove={handleBandPointerMove}
+                  onPointerUp={handleBandPointerUp}
+                  onPointerCancel={handleBandPointerUp}
+                >
+                  <span className="w95-taskbar__gripper" />
+                </div>
+                {quickLaunchDockedBottom ? quickLaunchBandEl : taskbarWindowsBandEl}
+              </div>
+            </>
+          ) : (
+            <div className="w95-taskbar__rebar-row w95-taskbar__rebar-row--grow">
+              <div
+                className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Move Taskbar Band"
+                onPointerDown={(e) => startBandDrag('first', e)}
+                onPointerMove={handleBandPointerMove}
+                onPointerUp={handleBandPointerUp}
+                onPointerCancel={handleBandPointerUp}
+              >
+                <span className="w95-taskbar__gripper" />
+              </div>
+
+              {quickLaunchSide === 'left' ? quickLaunchBandEl : taskbarWindowsBandEl}
+
+              <div
+                className="w95-taskbar__band-handle w95-taskbar__band-handle--resizable"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize Quick Launch"
+                onPointerDown={(e) => startBandDrag('middle', e)}
+                onPointerMove={handleBandPointerMove}
+                onPointerUp={handleBandPointerUp}
+                onPointerCancel={handleBandPointerUp}
+                onDoubleClick={handleMiddleBandDoubleClick}
+              >
+                <span className="w95-taskbar__divider" />
+                <span className="w95-taskbar__gripper" />
+              </div>
+
+              {quickLaunchSide === 'left' ? taskbarWindowsBandEl : quickLaunchBandEl}
+            </div>
+          )}
         </div>
 
-        {quickLaunchSide === 'left' ? taskbarWindowsBandEl : quickLaunchBandEl}
+        <span className="w95-taskbar__vsep w95-taskbar__vsep--tray" aria-hidden="true" />
 
         <div className="w95-system-tray w95-tray">
-          {displaySettings.showTrayIcon ? (
+          <div className="w95-system-tray__icons">
+            {displaySettings.showTrayIcon ? (
+              <button
+                type="button"
+                className="w95-tray-btn w95-tray-display-btn"
+                aria-label={t('app.display.title')}
+                title={t('app.display.title')}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  closeStartMenu()
+                  setVolumeOpen(false)
+                  setQlOverflowPos(null)
+                  if (quickResPos) {
+                    setQuickResPos(null)
+                    return
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  setQuickResPos({ left: Math.round(rect.left), top: Math.round(rect.top) })
+                }}
+                onDoubleClick={() => {
+                  setQuickResPos(null)
+                  handleOpenApp('display-properties')
+                }}
+              >
+                <img
+                  className="w95-system-tray__icon"
+                  src="/icons/computer-display-small.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  draggable={false}
+                />
+              </button>
+            ) : null}
             <button
               type="button"
-              className="w95-tray-btn w95-tray-display-btn"
-              aria-label={t('app.display.title')}
-              title={t('app.display.title')}
+              className="w95-tray-btn"
+              aria-label={t('tray.volume')}
+              title={t('tray.volume')}
               onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
+              onClick={() => {
                 closeStartMenu()
-                setVolumeOpen(false)
-                setQlOverflowPos(null)
-                if (quickResPos) {
-                  setQuickResPos(null)
-                  return
-                }
-                const rect = e.currentTarget.getBoundingClientRect()
-                setQuickResPos({ left: Math.round(rect.left), top: Math.round(rect.top) })
-              }}
-              onDoubleClick={() => {
                 setQuickResPos(null)
-                handleOpenApp('display-properties')
+                setVolumeOpen((open) => !open)
               }}
             >
               <img
                 className="w95-system-tray__icon"
-                src="/icons/computer-display-small.png"
+                src="/icons/volume-small.png"
                 alt=""
                 width={16}
                 height={16}
-                draggable={false}
               />
+              {muted ? <span className="w95-tray-mute-slash" aria-hidden="true" /> : null}
             </button>
-          ) : null}
-          <button
-            type="button"
-            className="w95-tray-btn"
-            aria-label={t('tray.volume')}
-            title={t('tray.volume')}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => {
-              closeStartMenu()
-              setQuickResPos(null)
-              setVolumeOpen((open) => !open)
-            }}
-          >
-            <img
-              className="w95-system-tray__icon"
-              src="/icons/volume-small.png"
-              alt=""
-              width={16}
-              height={16}
-            />
-            {muted ? <span className="w95-tray-mute-slash" aria-hidden="true" /> : null}
-          </button>
+          </div>
           {taskbarSettings.showClock ? (
             <button
               type="button"
@@ -2027,6 +2267,27 @@ function App() {
           handleOpenApp('help')
         }}
       />
+
+      {taskbarOutlineHeight !== null
+        ? createPortal(
+            <div
+              className="w95-window-drag-outline"
+              style={{
+                left: 0,
+                bottom: 0,
+                width: '100vw',
+                height: taskbarOutlineHeight,
+              }}
+              aria-hidden="true"
+            >
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--top" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--bottom" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--left" />
+              <span className="w95-window-drag-outline__edge w95-window-drag-outline__edge--right" />
+            </div>,
+            document.body,
+          )
+        : null}
 
       {qlOverflowPos && qlHiddenIds.length > 0
         ? createPortal(

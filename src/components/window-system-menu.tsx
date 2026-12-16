@@ -125,8 +125,11 @@ export function WindowSystemMenu({
     const el = menuRef.current
     const width = el ? el.offsetWidth : 156
     const height = el ? el.offsetHeight : 140
+    const taskbarH =
+      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--w95-taskbar-height'), 10) ||
+      28
     const maxLeft = Math.max(4, window.innerWidth - width - 4)
-    const maxTop = Math.max(4, window.innerHeight - 28 - height - 2)
+    const maxTop = Math.max(4, window.innerHeight - taskbarH - height - 2)
     const left = Math.max(4, Math.min(menu.x, maxLeft))
     const rawTop = menu.source === 'taskbar' ? menu.y - height : menu.y
     const top = Math.max(4, Math.min(rawTop, maxTop))

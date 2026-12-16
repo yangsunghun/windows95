@@ -88,8 +88,11 @@ export function DesktopContextMenu({
     const el = menuRef.current
     const width = el ? el.offsetWidth : 180
     const height = el ? el.offsetHeight : 200
+    const taskbarH =
+      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--w95-taskbar-height'), 10) ||
+      28
     const maxLeft = Math.max(4, window.innerWidth - width - 4)
-    const maxTop = Math.max(4, window.innerHeight - 28 - height - 4)
+    const maxTop = Math.max(4, window.innerHeight - taskbarH - height - 4)
     const left = Math.min(menu.x, maxLeft)
     const top = Math.min(menu.y, maxTop)
     const flipSub = left + width + 150 > window.innerWidth

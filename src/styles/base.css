@@ -212,6 +212,7 @@
   --w95-titlebar-font-size: var(--w95-font-size);
   --w95-titlebar-font-weight: bold;
   --w95-titlebar-font-style: normal;
+  --w95-taskbar-height: 28px;
   --w95-tip-bg: #ffffe1;
   --w95-font: "MS Sans Serif", "Limgul12", Gulim, "굴림", Tahoma, sans-serif;
   --w95-mono-font: "Fixedsys", "LimgulMono12", "Courier New", monospace;
