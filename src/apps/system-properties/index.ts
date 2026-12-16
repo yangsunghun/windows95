@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { SystemPropertiesApp } from './system-properties-app'
+import { defineApp, lazyApp } from '../types'
+
+const SystemPropertiesApp = lazyApp(() => import('./system-properties-app').then((m) => m.SystemPropertiesApp))
 
 export const systemPropertiesApp = defineApp({
   id: 'system-properties',

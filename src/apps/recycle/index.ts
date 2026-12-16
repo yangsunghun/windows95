@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { RecycleApp } from './recycle-app'
+import { defineApp, lazyApp } from '../types'
+
+const RecycleApp = lazyApp(() => import('./recycle-app').then((m) => m.RecycleApp))
 
 export const recycleApp = defineApp({
   id: 'recycle',

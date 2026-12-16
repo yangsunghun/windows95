@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { MsDosApp } from './msdos-app'
+import { defineApp, lazyApp } from '../types'
+
+const MsDosApp = lazyApp(() => import('./msdos-app').then((m) => m.MsDosApp))
 
 export const msdosApp = defineApp({
   id: 'msdos',

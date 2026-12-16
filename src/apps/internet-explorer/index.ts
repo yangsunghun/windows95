@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { InternetExplorerApp } from './internet-explorer-app'
+import { defineApp, lazyApp } from '../types'
+
+const InternetExplorerApp = lazyApp(() => import('./internet-explorer-app').then((m) => m.InternetExplorerApp))
 
 export const internetExplorerApp = defineApp({
   id: 'internet-explorer',

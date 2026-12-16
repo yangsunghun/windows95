@@ -156,17 +156,6 @@
   flex-shrink: 0;
 }
 
-.w95-menubar__item {
-  padding: 2px 6px;
-  font-size: var(--w95-font-size);
-  color: var(--w95-dark);
-}
-
-.w95-menubar__item:hover {
-  background: var(--w95-title);
-  color: var(--w95-title-text);
-}
-
 .w95-statusbar {
   display: flex;
   gap: 2px;
@@ -949,15 +938,4 @@
 }
 
 
-.w95-fieldset--grow {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
 
-.w95-fieldset--grow .w95-listbox {
-  flex: 1;
-  height: auto;
-  max-height: 120px;
-}

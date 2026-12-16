@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { MousePropertiesApp } from './mouse-properties-app'
+import { defineApp, lazyApp } from '../types'
+
+const MousePropertiesApp = lazyApp(() => import('./mouse-properties-app').then((m) => m.MousePropertiesApp))
 
 export const mousePropertiesApp = defineApp({
   id: 'mouse-properties',

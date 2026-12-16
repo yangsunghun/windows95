@@ -25,6 +25,7 @@ import {
   type RebarMenuItem,
 } from '../../components/win95-rebar'
 import { FS_FOLDER_ID } from '../../fs'
+import { formatFsModified, formatFsSize, fsNodeTypeKey } from '../../fs/fs-format'
 import { formatPathLabel } from '../../fs/fs-path'
 import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
 import {
@@ -96,24 +97,6 @@ function TreeToggleGlyph({ expanded }: { expanded: boolean }) {
       {!expanded ? <rect x="4" y="2" width="1" height="5" fill="#000000" /> : null}
     </svg>
   )
-}
-
-function formatSize(bytes: number, locale: 'en' | 'ko'): string {
-  if (bytes < 1024) {
-    return locale === 'ko' ? `${bytes}바이트` : `${bytes} bytes`
-  }
-  const kb = Math.max(1, Math.ceil(bytes / 1024))
-  return `${kb}KB`
-}
-
-function formatModified(ts: number, locale: 'en' | 'ko'): string {
-  const d = new Date(ts)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return locale === 'ko' ? `${y}-${m}-${day} ${hh}:${mm}` : `${m}/${day}/${String(y).slice(-2)} ${hh}:${mm}`
 }
 
 export function ExplorerApp({
@@ -417,12 +400,7 @@ export function ExplorerApp({
   }, [expandedKeys, getChildFolders, getTreeLabel])
 
   const typeLabelForNode = useCallback(
-    (node: FsNode): string => {
-      if (node.kind === 'folder') return t('explorer.type.folder')
-      if (node.kind === 'image') return t('explorer.type.bitmap')
-      if (node.kind === 'rtf-html') return t('explorer.type.document')
-      return t('explorer.type.text')
-    },
+    (node: FsNode): string => t(fsNodeTypeKey(node)),
     [t],
   )
 
@@ -1753,12 +1731,12 @@ export function ExplorerApp({
                         </span>
                         <span className="w95-exp-details-num">
                           {entry.kind === 'fs' && entry.node.kind !== 'folder'
-                            ? formatSize(entry.node.size, locale)
+                            ? formatFsSize(entry.node.size, locale)
                             : ''}
                         </span>
                         <span className="w95-details-row__desc">{entry.typeLabel}</span>
                         <span className="w95-details-row__desc">
-                          {entry.kind === 'fs' ? formatModified(entry.node.updatedAt, locale) : ''}
+                          {entry.kind === 'fs' ? formatFsModified(entry.node.updatedAt, locale) : ''}
                         </span>
                       </button>
                     )
@@ -1873,7 +1851,7 @@ export function ExplorerApp({
               : t('status.objects', { count: rightEntries.length })}
           </div>
           <div className="w95-statusbar__pane w95-statusbar__pane--fixed w95-tray">
-            {formatSize(totalBytes, locale)}
+            {formatFsSize(totalBytes, locale)}
           </div>
         </div>
       ) : null}

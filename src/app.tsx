@@ -8,8 +8,8 @@ import {
   type PointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { APPS_BY_ID, DESKTOP_APPS, INSTALLED_APPS, isAppId, type AppId } from './apps/registry'
-import type { AppLaunchParams, AppModule } from './apps/types'
+import { APPS_BY_ID, DESKTOP_APPS, isAppId, type AppId } from './apps/registry'
+import type { AppLaunchParams } from './apps/types'
 import { appIdForFsNode } from './fs/fs-launch'
 import {
   clearFsClipboard,
@@ -25,12 +25,13 @@ import {
 } from './components/desktop-context-menu'
 import { DesktopIcon } from './components/desktop-icon'
 import { FsMoveErrorAlert } from './components/fs-move-error-alert'
+import { ManagedWindowSlot } from './components/managed-window-slot'
 import { PowerScreen } from './components/power-screen'
 import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialog'
 import { StartMenu } from './components/start-menu'
+import { TaskbarClock } from './components/taskbar-clock'
 import { VolumePopover } from './components/volume-popover'
 import { Win95RenameDialog } from './components/win95-rename-dialog'
-import { Win95Window } from './components/win95-window'
 import {
   WindowSystemMenu,
   type WindowSystemMenuState,
@@ -47,10 +48,8 @@ import { useDesktopIcons, DESKTOP_ICON_HEIGHT, DESKTOP_ICON_WIDTH, type Point, t
 import { FS_FOLDER_ID } from './fs'
 import { iconSrcForFsNode } from './fs/fs-launch'
 import { useWindowManager, type ManagedWindow } from './hooks/use-window-manager'
-import { formatLocalizedTime } from './i18n/format'
 import { useI18n } from './i18n/use-i18n'
 import { getAppLaunchDelay, scheduleWithBusy } from './lib/busy-cursor'
-import { DateTime } from './lib/clock'
 import { recordRecentDoc } from './lib/recent-docs'
 import { findSpatialNeighbor, isNavDirection, type SpatialItem } from './lib/spatial-nav'
 import { playSound, useAudioSettings } from './lib/sound-engine'
@@ -188,48 +187,6 @@ function ShowDesktopIcon() {
   )
 }
 
-function WindowAppSlot({
-  win,
-  AppWindow,
-  closeWindow,
-  openApp,
-  openFsNode,
-  setWindowTitle,
-  resizeWindow,
-}: {
-  win: ManagedWindow
-  AppWindow: AppModule['Window']
-  closeWindow: (windowId: string) => void
-  openApp: (appId: string, params?: AppLaunchParams) => void
-  openFsNode: (nodeId: string) => void
-  setWindowTitle: (windowId: string, title: string) => void
-  resizeWindow: (windowId: string, width: number, height: number) => void
-}) {
-  const handleClose = useCallback(() => closeWindow(win.windowId), [closeWindow, win.windowId])
-  const handleSetTitle = useCallback(
-    (nextTitle: string) => setWindowTitle(win.windowId, nextTitle),
-    [setWindowTitle, win.windowId],
-  )
-  const handleResize = useCallback(
-    (w: number, h: number) => resizeWindow(win.windowId, w, h),
-    [resizeWindow, win.windowId],
-  )
-
-  return (
-    <AppWindow
-      windowId={win.windowId}
-      appId={win.appId}
-      launchParams={win.launchParams}
-      close={handleClose}
-      openApp={openApp}
-      openFsNode={openFsNode}
-      setTitle={handleSetTitle}
-      resize={handleResize}
-      installedApps={INSTALLED_APPS}
-    />
-  )
-}
-
 function App() {
   const { locale, t } = useI18n()
   const { muted } = useAudioSettings()
@@ -285,6 +242,8 @@ function App() {
     }
   }, [])
 
+  const occupiedAppPositions = useMemo(() => Object.values(positions), [positions])
+
   const {
     desktopNodes,
     positions: fsIconPositions,
@@ -295,7 +254,7 @@ function App() {
     clearSelection: clearFsSelection,
     placeNodes: placeFsNodes,
   } = useDesktopFsIcons({
-    occupied: Object.values(positions),
+    occupied: occupiedAppPositions,
     workspaceWidth: workspaceSize.width,
     workspaceHeight: workspaceSize.height,
   })
@@ -403,14 +362,6 @@ function App() {
     items: SwitcherItem[]
     index: number
   } | null>(null)
-  const [now, setNow] = useState(() => DateTime.now())
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setNow(DateTime.now())
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   const taskbarHeight = taskbarHeightForRows(taskbarRows)
 
@@ -1549,6 +1500,45 @@ function App() {
     [blurWindows, closeStartMenu, selectSingle, selectedIds],
   )
 
+  const handleFocusManagedWindow = useCallback(
+    (windowId: string) => {
+      setContextMenu(null)
+      setVolumeOpen(false)
+      focusWindow(windowId)
+    },
+    [focusWindow],
+  )
+
+  const handleCloseManagedWindow = useCallback(
+    (windowId: string) => {
+      setSystemMenu((prev) => (prev?.windowId === windowId ? null : prev))
+      closeWindow(windowId)
+    },
+    [closeWindow],
+  )
+
+  const handleOpenSystemMenuForWindow = useCallback(
+    (windowId: string, pos: { x: number; y: number; source: 'icon' | 'titlebar' }) => {
+      setContextMenu(null)
+      setVolumeOpen(false)
+      closeStartMenu()
+      setSystemMenu((prev) =>
+        pos.source === 'icon' && prev?.windowId === windowId && prev.source === 'icon'
+          ? null
+          : { windowId, x: pos.x, y: pos.y, source: pos.source },
+      )
+    },
+    [closeStartMenu],
+  )
+
+  const handleCloseSystemMenu = useCallback(() => setSystemMenu(null), [])
+
+  const handleOpenDateTime = useCallback(() => handleOpenApp('date-time'), [handleOpenApp])
+
+  const handleKeyboardActionDoneForWindow = useCallback((windowId: string) => {
+    setKeyboardWindowAction((prev) => (prev?.windowId === windowId ? null : prev))
+  }, [])
+
   if (powerState === 'booting') {
     return <BootScreen onComplete={handleBootComplete} />
   }
@@ -1557,7 +1547,6 @@ function App() {
     return <PowerScreen mode={powerState} onPowerOn={() => setPowerState('booting')} />
   }
 
-  const clock = formatLocalizedTime(now, locale)
   const desktopHasFocus =
     activeWindowId === null &&
     !startOpen &&
@@ -1998,72 +1987,31 @@ function App() {
         {windows.map((win) => {
           if (win.minimized) return null
           const app = APPS_BY_ID[win.appId]
-          const AppWindow = app.Window
-          const smallIcon = app.smallIconSrc ?? app.iconSrc
           const title = win.customTitle ?? t(app.titleKey)
           return (
-            <Win95Window
+            <ManagedWindowSlot
               key={win.windowId}
-              windowId={win.windowId}
+              win={win}
+              app={app}
               title={title}
-              iconSrc={app.hideTitleIcon ? undefined : smallIcon}
-              x={win.x}
-              y={win.y}
-              width={win.width}
-              height={win.height}
-              zIndex={win.zIndex}
               active={win.windowId === activeWindowId}
-              maximized={win.maximized}
-              resizable={app.resizable}
-              minWidth={app.minWidth}
-              minHeight={app.minHeight}
-              noBodyPadding={app.noBodyPadding}
-              hideMinMax={app.hideMinMax}
               keyboardAction={
                 keyboardWindowAction?.windowId === win.windowId ? keyboardWindowAction : null
               }
-              onFocus={() => {
-                setContextMenu(null)
-                setVolumeOpen(false)
-                focusWindow(win.windowId)
-              }}
-              onClose={() => {
-                setSystemMenu((prev) => (prev?.windowId === win.windowId ? null : prev))
-                closeWindow(win.windowId)
-              }}
-              onMinimize={() => handleMinimizeWindow(win.windowId)}
-              onToggleMaximize={() => handleToggleMaximize(win.windowId)}
-              onMove={(x, y) => moveWindow(win.windowId, x, y)}
-              onResize={(x, y, w, h) => setWindowRect(win.windowId, x, y, w, h)}
-              onOpenSystemMenu={(pos) => {
-                setContextMenu(null)
-                setVolumeOpen(false)
-                closeStartMenu()
-                setSystemMenu((prev) =>
-                  pos.source === 'icon' &&
-                  prev?.windowId === win.windowId &&
-                  prev.source === 'icon'
-                    ? null
-                    : { windowId: win.windowId, x: pos.x, y: pos.y, source: pos.source },
-                )
-              }}
-              onCloseSystemMenu={() => setSystemMenu(null)}
-              onKeyboardActionDone={() =>
-                setKeyboardWindowAction((prev) =>
-                  prev?.windowId === win.windowId ? null : prev,
-                )
-              }
-            >
-              <WindowAppSlot
-                win={win}
-                AppWindow={AppWindow}
-                closeWindow={closeWindow}
-                openApp={handleOpenApp}
-                openFsNode={handleOpenFsNode}
-                setWindowTitle={setWindowTitle}
-                resizeWindow={resizeWindow}
-              />
-            </Win95Window>
+              onFocusWindow={handleFocusManagedWindow}
+              onCloseWindow={handleCloseManagedWindow}
+              onMinimizeWindow={handleMinimizeWindow}
+              onToggleMaximizeWindow={handleToggleMaximize}
+              onMoveWindow={moveWindow}
+              onResizeWindowRect={setWindowRect}
+              onOpenSystemMenuForWindow={handleOpenSystemMenuForWindow}
+              onCloseSystemMenu={handleCloseSystemMenu}
+              onKeyboardActionDoneForWindow={handleKeyboardActionDoneForWindow}
+              openApp={handleOpenApp}
+              openFsNode={handleOpenFsNode}
+              setWindowTitle={setWindowTitle}
+              resizeWindow={resizeWindow}
+            />
           )
         })}
       </div>
@@ -2389,14 +2337,11 @@ function App() {
             </button>
           </div>
           {taskbarSettings.showClock ? (
-            <button
-              type="button"
-              className="w95-clock-btn"
+            <TaskbarClock
+              locale={locale}
               title={t('app.dateTime.title')}
-              onDoubleClick={() => handleOpenApp('date-time')}
-            >
-              <span className="w95-clock">{clock}</span>
-            </button>
+              onDoubleClick={handleOpenDateTime}
+            />
           ) : null}
 
           <VolumePopover open={volumeOpen} onClose={() => setVolumeOpen(false)} />

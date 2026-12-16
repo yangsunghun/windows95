@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { NotepadApp } from './notepad-app'
+import { defineApp, lazyApp } from '../types'
+
+const NotepadApp = lazyApp(() => import('./notepad-app').then((m) => m.NotepadApp))
 
 export const notepadApp = defineApp({
   id: 'notepad',

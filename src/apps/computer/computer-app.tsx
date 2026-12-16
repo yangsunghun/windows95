@@ -27,6 +27,7 @@ import {
 } from '../../components/win95-rebar'
 import { Win95RenameDialog } from '../../components/win95-rename-dialog'
 import { FS_FOLDER_ID } from '../../fs'
+import { formatFsModified, formatFsSize, fsNodeTypeKey } from '../../fs/fs-format'
 import { formatPathLabel } from '../../fs/fs-path'
 import { iconSrcForFsNode } from '../../fs/fs-launch'
 import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
@@ -98,26 +99,6 @@ const ROOT_ITEMS: ComputerRootItem[] = [
     targetAppId: 'printers',
   },
 ]
-
-function formatSize(bytes: number, locale: 'en' | 'ko'): string {
-  if (bytes < 1024) {
-    return locale === 'ko' ? `${bytes}바이트` : `${bytes} bytes`
-  }
-  const kb = Math.max(1, Math.ceil(bytes / 1024))
-  return `${kb}KB`
-}
-
-function formatModified(ts: number, locale: 'en' | 'ko'): string {
-  const d = new Date(ts)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return locale === 'ko'
-    ? `${y}-${m}-${day} ${hh}:${mm}`
-    : `${m}/${day}/${String(y).slice(-2)} ${hh}:${mm}`
-}
 
 export function ComputerApp({
   close,
@@ -646,12 +627,7 @@ export function ComputerApp({
   )
 
   const typeLabelForNode = useCallback(
-    (node: FsNode): string => {
-      if (node.kind === 'folder') return t('explorer.type.folder')
-      if (node.kind === 'image') return t('explorer.type.bitmap')
-      if (node.kind === 'rtf-html') return t('explorer.type.document')
-      return t('explorer.type.text')
-    },
+    (node: FsNode): string => t(fsNodeTypeKey(node)),
     [t],
   )
 
@@ -1511,11 +1487,11 @@ export function ComputerApp({
                     <span className="w95-details-row__desc">{node.name}</span>
                   </span>
                   <span className="w95-exp-details-num">
-                    {node.kind === 'folder' ? '' : formatSize(node.size, locale)}
+                    {node.kind === 'folder' ? '' : formatFsSize(node.size, locale)}
                   </span>
                   <span className="w95-details-row__desc">{typeLabelForNode(node)}</span>
                   <span className="w95-details-row__desc">
-                    {formatModified(node.updatedAt, locale)}
+                    {formatFsModified(node.updatedAt, locale)}
                   </span>
                 </button>
               ))}

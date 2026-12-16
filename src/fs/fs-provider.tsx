@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { recordRecentDoc } from '../lib/recent-docs'
 import * as ops from './fs-operations'
 import { formatPathLabel } from './fs-path'
@@ -35,10 +35,37 @@ export function FsProvider({ children }: Props) {
     undoStack: [],
   }))
   const { nodes, undoStack } = state
+  const isFirstRenderRef = useRef(true)
+  const dirtyRef = useRef(false)
+  const latestNodesRef = useRef(nodes)
 
   useEffect(() => {
-    saveFsSnapshot({ version: 1, nodes })
+    latestNodesRef.current = nodes
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false
+      return
+    }
+    dirtyRef.current = true
+    const timerId = window.setTimeout(() => {
+      if (!dirtyRef.current) return
+      dirtyRef.current = false
+      saveFsSnapshot({ version: 1, nodes: latestNodesRef.current })
+    }, 250)
+    return () => window.clearTimeout(timerId)
   }, [nodes])
+
+  useEffect(() => {
+    const flush = () => {
+      if (!dirtyRef.current) return
+      dirtyRef.current = false
+      saveFsSnapshot({ version: 1, nodes: latestNodesRef.current })
+    }
+    window.addEventListener('beforeunload', flush)
+    return () => {
+      window.removeEventListener('beforeunload', flush)
+      flush()
+    }
+  }, [])
 
   const listChildren = useCallback((folderId: string) => ops.listChildren(nodes, folderId), [nodes])
 

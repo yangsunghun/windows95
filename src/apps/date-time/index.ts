@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { DateTimeApp } from './date-time-app'
+import { defineApp, lazyApp } from '../types'
+
+const DateTimeApp = lazyApp(() => import('./date-time-app').then((m) => m.DateTimeApp))
 
 export const dateTimeApp = defineApp({
   id: 'date-time',

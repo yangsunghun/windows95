@@ -1,5 +1,11 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import type { TranslationKey } from '../i18n/translations'
+
+export function lazyApp<T extends ComponentType<AppWindowProps>>(
+  loader: () => Promise<T>,
+): LazyExoticComponent<T> {
+  return lazy(() => loader().then((Component) => ({ default: Component })))
+}
 
 export type StartMenuGroup = 'programs' | 'accessories' | 'games' | 'settings' | 'find'
 

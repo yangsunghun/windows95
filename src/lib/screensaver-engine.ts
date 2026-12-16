@@ -1,9 +1,23 @@
 import type { ScreensaverId } from '../theme/display-settings'
-import { runFlowerBoxWebGL } from './flower-box-webgl'
-import { runMaze3DWebGL } from './maze-3d-webgl'
-import { runPipes3DWebGL } from './pipes-3d-webgl'
 
 type ActiveSaverId = Exclude<ScreensaverId, 'none'>
+
+function runLazyWebGL(
+  loader: () => Promise<(canvas: HTMLCanvasElement, isMini: boolean) => () => void>,
+  canvas: HTMLCanvasElement,
+  isMini: boolean,
+): () => void {
+  let cancelled = false
+  let cleanup: (() => void) | null = null
+  void loader().then((runner) => {
+    if (cancelled) return
+    cleanup = runner(canvas, isMini)
+  })
+  return () => {
+    cancelled = true
+    cleanup?.()
+  }
+}
 
 /**
  * Exact `windowslogo` (0xFF) TrueType glyph outline extracted directly from
@@ -413,15 +427,27 @@ export function runScreensaverCanvas(
   const isMini = Boolean(options.isMini)
 
   if (saverId === 'pipes-3d') {
-    return runPipes3DWebGL(canvas, isMini)
+    return runLazyWebGL(
+      () => import('./pipes-3d-webgl').then((m) => m.runPipes3DWebGL),
+      canvas,
+      isMini,
+    )
   }
 
   if (saverId === 'flower-box') {
-    return runFlowerBoxWebGL(canvas, isMini)
+    return runLazyWebGL(
+      () => import('./flower-box-webgl').then((m) => m.runFlowerBoxWebGL),
+      canvas,
+      isMini,
+    )
   }
 
   if (saverId === 'maze-3d') {
-    return runMaze3DWebGL(canvas, isMini)
+    return runLazyWebGL(
+      () => import('./maze-3d-webgl').then((m) => m.runMaze3DWebGL),
+      canvas,
+      isMini,
+    )
   }
 
   const ctx = canvas.getContext('2d')

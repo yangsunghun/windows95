@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { RegionalSettingsApp } from './regional-settings-app'
+import { defineApp, lazyApp } from '../types'
+
+const RegionalSettingsApp = lazyApp(() => import('./regional-settings-app').then((m) => m.RegionalSettingsApp))
 
 export const regionalSettingsApp = defineApp({
   id: 'regional-settings',

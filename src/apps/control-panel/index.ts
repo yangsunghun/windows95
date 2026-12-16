@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { ControlPanelApp } from './control-panel-app'
+import { defineApp, lazyApp } from '../types'
+
+const ControlPanelApp = lazyApp(() => import('./control-panel-app').then((m) => m.ControlPanelApp))
 
 export const controlPanelApp = defineApp({
   id: 'control-panel',

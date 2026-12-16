@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { KeyboardPropertiesApp } from './keyboard-properties-app'
+import { defineApp, lazyApp } from '../types'
+
+const KeyboardPropertiesApp = lazyApp(() => import('./keyboard-properties-app').then((m) => m.KeyboardPropertiesApp))
 
 export const keyboardPropertiesApp = defineApp({
   id: 'keyboard-properties',

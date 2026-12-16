@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { NetworkPropertiesApp } from './network-properties-app'
+import { defineApp, lazyApp } from '../types'
+
+const NetworkPropertiesApp = lazyApp(() => import('./network-properties-app').then((m) => m.NetworkPropertiesApp))
 
 export const networkPropertiesApp = defineApp({
   id: 'network-properties',

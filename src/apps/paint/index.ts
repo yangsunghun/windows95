@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { PaintApp } from './paint-app'
+import { defineApp, lazyApp } from '../types'
+
+const PaintApp = lazyApp(() => import('./paint-app').then((m) => m.PaintApp))
 
 export const paintApp = defineApp({
   id: 'paint',

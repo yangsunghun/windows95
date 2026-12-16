@@ -795,43 +795,4 @@
   transform-origin: 0 0;
 }
 
-.w95-display-colors {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
 
-.w95-display-colors__swatch {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid #000000;
-  cursor: default;
-}
-
-.w95-display-colors__swatch--active {
-  box-shadow: 0 0 0 2px var(--w95-face), 0 0 0 3px #000000;
-}
-
-.w95-display-colors__custom {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font: inherit;
-  color: var(--w95-dark);
-}
-
-.w95-display-colors__custom input[type='color'] {
-  width: 28px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.w95-display-preview-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}

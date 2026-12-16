@@ -1,5 +1,6 @@
-import { defineApp } from '../types'
-import { TaskbarPropertiesApp } from './taskbar-properties-app'
+import { defineApp, lazyApp } from '../types'
+
+const TaskbarPropertiesApp = lazyApp(() => import('./taskbar-properties-app').then((m) => m.TaskbarPropertiesApp))
 
 export const taskbarPropertiesApp = defineApp({
   id: 'taskbar-properties',

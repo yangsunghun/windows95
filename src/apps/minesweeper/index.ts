@@ -1,6 +1,7 @@
-import { defineApp } from '../types'
+import { defineApp, lazyApp } from '../types'
 import { getWindowSizeForDifficulty } from './engine'
-import { MinesweeperApp } from './minesweeper-app'
+
+const MinesweeperApp = lazyApp(() => import('./minesweeper-app').then((m) => m.MinesweeperApp))
 
 const INITIAL_SIZE = getWindowSizeForDifficulty('beginner')
 
