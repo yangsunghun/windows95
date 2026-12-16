@@ -334,6 +334,7 @@ function App() {
   const [qlLayout, setQlLayout] = useState<QuickLaunchLayout>(loadQuickLaunchLayout)
   const [qlOverflowPos, setQlOverflowPos] = useState<{ left: number; top: number } | null>(null)
   const rebarRef = useRef<HTMLDivElement>(null)
+  const qlDragCleanupRef = useRef<(() => void) | null>(null)
   const qlResizeRef = useRef<{
     handle: 'first' | 'middle' | 'stacked-top' | 'stacked-bottom'
     startX: number
@@ -380,6 +381,12 @@ function App() {
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      qlDragCleanupRef.current?.()
+    }
   }, [])
 
   // Allow pressing Escape during wireframe taskbar resize to cancel (authentic Win95 behavior)
@@ -1554,8 +1561,11 @@ function App() {
   ) => {
     if (e.button !== 0) return
     e.preventDefault()
+    qlDragCleanupRef.current?.()
     setQlOverflowPos(null)
-    qlResizeRef.current = {
+
+    const currentRows = taskbarRows
+    const drag = {
       handle,
       startX: e.clientX,
       startY: e.clientY,
@@ -1565,160 +1575,189 @@ function App() {
       layout: { ...qlLayout, width: quickLaunchWidth },
       swapped: false,
     }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
+    qlResizeRef.current = drag
 
-  const handleBandPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = qlResizeRef.current
-    if (!drag) return
-    const dx = e.clientX - drag.startX
-    const dy = e.clientY - drag.startY
-    const rebarRect = rebarRef.current?.getBoundingClientRect()
-    const rebarW = rebarRect?.width ?? Math.max(240, window.innerWidth - 180)
-    const maxWidth = Math.max(QL_DEFAULT_WIDTH, Math.round(rebarW - 36))
+    const finishDrag = () => {
+      qlDragCleanupRef.current?.()
+      const current = qlResizeRef.current
+      qlResizeRef.current = null
+      if (current) {
+        saveQuickLaunchLayout(current.layout)
+      }
+    }
 
-    // Stacked (top / bottom) band dragging: drag horizontally or vertically to re-order or merge inline
-    if (drag.handle === 'stacked-top' || drag.handle === 'stacked-bottom') {
-      const movingQl =
-        (drag.handle === 'stacked-top' && drag.originDock === 'top') ||
-        (drag.handle === 'stacked-bottom' && drag.originDock === 'bottom')
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      const current = qlResizeRef.current
+      if (!current) {
+        finishDrag()
+        return
+      }
+      if ((moveEvent.buttons & 1) === 0) {
+        finishDrag()
+        return
+      }
 
-      // Dragging vertically swaps top <-> bottom
-      if (Math.abs(dy) > 20 && Math.abs(dy) >= Math.abs(dx)) {
-        const nextDock: QuickLaunchDock =
-          drag.handle === 'stacked-bottom'
-            ? dy < -20
-              ? movingQl
-                ? 'top'
-                : 'bottom'
-              : drag.originDock
-            : dy > 20
-              ? movingQl
-                ? 'bottom'
-                : 'top'
-              : drag.originDock
-        if (nextDock !== drag.layout.dock) {
-          const next: QuickLaunchLayout = { ...drag.layout, dock: nextDock }
-          drag.layout = next
-          drag.swapped = true
+      const dx = moveEvent.clientX - current.startX
+      const dy = moveEvent.clientY - current.startY
+      const rebarRect = rebarRef.current?.getBoundingClientRect()
+      const rebarW = rebarRect?.width ?? Math.max(240, window.innerWidth - 180)
+      const maxWidth = Math.max(QL_DEFAULT_WIDTH, Math.round(rebarW - 36))
+
+      if (current.handle === 'stacked-top' || current.handle === 'stacked-bottom') {
+        const movingQl =
+          (current.handle === 'stacked-top' && current.originDock === 'top') ||
+          (current.handle === 'stacked-bottom' && current.originDock === 'bottom')
+
+        if (Math.abs(dy) > 20 && Math.abs(dy) >= Math.abs(dx)) {
+          const nextDock: QuickLaunchDock =
+            current.handle === 'stacked-bottom'
+              ? dy < -20
+                ? movingQl
+                  ? 'top'
+                  : 'bottom'
+                : current.originDock
+              : dy > 20
+                ? movingQl
+                  ? 'bottom'
+                  : 'top'
+                : current.originDock
+          if (nextDock !== current.layout.dock) {
+            const next: QuickLaunchLayout = { ...current.layout, dock: nextDock }
+            current.layout = next
+            current.swapped = true
+            setQlLayout(next)
+          }
+          return
+        }
+
+        if (dx > 28 && rebarRect) {
+          const relX = Math.max(
+            QL_MIN_WIDTH,
+            Math.min(maxWidth, Math.round(moveEvent.clientX - rebarRect.left)),
+          )
+          const next: QuickLaunchLayout = movingQl
+            ? {
+                width: Math.max(QL_MIN_WIDTH, Math.round(rebarW - relX)),
+                side: 'right',
+                dock: 'inline',
+              }
+            : { width: relX, side: 'left', dock: 'inline' }
+          current.layout = next
+          current.swapped = true
           setQlLayout(next)
         }
         return
       }
 
-      // Dragging horizontally merges both bands back side-by-side at that X split!
-      if (dx > 28 && rebarRect) {
-        const relX = Math.max(QL_MIN_WIDTH, Math.min(maxWidth, Math.round(e.clientX - rebarRect.left)))
-        const next: QuickLaunchLayout = movingQl
-          ? { width: Math.max(QL_MIN_WIDTH, Math.round(rebarW - relX)), side: 'right', dock: 'inline' }
-          : { width: relX, side: 'left', dock: 'inline' }
-        drag.layout = next
-        drag.swapped = true
-        setQlLayout(next)
-      }
-      return
-    }
-
-    // Inline (side-by-side) in multi-row taskbar: dragging vertically splits into stacked top/bottom rows!
-    if (taskbarRows >= 2 && Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx) * 1.15) {
-      const draggingQl =
-        (drag.handle === 'first' && drag.originSide === 'left') ||
-        (drag.handle === 'middle' && drag.originSide === 'right')
-      const nextDock: QuickLaunchDock = draggingQl
-        ? dy > 0
-          ? 'bottom'
-          : 'top'
-        : dy > 0
-          ? 'top'
-          : 'bottom'
-      if (drag.layout.dock !== nextDock) {
-        const next: QuickLaunchLayout = {
-          ...drag.layout,
-          width: QL_DEFAULT_WIDTH,
-          dock: nextDock,
-        }
-        drag.layout = next
-        drag.swapped = true
-        setQlLayout(next)
-      }
-      return
-    }
-
-    if (drag.handle === 'first') {
-      if (drag.originSide === 'left') {
-        const shouldSwap = dx > drag.originWidth + 14
-        const nextSide: QuickLaunchSide = shouldSwap ? 'right' : 'left'
-        if (drag.layout.side !== nextSide || drag.layout.dock !== 'inline') {
+      if (currentRows >= 2 && Math.abs(dy) > 18 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+        const draggingQl =
+          (current.handle === 'first' && current.originSide === 'left') ||
+          (current.handle === 'middle' && current.originSide === 'right')
+        const nextDock: QuickLaunchDock = draggingQl
+          ? dy > 0
+            ? 'bottom'
+            : 'top'
+          : dy > 0
+            ? 'top'
+            : 'bottom'
+        if (current.layout.dock !== nextDock) {
           const next: QuickLaunchLayout = {
-            width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
-            side: nextSide,
-            dock: 'inline',
+            ...current.layout,
+            width: QL_DEFAULT_WIDTH,
+            dock: nextDock,
           }
-          drag.layout = next
-          drag.swapped = shouldSwap
+          current.layout = next
+          current.swapped = true
           setQlLayout(next)
         }
+        return
+      }
+
+      if (current.handle === 'first') {
+        if (current.originSide === 'left') {
+          const shouldSwap = dx > current.originWidth + 14
+          const nextSide: QuickLaunchSide = shouldSwap ? 'right' : 'left'
+          if (current.layout.side !== nextSide || current.layout.dock !== 'inline') {
+            const next: QuickLaunchLayout = {
+              width: shouldSwap ? QL_DEFAULT_WIDTH : current.originWidth,
+              side: nextSide,
+              dock: 'inline',
+            }
+            current.layout = next
+            current.swapped = shouldSwap
+            setQlLayout(next)
+          }
+        } else {
+          const shouldSwap = dx > 48
+          const nextSide: QuickLaunchSide = shouldSwap ? 'left' : 'right'
+          if (current.layout.side !== nextSide || current.layout.dock !== 'inline') {
+            const next: QuickLaunchLayout = {
+              width: shouldSwap ? QL_DEFAULT_WIDTH : current.originWidth,
+              side: nextSide,
+              dock: 'inline',
+            }
+            current.layout = next
+            current.swapped = shouldSwap
+            setQlLayout(next)
+          }
+        }
+        return
+      }
+
+      if (current.originSide === 'left') {
+        const raw = current.originWidth + dx
+        if (raw < QL_MIN_WIDTH - 14) {
+          if (current.layout.side !== 'right' || current.layout.dock !== 'inline') {
+            const next: QuickLaunchLayout = {
+              width: QL_DEFAULT_WIDTH,
+              side: 'right',
+              dock: 'inline',
+            }
+            current.layout = next
+            current.swapped = true
+            setQlLayout(next)
+          }
+          return
+        }
+        const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
+        const next: QuickLaunchLayout = { width: nextWidth, side: 'left', dock: 'inline' }
+        current.layout = next
+        current.swapped = false
+        setQlLayout(next)
       } else {
-        const shouldSwap = dx > 48
-        const nextSide: QuickLaunchSide = shouldSwap ? 'left' : 'right'
-        if (drag.layout.side !== nextSide || drag.layout.dock !== 'inline') {
-          const next: QuickLaunchLayout = {
-            width: shouldSwap ? QL_DEFAULT_WIDTH : drag.originWidth,
-            side: nextSide,
-            dock: 'inline',
+        const raw = current.originWidth - dx
+        if (raw < QL_MIN_WIDTH - 14) {
+          if (current.layout.side !== 'left' || current.layout.dock !== 'inline') {
+            const next: QuickLaunchLayout = {
+              width: QL_DEFAULT_WIDTH,
+              side: 'left',
+              dock: 'inline',
+            }
+            current.layout = next
+            current.swapped = true
+            setQlLayout(next)
           }
-          drag.layout = next
-          drag.swapped = shouldSwap
-          setQlLayout(next)
+          return
         }
+        const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
+        const next: QuickLaunchLayout = { width: nextWidth, side: 'right', dock: 'inline' }
+        current.layout = next
+        current.swapped = false
+        setQlLayout(next)
       }
-      return
     }
 
-    // Middle divider between Quick Launch and Taskbar Windows — full unrestricted Rebar width!
-    if (drag.originSide === 'left') {
-      const raw = drag.originWidth + dx
-      if (raw < QL_MIN_WIDTH - 14) {
-        if (drag.layout.side !== 'right' || drag.layout.dock !== 'inline') {
-          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'right', dock: 'inline' }
-          drag.layout = next
-          drag.swapped = true
-          setQlLayout(next)
-        }
-        return
-      }
-      const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
-      const next: QuickLaunchLayout = { width: nextWidth, side: 'left', dock: 'inline' }
-      drag.layout = next
-      drag.swapped = false
-      setQlLayout(next)
-    } else {
-      const raw = drag.originWidth - dx
-      if (raw < QL_MIN_WIDTH - 14) {
-        if (drag.layout.side !== 'left' || drag.layout.dock !== 'inline') {
-          const next: QuickLaunchLayout = { width: QL_DEFAULT_WIDTH, side: 'left', dock: 'inline' }
-          drag.layout = next
-          drag.swapped = true
-          setQlLayout(next)
-        }
-        return
-      }
-      const nextWidth = Math.round(Math.max(QL_MIN_WIDTH, Math.min(maxWidth, raw)))
-      const next: QuickLaunchLayout = { width: nextWidth, side: 'right', dock: 'inline' }
-      drag.layout = next
-      drag.swapped = false
-      setQlLayout(next)
-    }
-  }
+    window.addEventListener('pointermove', onMove, true)
+    window.addEventListener('pointerup', finishDrag, true)
+    window.addEventListener('pointercancel', finishDrag, true)
+    window.addEventListener('blur', finishDrag)
 
-  const handleBandPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = qlResizeRef.current
-    qlResizeRef.current = null
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    }
-    if (drag) {
-      saveQuickLaunchLayout(drag.layout)
+    qlDragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onMove, true)
+      window.removeEventListener('pointerup', finishDrag, true)
+      window.removeEventListener('pointercancel', finishDrag, true)
+      window.removeEventListener('blur', finishDrag)
+      qlDragCleanupRef.current = null
     }
   }
 
@@ -2201,9 +2240,6 @@ function App() {
                   aria-orientation="vertical"
                   aria-label="Move Top Band"
                   onPointerDown={(e) => startBandDrag('stacked-top', e)}
-                  onPointerMove={handleBandPointerMove}
-                  onPointerUp={handleBandPointerUp}
-                  onPointerCancel={handleBandPointerUp}
                 >
                   <span className="w95-taskbar__gripper" />
                 </div>
@@ -2217,9 +2253,6 @@ function App() {
                   aria-orientation="vertical"
                   aria-label="Move Bottom Band"
                   onPointerDown={(e) => startBandDrag('stacked-bottom', e)}
-                  onPointerMove={handleBandPointerMove}
-                  onPointerUp={handleBandPointerUp}
-                  onPointerCancel={handleBandPointerUp}
                 >
                   <span className="w95-taskbar__gripper" />
                 </div>
@@ -2234,9 +2267,6 @@ function App() {
                 aria-orientation="vertical"
                 aria-label="Move Taskbar Band"
                 onPointerDown={(e) => startBandDrag('first', e)}
-                onPointerMove={handleBandPointerMove}
-                onPointerUp={handleBandPointerUp}
-                onPointerCancel={handleBandPointerUp}
               >
                 <span className="w95-taskbar__gripper" />
               </div>
@@ -2249,9 +2279,6 @@ function App() {
                 aria-orientation="vertical"
                 aria-label="Resize Quick Launch"
                 onPointerDown={(e) => startBandDrag('middle', e)}
-                onPointerMove={handleBandPointerMove}
-                onPointerUp={handleBandPointerUp}
-                onPointerCancel={handleBandPointerUp}
                 onDoubleClick={handleMiddleBandDoubleClick}
               >
                 <span className="w95-taskbar__divider" />

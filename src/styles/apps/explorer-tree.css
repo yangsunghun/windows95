@@ -32,6 +32,17 @@
   flex-shrink: 0;
 }
 
+.w95-exp-std-sprite {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-image: url('/wordpad/standard.png');
+  background-size: 272px 16px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .w95-exp-toolbtn {
   display: inline-flex;
   align-items: center;
@@ -48,12 +59,31 @@
 
 .w95-exp-toolbtn:active:not(:disabled),
 .w95-exp-toolbtn--active {
+  background-color: var(--w95-face);
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    ),
+    linear-gradient(
+      45deg,
+      var(--w95-highlight) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--w95-highlight) 75%,
+      var(--w95-highlight)
+    );
+  background-size: 2px 2px;
+  background-position: 0 0, 1px 1px;
   padding: 1px 0 0 1px;
-  background: var(--w95-light);
 }
 
-.w95-exp-toolbtn:disabled {
-  opacity: 0.45;
+.w95-exp-toolbtn:disabled > * {
+  filter: grayscale(1) contrast(0.35) brightness(1.35) drop-shadow(1px 1px 0 var(--w95-highlight));
 }
 
 .w95-exp-split {
