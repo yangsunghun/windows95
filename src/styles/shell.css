@@ -815,24 +815,24 @@
 
 .w95-window-drag-outline__edge {
   position: absolute;
-  backdrop-filter: brightness(2) invert(1);
   -webkit-backdrop-filter: brightness(2) invert(1);
-  mask-image: conic-gradient(
-    #000000 90deg,
-    transparent 90deg 180deg,
-    #000000 180deg 270deg,
-    transparent 270deg
-  );
+  backdrop-filter: brightness(2) invert(1);
   -webkit-mask-image: conic-gradient(
     #000000 90deg,
     transparent 90deg 180deg,
     #000000 180deg 270deg,
     transparent 270deg
   );
-  mask-size: 2px 2px;
+  mask-image: conic-gradient(
+    #000000 90deg,
+    transparent 90deg 180deg,
+    #000000 180deg 270deg,
+    transparent 270deg
+  );
   -webkit-mask-size: 2px 2px;
-  mask-repeat: repeat;
+  mask-size: 2px 2px;
   -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
 }
 
 .w95-window-drag-outline__edge--top {
