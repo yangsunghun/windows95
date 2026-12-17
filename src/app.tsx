@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom'
 import { APPS_BY_ID, DESKTOP_APPS, isAppId, type AppId } from './apps/registry'
 import type { AppLaunchParams } from './apps/types'
-import { appIdForFsNode } from './fs/fs-launch'
+import { appIdForFsNode, parseShortcutContent } from './fs/fs-launch'
 import {
   clearFsClipboard,
   isNodeCut,
@@ -31,6 +31,7 @@ import { ShutdownDialog, type ShutDownAction } from './components/shutdown-dialo
 import { StartMenu } from './components/start-menu'
 import { TaskbarClock } from './components/taskbar-clock'
 import { VolumePopover } from './components/volume-popover'
+import { Win95Alert } from './components/win95-alert'
 import { Win95RenameDialog } from './components/win95-rename-dialog'
 import {
   WindowSystemMenu,
@@ -355,6 +356,7 @@ function App() {
     { key: string; iconSrc: string; name: string; x: number; y: number }[]
   >([])
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
+  const [floppyErrorOpen, setFloppyErrorOpen] = useState(false)
   const [renameTargetId, setRenameTargetId] = useState<string | null>(null)
   const [switcher, setSwitcher] = useState<{
     items: SwitcherItem[]
@@ -733,6 +735,25 @@ function App() {
       setVolumeOpen(false)
       if (node.kind === 'folder') {
         handleOpenApp('computer', { folderId: node.id })
+        return
+      }
+      if (node.kind === 'shortcut') {
+        const payload = parseShortcutContent(node.content)
+        if (!payload) return
+        if (payload.special === 'floppy') {
+          scheduleWithBusy('wait', 360, () => {
+            playSound('chord')
+            setFloppyErrorOpen(true)
+          })
+          return
+        }
+        if (payload.targetAppId && isAppId(payload.targetAppId)) {
+          handleOpenApp(payload.targetAppId, payload.folderId ? { folderId: payload.folderId } : undefined)
+          return
+        }
+        if (payload.folderId) {
+          handleOpenApp('computer', { folderId: payload.folderId })
+        }
         return
       }
       recordRecentDoc(node.id)
@@ -1949,6 +1970,7 @@ function App() {
                 key={node.id}
                 label={node.name}
                 iconSrc={iconSrcForFsNode(node)}
+                shortcut={node.kind === 'shortcut'}
                 x={pos.x}
                 y={pos.y}
                 selected={selectedNodeIds.has(node.id)}
@@ -2346,6 +2368,16 @@ function App() {
 
       {moveErrorName ? (
         <FsMoveErrorAlert name={moveErrorName} onClose={() => setMoveErrorName(null)} />
+      ) : null}
+
+      {floppyErrorOpen ? (
+        <Win95Alert
+          type="error"
+          title={t('floppy.errorTitle')}
+          message={t('floppy.errorMessage')}
+          okLabel={t('common.ok')}
+          onClose={() => setFloppyErrorOpen(false)}
+        />
       ) : null}
 
       {renameTargetId

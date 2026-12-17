@@ -1,10 +1,12 @@
 import type { CSSProperties, MouseEvent, PointerEvent } from 'react'
 import { Win95IconLabel } from './win95-icon-label'
+import { Win95ShortcutBadge } from './win95-shortcut-dialog'
 
 type Props = {
   label: string
   iconSrc: string
   iconClassName?: string
+  shortcut?: boolean
   x: number
   y: number
   selected?: boolean
@@ -24,6 +26,7 @@ export function DesktopIcon({
   label,
   iconSrc,
   iconClassName,
+  shortcut = false,
   x,
   y,
   selected,
@@ -67,6 +70,7 @@ export function DesktopIcon({
           draggable={false}
           className={iconClassName}
         />
+        {shortcut ? <Win95ShortcutBadge /> : null}
       </span>
       <Win95IconLabel text={label} className="w95-desktop-icon__label" />
     </button>

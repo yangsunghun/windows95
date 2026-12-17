@@ -1,9 +1,23 @@
+import { FS_FOLDER_ID } from './types'
+
 export type FsPointerDrop =
   | { kind: 'recycle' }
   | { kind: 'folder'; id: string }
   | { kind: 'self' }
   | { kind: 'blocked' }
   | { kind: 'none' }
+
+/** Resolves a folder target (desktop or open folder) when dragging non-FS system items outside their window. */
+export function readShortcutDropFolder(clientX: number, clientY: number): string | null {
+  const drop = readFsPointerDrop(clientX, clientY, '__shortcut_source__')
+  if (drop.kind === 'folder') return drop.id
+  if (drop.kind === 'recycle' || drop.kind === 'blocked' || drop.kind === 'self') return null
+  const hit = document.elementFromPoint(clientX, clientY)
+  if (hit?.closest('.w95-workspace') && !hit.closest('.w95-window')) {
+    return FS_FOLDER_ID.DESKTOP
+  }
+  return null
+}
 
 function folderIdFromIcon(icon: HTMLElement, dragId: string): FsPointerDrop | null {
   const owner = icon.dataset.fsId

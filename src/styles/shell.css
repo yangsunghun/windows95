@@ -59,6 +59,16 @@
   flex-shrink: 0;
 }
 
+.w95-shortcut-badge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .w95-icon-glyph img,
 .w95-desktop-icon img {
   display: block;

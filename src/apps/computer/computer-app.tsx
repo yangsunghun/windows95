@@ -29,11 +29,21 @@ import {
   type RebarMenuItem,
 } from '../../components/win95-rebar'
 import { Win95RenameDialog } from '../../components/win95-rename-dialog'
+import { Win95ShortcutBadge, Win95ShortcutDialog } from '../../components/win95-shortcut-dialog'
 import { FS_FOLDER_ID } from '../../fs'
 import { formatFsModified, formatFsSize, fsNodeTypeKey } from '../../fs/fs-format'
 import { formatPathLabel } from '../../fs/fs-path'
-import { iconSrcForFsNode } from '../../fs/fs-launch'
-import { clearFsDropHighlight, paintFsDropHighlight, readFsPointerDrop } from '../../fs/drop-target'
+import {
+  encodeShortcutContent,
+  formatShortcutName,
+  iconSrcForFsNode,
+} from '../../fs/fs-launch'
+import {
+  clearFsDropHighlight,
+  paintFsDropHighlight,
+  readFsPointerDrop,
+  readShortcutDropFolder,
+} from '../../fs/drop-target'
 import {
   clearFsClipboard,
   isNodeCut,
@@ -113,8 +123,18 @@ export function ComputerApp({
   setTitle,
 }: AppWindowProps) {
   const { locale, t } = useI18n()
-  const { listChildren, nodes, canUndo, readNode, moveNode, copyNode, moveToTrash, renameNode, undo } =
-    useFs()
+  const {
+    listChildren,
+    nodes,
+    canUndo,
+    readNode,
+    createFile,
+    moveNode,
+    copyNode,
+    moveToTrash,
+    renameNode,
+    undo,
+  } = useFs()
   const clipboard = useFsClipboard()
   const [folderId, setFolderId] = useState<string | null>(() => launchParams?.folderId ?? null)
   const [navHistory, setNavHistory] = useState<{ stack: (string | null)[]; index: number }>(() => ({
@@ -156,6 +176,10 @@ export function ComputerApp({
   const [moveErrorName, setMoveErrorName] = useState<string | null>(null)
   const [renameNodeId, setRenameNodeId] = useState<string | null>(null)
   const [floppyErrorOpen, setFloppyErrorOpen] = useState(false)
+  const [pendingShortcut, setPendingShortcut] = useState<{
+    targetFolderId: string
+    items: ComputerRootItem[]
+  } | null>(null)
   const fsEntries = useMemo(() => (folderId ? listChildren(folderId) : []), [folderId, listChildren])
   const layoutKey = folderId ?? ROOT_LAYOUT_KEY
   const activeIds = useMemo(
@@ -299,7 +323,18 @@ export function ComputerApp({
     }
 
     if (drag.kind === 'root') {
-      placeInsideView(clientX, clientY, drag)
+      const placed = placeInsideView(clientX, clientY, drag)
+      if (!placed) {
+        const targetFolderId = readShortcutDropFolder(clientX, clientY)
+        if (targetFolderId) {
+          const items = drag.nodeIds
+            .map((id) => ROOT_ITEMS.find((entry) => entry.id === id))
+            .filter((entry): entry is ComputerRootItem => Boolean(entry))
+          if (items.length > 0) {
+            setPendingShortcut({ targetFolderId, items })
+          }
+        }
+      }
       return
     }
 
@@ -422,6 +457,12 @@ export function ComputerApp({
         ]
       }),
     )
+    const drop = readFsPointerDrop(event.clientX, event.clientY, '__shortcut_source__')
+    if (drop.kind === 'folder') {
+      paintDesktopDropHover(event.clientX, event.clientY, '__shortcut_source__')
+    } else {
+      clearDesktopDropHover()
+    }
   }
 
   const handleRootPointerUp = (item: ComputerRootItem, event: PointerEvent<HTMLButtonElement>) => {
@@ -1239,6 +1280,7 @@ export function ComputerApp({
         style={{ '--w95-icon-mask': `url("${iconSrcForFsNode(node)}")` } as CSSProperties}
       >
         <img src={iconSrcForFsNode(node)} alt="" width={32} height={32} draggable={false} />
+        {node.kind === 'shortcut' ? <Win95ShortcutBadge /> : null}
       </span>
       <Win95IconLabel text={node.name} className="w95-grid-icon__label" />
     </button>
@@ -1695,6 +1737,27 @@ export function ComputerApp({
             )
           })()
         : null}
+      {pendingShortcut ? (
+        <Win95ShortcutDialog
+          onConfirm={() => {
+            for (const item of pendingShortcut.items) {
+              createFile({
+                parentId: pendingShortcut.targetFolderId,
+                name: formatShortcutName(t(item.labelKey), locale),
+                kind: 'shortcut',
+                content: encodeShortcutContent({
+                  iconSrc: item.iconSrc,
+                  targetAppId: item.targetAppId,
+                  folderId: item.folderId,
+                  special: item.id === 'floppy' ? 'floppy' : undefined,
+                }),
+              })
+            }
+            setPendingShortcut(null)
+          }}
+          onCancel={() => setPendingShortcut(null)}
+        />
+      ) : null}
       {floppyErrorOpen
         ? createPortal(
             <Win95Dialog

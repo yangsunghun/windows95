@@ -1,4 +1,4 @@
-export type FsNodeKind = 'folder' | 'text' | 'rtf-html' | 'image'
+export type FsNodeKind = 'folder' | 'text' | 'rtf-html' | 'image' | 'shortcut'
 
 export type FsNode = {
   id: string

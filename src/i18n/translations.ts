@@ -655,6 +655,7 @@ export const TRANSLATIONS = {
     'explorer.type.text': 'Text Document',
     'explorer.type.document': 'WordPad Document',
     'explorer.type.bitmap': 'Bitmap Image',
+    'explorer.type.shortcut': 'Shortcut',
     'explorer.menuGo': 'Go',
     'explorer.menuFavorites': 'Favorites',
     'explorer.addressBar': 'Address Bar',
@@ -866,6 +867,9 @@ export const TRANSLATIONS = {
     // Floppy A:
     'floppy.errorTitle': '3½ Floppy (A:)',
     'floppy.errorMessage': 'A:\\ is not accessible.\n\nThe device is not ready.',
+    'shortcut.dialogTitle': 'Shortcut',
+    'shortcut.cannotMoveMessage':
+      'You cannot move or copy this item to this location.\nDo you want to create a shortcut to the item instead?',
     'floppy.retry': 'Retry',
   },
   ko: {
@@ -1522,6 +1526,7 @@ export const TRANSLATIONS = {
     'explorer.type.text': '텍스트 문서',
     'explorer.type.document': '워드패드 문서',
     'explorer.type.bitmap': '비트맵 이미지',
+    'explorer.type.shortcut': '바로 가기',
     'explorer.menuGo': '이동(G)',
     'explorer.menuFavorites': '즐겨찾기(A)',
     'explorer.addressBar': '주소 표시줄(A)',
@@ -1733,6 +1738,9 @@ export const TRANSLATIONS = {
     // Floppy A:
     'floppy.errorTitle': '3½ 플로피 (A:)',
     'floppy.errorMessage': 'A:\\에 액세스할 수 없습니다.\n\n장치가 준비되지 않았습니다.',
+    'shortcut.dialogTitle': '바로 가기',
+    'shortcut.cannotMoveMessage':
+      '이 항목을 이 위치로 이동하거나 복사할 수 없습니다.\n대신 이 항목에 대한 바로 가기를 만드시겠습니까?',
     'floppy.retry': '다시 시도(R)',
   },
 } as const satisfies Record<Locale, Record<string, string>>

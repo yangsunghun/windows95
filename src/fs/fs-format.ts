@@ -23,6 +23,7 @@ export function formatFsModified(ts: number, locale: 'en' | 'ko'): string {
 
 export function fsNodeTypeKey(node: FsNode): TranslationKey {
   if (node.kind === 'folder') return 'explorer.type.folder'
+  if (node.kind === 'shortcut') return 'explorer.type.shortcut'
   if (node.kind === 'image') return 'explorer.type.bitmap'
   if (node.kind === 'rtf-html') return 'explorer.type.document'
   return 'explorer.type.text'

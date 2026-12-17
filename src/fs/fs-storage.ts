@@ -13,7 +13,11 @@ function isFsNode(value: unknown): value is FsNode {
     typeof value.id === 'string' &&
     (value.parentId === null || typeof value.parentId === 'string') &&
     typeof value.name === 'string' &&
-    (value.kind === 'folder' || value.kind === 'text' || value.kind === 'rtf-html' || value.kind === 'image') &&
+    (value.kind === 'folder' ||
+      value.kind === 'text' ||
+      value.kind === 'rtf-html' ||
+      value.kind === 'image' ||
+      value.kind === 'shortcut') &&
     typeof value.content === 'string' &&
     typeof value.createdAt === 'number' &&
     typeof value.updatedAt === 'number' &&
