@@ -68,6 +68,17 @@ export function StartMenu({ open, smallIcons = false, onOpenApp, onOpenFsNode, o
     <nav
       className={`w95-start-menu w95-window-frame${smallIcons ? ' w95-start-menu--small' : ''}`}
       aria-label="Start menu"
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement | null)?.closest('[aria-haspopup="menu"]')) {
+          e.preventDefault()
+        }
+      }}
+      onMouseOver={(e) => {
+        const active = document.activeElement
+        if (active instanceof HTMLElement && e.currentTarget.contains(active)) {
+          active.blur()
+        }
+      }}
     >
       <div className="w95-start-menu__banner" aria-hidden="true">
         <span className="w95-start-menu__brand">

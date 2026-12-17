@@ -131,7 +131,18 @@ export function DesktopContextMenu({
       className="w95-ctx w95-window-frame"
       style={{ left: coords.left, top: coords.top }}
       role="menu"
-      onMouseDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => {
+        e.stopPropagation()
+        if ((e.target as HTMLElement | null)?.closest('[aria-haspopup="menu"]')) {
+          e.preventDefault()
+        }
+      }}
+      onMouseOver={(e) => {
+        const active = document.activeElement
+        if (active instanceof HTMLElement && e.currentTarget.contains(active)) {
+          active.blur()
+        }
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {menu.kind === 'desktop' ? (
